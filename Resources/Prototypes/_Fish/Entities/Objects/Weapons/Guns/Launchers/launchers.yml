@@ -22,6 +22,9 @@
     containers:
       revolver-ammo: !type:Container
   - type: RevolverAmmoProvider
+    whitelist:
+      tags:
+      - CleanadeAmmo
     proto: null
     capacity: 6
     chambers:

@@ -12,12 +12,10 @@ namespace Content.Server._Fish.Fluids.EntitySystems;
 /// 1. Удаляет весь мусор (сущности с тегом Trash и незакрепленные предметы).
 /// 2. Восстанавливает разбитые или перегоревшие лампочки в светильниках и на полу на рабочие.
 /// </summary>
-public sealed class SuperCleanFoamSystem : EntitySystem
+public sealed partial class SuperCleanFoamSystem : EntitySystem
 {
     [Dependency] private TagSystem _tag = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
-    [Dependency] private SharedLightBulbSystem _bulb = default!;
-    [Dependency] private PoweredLightSystem _poweredLight = default!;
 
     private static readonly ProtoId<TagPrototype> TrashTag = "Trash";
 

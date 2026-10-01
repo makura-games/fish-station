@@ -19,3 +19,6 @@
 - type: Tag
   id: GrenadeCleanadeBox
 
+- type: Tag
+  id: CleanadeAmmo
+

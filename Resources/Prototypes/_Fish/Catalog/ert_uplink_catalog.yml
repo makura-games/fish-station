@@ -13,3 +13,11 @@
       whitelist:
         tags:
           - CBURN
+
+- type: listing
+  id: ERTUplinkFishSuperGrenadeCleanade
+  productEntity: FishSuperGrenadeCleanade
+  cost:
+    Crystallite: 1
+  categories:
+    - NTAmmo
