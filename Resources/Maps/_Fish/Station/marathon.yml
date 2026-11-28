@@ -4,85 +4,85 @@ meta:
   engineVersion: 289.0.3
   forkId: ""
   forkVersion: ""
-  time: 11/08/2026 20:45:47
-  entityCount: 29347
+  time: 11/28/2026 23:05:14
+  entityCount: 29517
 maps:
 - 1
 grids:
 - 2
-- 34524
 - 17410
+- 34524
 orphans: []
 nullspace:
-- 17413
-- 17414
-- 17415
-- 17416
-- 17417
-- 17418
-- 17419
-- 17420
-- 17421
-- 17422
-- 17423
-- 17424
-- 17425
-- 17426
-- 17431
-- 17432
-- 17433
-- 17434
-- 17435
-- 17436
-- 17437
-- 17438
-- 17440
-- 17442
-- 17444
-- 17445
-- 17451
-- 17452
-- 17454
-- 17455
-- 17456
-- 17457
-- 17458
-- 17459
-- 17460
-- 17462
-- 17463
-- 17464
-- 17465
-- 17466
-- 17474
-- 17475
-- 17499
-- 17501
-- 17506
-- 17617
-- 17623
-- 17624
-- 17625
-- 17626
-- 17627
-- 17628
-- 17975
-- 17976
-- 17977
-- 17993
-- 18012
-- 18059
-- 18081
-- 18087
-- 18094
-- 18111
-- 18112
-- 18115
-- 18116
-- 18118
-- 18140
-- 18141
-- 18142
+- 20823
+- 20827
+- 20881
+- 20973
+- 20991
+- 20999
+- 21043
+- 21045
+- 21089
+- 21171
+- 21193
+- 21274
+- 21312
+- 21344
+- 21364
+- 21366
+- 21367
+- 21368
+- 21390
+- 21391
+- 21428
+- 21429
+- 21433
+- 21441
+- 21442
+- 21444
+- 21448
+- 21449
+- 21597
+- 21618
+- 21619
+- 21640
+- 21641
+- 21642
+- 21643
+- 21644
+- 21645
+- 21747
+- 21783
+- 22009
+- 22156
+- 22159
+- 22160
+- 22161
+- 22162
+- 22163
+- 22164
+- 22165
+- 22166
+- 22167
+- 22168
+- 22169
+- 22170
+- 22171
+- 22172
+- 22173
+- 22174
+- 22175
+- 22176
+- 22177
+- 22178
+- 22179
+- 22180
+- 22181
+- 22182
+- 22183
+- 22184
+- 22185
+- 22186
 tilemap:
   0: Space
   43: FloorArcadeBlue
@@ -1890,10 +1890,10 @@ entities:
             0: 3822
           -8,-9:
             0: 61412
-          -7,-8:
-            0: 65262
           -7,-6:
             0: 48127
+          -7,-8:
+            0: 61166
           -7,-7:
             0: 3822
           -7,-9:
@@ -1942,7 +1942,7 @@ entities:
           -10,-9:
             0: 57582
           -9,-9:
-            0: 65279
+            0: 65535
           0,-9:
             0: 65535
           1,-8:
@@ -3309,75 +3309,75 @@ entities:
     - type: GridSplitNode
     - type: ChunkContainer
       chunkEntities:
-      - 17413
-      - 17414
-      - 17415
-      - 17416
-      - 17417
-      - 17418
-      - 17419
-      - 17420
-      - 17421
-      - 17422
-      - 17423
-      - 17424
-      - 17425
-      - 17426
-      - 17431
-      - 17432
-      - 17433
-      - 17434
-      - 17435
-      - 17436
-      - 17437
-      - 17438
-      - 17440
-      - 17442
-      - 17444
-      - 17445
-      - 17451
-      - 17452
-      - 17454
-      - 17455
-      - 17456
-      - 17457
-      - 17458
-      - 17459
-      - 17460
-      - 17462
-      - 17463
-      - 17464
-      - 17465
-      - 17466
-      - 17474
-      - 17475
-      - 17499
-      - 17501
-      - 17506
-      - 17617
-      - 17623
-      - 17624
-      - 17625
-      - 17626
-      - 17627
-      - 17628
-      - 17975
-      - 17976
-      - 17977
-      - 17993
-      - 18012
-      - 18059
-      - 18081
-      - 18087
-      - 18094
-      - 18111
-      - 18112
-      - 18115
-      - 18116
-      - 18118
-      - 18140
-      - 18141
-      - 18142
+      - 20823
+      - 20827
+      - 20881
+      - 20973
+      - 20991
+      - 20999
+      - 21043
+      - 21045
+      - 21089
+      - 21171
+      - 21193
+      - 21274
+      - 21312
+      - 21344
+      - 21364
+      - 21366
+      - 21367
+      - 21368
+      - 21390
+      - 21391
+      - 21428
+      - 21429
+      - 21433
+      - 21441
+      - 21442
+      - 21444
+      - 21448
+      - 21449
+      - 21597
+      - 21618
+      - 21619
+      - 21640
+      - 21641
+      - 21642
+      - 21643
+      - 21644
+      - 21645
+      - 21747
+      - 21783
+      - 22009
+      - 22156
+      - 22159
+      - 22160
+      - 22161
+      - 22162
+      - 22163
+      - 22164
+      - 22165
+      - 22166
+      - 22167
+      - 22168
+      - 22169
+      - 22170
+      - 22171
+      - 22172
+      - 22173
+      - 22174
+      - 22175
+      - 22176
+      - 22177
+      - 22178
+      - 22179
+      - 22180
+      - 22181
+      - 22182
+      - 22183
+      - 22184
+      - 22185
+      - 22186
   - uid: 4
     mapInit: true
     paused: true
@@ -5899,7 +5899,6 @@ entities:
     - type: DeviceList
       devices:
       - 622
-      - 11711
       - 15729
       - 11705
       - 15918
@@ -7251,7 +7250,7 @@ entities:
       pos: -49.5,47.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -66727.84
+      secondsUntilStateChange: -66950.516
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -7344,7 +7343,7 @@ entities:
       pos: -36.5,38.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -647070.1
+      secondsUntilStateChange: -647292.75
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -7380,7 +7379,7 @@ entities:
       pos: -22.5,38.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -151278.62
+      secondsUntilStateChange: -151501.3
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -7465,7 +7464,7 @@ entities:
       pos: -26.5,-7.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -923012.3
+      secondsUntilStateChange: -923234.94
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -7705,7 +7704,7 @@ entities:
       pos: 48.5,30.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -149118.03
+      secondsUntilStateChange: -149340.7
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -8416,7 +8415,7 @@ entities:
       pos: -27.5,50.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -113263.28
+      secondsUntilStateChange: -113485.95
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -8529,7 +8528,7 @@ entities:
       pos: 35.5,28.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -854530.8
+      secondsUntilStateChange: -854753.44
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -8602,7 +8601,7 @@ entities:
       pos: 5.5,67.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -41800.266
+      secondsUntilStateChange: -42022.938
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -8666,7 +8665,7 @@ entities:
       pos: -27.5,18.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -1107096.4
+      secondsUntilStateChange: -1107319.1
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -9170,7 +9169,7 @@ entities:
       pos: -20.5,0.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -37224.367
+      secondsUntilStateChange: -37447.04
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -9423,12 +9422,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -31.5,-33.5
-  - uid: 524
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -27.5,-28.5
   - uid: 525
     components:
     - type: Transform
@@ -58606,6 +58599,16 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -41.5,68.5
+  - uid: 9969
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,-10.5
+  - uid: 10045
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,-10.5
   - uid: 31580
     components:
     - type: Transform
@@ -59067,7 +59070,7 @@ entities:
       pos: -57.501984,31.577652
 - proto: ChunkEntity
   entities:
-  - uid: 17413
+  - uid: 20823
     components:
     - type: ChunkEntity
       root: 2
@@ -59113,7 +59116,7 @@ entities:
             18346: 2,-51
             18347: 1,-51
             18348: 0,-51
-  - uid: 17414
+  - uid: 20827
     components:
     - type: ChunkEntity
       root: 2
@@ -59506,7 +59509,7 @@ entities:
             18354: 2,-47
             18355: 3,-47
             22984: 4,-47
-  - uid: 17415
+  - uid: 20881
     components:
     - type: ChunkEntity
       root: 2
@@ -59538,7 +59541,7 @@ entities:
             color: '#EFB34185'
           decals:
             19003: 17.545738,-45.44468
-  - uid: 17416
+  - uid: 20973
     components:
     - type: ChunkEntity
       root: 2
@@ -59738,7 +59741,7 @@ entities:
             1252: 18,-19
             1253: 19,-19
             1254: 20,-19
-  - uid: 17417
+  - uid: 20991
     components:
     - type: ChunkEntity
       root: 2
@@ -60330,7 +60333,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             10995: 38,-1
-  - uid: 17418
+  - uid: 20999
     components:
     - type: ChunkEntity
       root: 2
@@ -61141,7 +61144,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             8587: -16,-21
-  - uid: 17419
+  - uid: 21043
     components:
     - type: ChunkEntity
       root: 2
@@ -62021,7 +62024,7 @@ entities:
           decals:
             13103: 16,-8
             13104: 17,-8
-  - uid: 17420
+  - uid: 21045
     components:
     - type: ChunkEntity
       root: 2
@@ -62727,7 +62730,7 @@ entities:
             10860: 2,8
             10861: 3,6
             10862: 3,5
-  - uid: 17421
+  - uid: 21089
     components:
     - type: ChunkEntity
       root: 2
@@ -63242,7 +63245,7 @@ entities:
             10984: 38,0
             10985: 38,1
             10989: 41,1
-  - uid: 17422
+  - uid: 21171
     components:
     - type: ChunkEntity
       root: 2
@@ -64301,7 +64304,7 @@ entities:
             color: '#9FED58FF'
           decals:
             13080: -22,4
-  - uid: 17423
+  - uid: 21193
     components:
     - type: ChunkEntity
       root: 2
@@ -64748,7 +64751,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             4291: -45,63
-  - uid: 17424
+  - uid: 21274
     components:
     - type: ChunkEntity
       root: 2
@@ -65707,7 +65710,7 @@ entities:
           decals:
             15182: -6,20
             15205: -14,17
-  - uid: 17425
+  - uid: 21312
     components:
     - type: ChunkEntity
       root: 2
@@ -66623,7 +66626,7 @@ entities:
             21001: 3,31
             21002: 2,31
             21003: 1,31
-  - uid: 17426
+  - uid: 21344
     components:
     - type: ChunkEntity
       root: 2
@@ -67377,7 +67380,7 @@ entities:
             20932: 3,35
             21025: 3,32
             21058: 2,38
-  - uid: 17431
+  - uid: 21364
     components:
     - type: ChunkEntity
       root: 2
@@ -68074,7 +68077,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             19274: 7,-17
-  - uid: 17432
+  - uid: 21366
     components:
     - type: ChunkEntity
       root: 2
@@ -68938,7 +68941,7 @@ entities:
             10933: -4,5
             14954: -3,15
             14955: -3,15
-  - uid: 17433
+  - uid: 21367
     components:
     - type: ChunkEntity
       root: 2
@@ -69388,7 +69391,7 @@ entities:
             21534: -21,49
             21535: -21,50
             21536: -21,51
-  - uid: 17434
+  - uid: 21368
     components:
     - type: ChunkEntity
       root: 2
@@ -69970,7 +69973,7 @@ entities:
             21282: -19,34
             21283: -20,34
             21300: -22,34
-  - uid: 17435
+  - uid: 21390
     components:
     - type: ChunkEntity
       root: 2
@@ -70864,7 +70867,7 @@ entities:
           decals:
             19811: -44,32
             19818: -44,32
-  - uid: 17436
+  - uid: 21391
     components:
     - type: ChunkEntity
       root: 2
@@ -71211,7 +71214,7 @@ entities:
             color: '#DE3A3AFF'
           decals:
             22190: -59,68
-  - uid: 17437
+  - uid: 21428
     components:
     - type: ChunkEntity
       root: 2
@@ -71337,7 +71340,7 @@ entities:
           decals:
             21354: -41,66
             23774: -41,68
-  - uid: 17438
+  - uid: 21429
     components:
     - type: ChunkEntity
       root: 2
@@ -72267,7 +72270,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             21581: 31,26
-  - uid: 17440
+  - uid: 21433
     components:
     - type: ChunkEntity
       root: 2
@@ -73112,7 +73115,7 @@ entities:
           decals:
             8720: -26.009344,-11.977495
             8721: -25.978094,-11.24312
-  - uid: 17442
+  - uid: 21441
     components:
     - type: ChunkEntity
       root: 2
@@ -73693,7 +73696,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             21636: -16,-33
-  - uid: 17444
+  - uid: 21442
     components:
     - type: ChunkEntity
       root: 2
@@ -74837,7 +74840,7 @@ entities:
             14166: 23,32
             14286: 28,41
             14287: 29,41
-  - uid: 17445
+  - uid: 21444
     components:
     - type: ChunkEntity
       root: 2
@@ -75480,7 +75483,7 @@ entities:
             23423: 39,33
             23424: 39,34
             23425: 39,35
-  - uid: 17451
+  - uid: 21448
     components:
     - type: ChunkEntity
       root: 2
@@ -76311,7 +76314,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             1587: -9,41
-  - uid: 17452
+  - uid: 21449
     components:
     - type: ChunkEntity
       root: 2
@@ -76624,7 +76627,7 @@ entities:
             937: -57,-25
             938: -57,-24
             939: -57,-23
-  - uid: 17454
+  - uid: 21597
     components:
     - type: ChunkEntity
       root: 2
@@ -77135,7 +77138,7 @@ entities:
           decals:
             22099: -76,-63
             22106: -74,-63
-  - uid: 17455
+  - uid: 21618
     components:
     - type: ChunkEntity
       root: 2
@@ -77803,7 +77806,7 @@ entities:
             8589: -18,-19
             21629: -18,-30
             21632: -18,-32
-  - uid: 17456
+  - uid: 21619
     components:
     - type: ChunkEntity
       root: 2
@@ -78211,7 +78214,7 @@ entities:
           decals:
             15399: -53,12
             15400: -52,12
-  - uid: 17457
+  - uid: 21640
     components:
     - type: ChunkEntity
       root: 2
@@ -79107,7 +79110,7 @@ entities:
             22392: -39,2
             22409: -43,2
             22410: -43,1
-  - uid: 17458
+  - uid: 21641
     components:
     - type: ChunkEntity
       root: 2
@@ -79935,7 +79938,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             22832: -33,22
-  - uid: 17459
+  - uid: 21642
     components:
     - type: ChunkEntity
       root: 2
@@ -80248,7 +80251,7 @@ entities:
           decals:
             20339: -3,66
             20342: -3,74
-  - uid: 17460
+  - uid: 21643
     components:
     - type: ChunkEntity
       root: 2
@@ -80470,7 +80473,7 @@ entities:
           decals:
             20340: 3,66
             20341: 3,74
-  - uid: 17462
+  - uid: 21644
     components:
     - type: ChunkEntity
       root: 2
@@ -81079,7 +81082,7 @@ entities:
           decals:
             21637: -17,-33
             21638: -17,-33
-  - uid: 17463
+  - uid: 21645
     components:
     - type: ChunkEntity
       root: 2
@@ -81848,7 +81851,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             13291: -60,32
-  - uid: 17464
+  - uid: 21747
     components:
     - type: ChunkEntity
       root: 2
@@ -82496,7 +82499,7 @@ entities:
             19743: -54,31
             19750: -49,30
             19751: -49,31
-  - uid: 17465
+  - uid: 21783
     components:
     - type: ChunkEntity
       root: 2
@@ -83074,7 +83077,7 @@ entities:
             color: '#52B4E9FF'
           decals:
             12995: -4,-1
-  - uid: 17466
+  - uid: 22009
     components:
     - type: ChunkEntity
       root: 2
@@ -83831,7 +83834,7 @@ entities:
             1744: 3,-6
             14552: 6,-11
             14650: 6,-9
-  - uid: 17474
+  - uid: 22156
     components:
     - type: ChunkEntity
       root: 2
@@ -84113,7 +84116,7 @@ entities:
             color: '#334E6DFF'
           decals:
             10338: -31,-61
-  - uid: 17475
+  - uid: 22159
     components:
     - type: ChunkEntity
       root: 2
@@ -84227,7 +84230,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             16818: -81,-41
-  - uid: 17499
+  - uid: 22160
     components:
     - type: ChunkEntity
       root: 2
@@ -84947,7 +84950,7 @@ entities:
           decals:
             22821: -32,23
             22822: -32,22
-  - uid: 17501
+  - uid: 22161
     components:
     - type: ChunkEntity
       root: 2
@@ -85540,7 +85543,7 @@ entities:
           decals:
             22927: -54,-57
             22928: -54,-56
-  - uid: 17506
+  - uid: 22162
     components:
     - type: ChunkEntity
       root: 2
@@ -86064,7 +86067,7 @@ entities:
           decals:
             22480: -60,51
             22494: -60,52
-  - uid: 17617
+  - uid: 22163
     components:
     - type: ChunkEntity
       root: 2
@@ -86089,7 +86092,7 @@ entities:
             color: '#EFB341FF'
           decals:
             20238: 14,50
-  - uid: 17623
+  - uid: 22164
     components:
     - type: ChunkEntity
       root: 2
@@ -86665,7 +86668,7 @@ entities:
             6401: 27,0
             6402: 27,1
             6403: 27,2
-  - uid: 17624
+  - uid: 22165
     components:
     - type: ChunkEntity
       root: 2
@@ -87096,7 +87099,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             16824: -80,-41
-  - uid: 17625
+  - uid: 22166
     components:
     - type: ChunkEntity
       root: 2
@@ -87785,7 +87788,7 @@ entities:
             7533: -40,-12
             7534: -40,-11
             8815: -40,-7
-  - uid: 17626
+  - uid: 22167
     components:
     - type: ChunkEntity
       root: 2
@@ -88057,7 +88060,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             8528: -33,-24
-  - uid: 17627
+  - uid: 22168
     components:
     - type: ChunkEntity
       root: 2
@@ -88222,7 +88225,7 @@ entities:
             18241: -14,-51
             18349: -1,-50
             18350: -1,-49
-  - uid: 17628
+  - uid: 22169
     components:
     - type: ChunkEntity
       root: 2
@@ -88447,7 +88450,7 @@ entities:
           decals:
             13310: -66,32
             13352: -66,35
-  - uid: 17975
+  - uid: 22170
     components:
     - type: ChunkEntity
       root: 2
@@ -88829,7 +88832,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             21584: 33,26
-  - uid: 17976
+  - uid: 22171
     components:
     - type: ChunkEntity
       root: 2
@@ -88972,7 +88975,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             20105: -82,-61
-  - uid: 17977
+  - uid: 22172
     components:
     - type: ChunkEntity
       root: 2
@@ -89176,7 +89179,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             22036: -53,-66
-  - uid: 17993
+  - uid: 22173
     components:
     - type: ChunkEntity
       root: 2
@@ -89370,7 +89373,7 @@ entities:
           decals:
             19074: -5,82
             19075: -5,84
-  - uid: 18012
+  - uid: 22174
     components:
     - type: ChunkEntity
       root: 2
@@ -89545,7 +89548,7 @@ entities:
           decals:
             19059: 3,84
             19060: 3,82
-  - uid: 18059
+  - uid: 22175
     components:
     - type: ChunkEntity
       root: 2
@@ -89927,7 +89930,7 @@ entities:
             color: '#E6E6E6FF'
           decals:
             17457: 30,51
-  - uid: 18081
+  - uid: 22176
     components:
     - type: ChunkEntity
       root: 2
@@ -90194,7 +90197,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             16293: -57,-46
-  - uid: 18087
+  - uid: 22177
     components:
     - type: ChunkEntity
       root: 2
@@ -90234,7 +90237,7 @@ entities:
           decals:
             20213: 48,30
             20214: 52,30
-  - uid: 18094
+  - uid: 22178
     components:
     - type: ChunkEntity
       root: 2
@@ -90326,7 +90329,7 @@ entities:
             color: '#334E6DFF'
           decals:
             20286: -1,63
-  - uid: 18111
+  - uid: 22179
     components:
     - type: ChunkEntity
       root: 2
@@ -90422,7 +90425,7 @@ entities:
           decals:
             23035: -36,-35
             23036: -36,-33
-  - uid: 18112
+  - uid: 22180
     components:
     - type: ChunkEntity
       root: 2
@@ -90629,7 +90632,7 @@ entities:
           decals:
             20488: -60,-8
             20489: -53,-8
-  - uid: 18115
+  - uid: 22181
     components:
     - type: ChunkEntity
       root: 2
@@ -91075,7 +91078,7 @@ entities:
             color: '#334E6DFF'
           decals:
             10337: -33,-61
-  - uid: 18116
+  - uid: 22182
     components:
     - type: ChunkEntity
       root: 2
@@ -91157,7 +91160,7 @@ entities:
             22096: -77,-65
             22097: -76,-66
             22098: -74,-65
-  - uid: 18118
+  - uid: 22183
     components:
     - type: ChunkEntity
       root: 2
@@ -91231,7 +91234,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             13311: -65,31
-  - uid: 18140
+  - uid: 22184
     components:
     - type: ChunkEntity
       root: 2
@@ -91271,7 +91274,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             1029: -67.18431,-28.324245
-  - uid: 18141
+  - uid: 22185
     components:
     - type: ChunkEntity
       root: 2
@@ -91323,7 +91326,7 @@ entities:
             color: '#FFFFFFFF'
           decals:
             10955: 48,13
-  - uid: 18142
+  - uid: 22186
     components:
     - type: ChunkEntity
       root: 2
@@ -95139,11 +95142,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -29.5,-18.5
-  - uid: 9969
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,-25.5
 - proto: ComputerObrStationConsole
   entities:
   - uid: 9929
@@ -95751,11 +95749,6 @@ entities:
       fixtures: {}
 - proto: CorpSofaLeft
   entities:
-  - uid: 10045
-    components:
-    - type: Transform
-      parent: 2
-      pos: -5.5,-10.5
   - uid: 10046
     components:
     - type: Transform
@@ -95856,11 +95849,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -26.5,49.5
-  - uid: 10059
-    components:
-    - type: Transform
-      parent: 2
-      pos: -4.5,-10.5
   - uid: 10060
     components:
     - type: Transform
@@ -96155,6 +96143,11 @@ entities:
     - type: Transform
       parent: 2
       pos: -42.5,-18.5
+  - uid: 17466
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,-12.5
 - proto: CrateFunBoardGames
   entities:
   - uid: 1197
@@ -96720,7 +96713,7 @@ entities:
       pos: -4.5,-6.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -167742.3
+      secondsUntilStateChange: -167964.97
   - uid: 10160
     components:
     - type: Transform
@@ -97670,18 +97663,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 24.675474,35.853092
-- proto: DiseaseDiagnoser
-  entities:
-  - uid: 10255
-    components:
-    - type: Transform
-      parent: 2
-      pos: -23.5,-29.5
-  - uid: 10256
-    components:
-    - type: Transform
-      parent: 2
-      pos: -34.5,-31.5
 - proto: DiseaseSwab
   entities:
   - uid: 10257
@@ -107942,15 +107923,6 @@ entities:
     - type: DeviceNetwork
       deviceLists:
       - 96
-  - uid: 11711
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -27.5,-28.5
-    - type: DeviceNetwork
-      deviceLists:
-      - 148
   - uid: 11712
     components:
     - type: Transform
@@ -110089,7 +110061,7 @@ entities:
       pos: -35.5,34.5
     - type: Door
       state: Closing
-      secondsUntilStateChange: -58827.87
+      secondsUntilStateChange: -59050.543
     - type: Firelock
       emergencyCloseCooldown: 4836.8
     - type: DeviceNetwork
@@ -154048,26 +154020,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 6.5,-15.5
-- proto: HospitalCurtains
-  entities:
-  - uid: 17614
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -6.5,-10.5
-  - uid: 17615
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -6.5,-11.5
-  - uid: 17616
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -6.5,-12.5
 - proto: HospitalCurtainsOpen
   entities:
   - uid: 15214
@@ -154341,6 +154293,13 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -62.712704,36.75734
+- proto: ImplantExtractor
+  entities:
+  - uid: 17474
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,-12.5
 - proto: InflatableDoorStack
   entities:
   - uid: 17670
@@ -157786,11 +157745,6 @@ entities:
       pos: -32.5,60.5
 - proto: LockerSteel
   entities:
-  - uid: 18149
-    components:
-    - type: Transform
-      parent: 2
-      pos: -4.7859364,-12.498863
   - uid: 18151
     components:
     - type: Transform
@@ -157812,13 +157766,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 21.5,46.5
-  - uid: 18154
-    components:
-    - type: Transform
-      parent: 2
-      pos: -4.275338,-12.497053
-    - type: Pullable
-      prevFixedRotation: True
   - uid: 18155
     components:
     - type: Transform
@@ -157834,21 +157781,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 28.5,49.5
-  - uid: 18158
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,-30.5
-  - uid: 18159
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,-32.5
-  - uid: 18160
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,-31.5
 - proto: LockerWardenLargeFilled
   entities:
   - uid: 31421
@@ -169535,12 +169467,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -4.5,-50.5
-  - uid: 19773
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,-29.5
   - uid: 19774
     components:
     - type: Transform
@@ -169936,11 +169862,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -28.5,12.5
-  - uid: 19859
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,-32.5
   - uid: 19860
     components:
     - type: Transform
@@ -179348,11 +179269,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -25.5,-7.5
-  - uid: 21364
-    components:
-    - type: Transform
-      parent: 2
-      pos: -35.5,-33.5
   - uid: 31099
     components:
     - type: Transform
@@ -181476,7 +181392,7 @@ entities:
       pos: 37.5,30.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -1032985.2
+      secondsUntilStateChange: -1033207.8
   - uid: 21745
     components:
     - type: Transform
@@ -184138,6 +184054,20 @@ entities:
           Oxygen: 1.7459903
           Nitrogen: 6.568249
         immutable: False
+- proto: SunriseClothingEyesHudMedicalVirology
+  entities:
+  - uid: 17506
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.478882,-25.495167
+- proto: SunriseClothingEyesHudVirology
+  entities:
+  - uid: 17614
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.463251,-26.542768
 - proto: SunriseComputerCriminalRecords
   entities:
   - uid: 22149
@@ -184183,6 +184113,61 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -13.5,42.5
+- proto: SunriseDiseaseDatabaseConsole
+  entities:
+  - uid: 18503
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-25.5
+- proto: SunriseDiseaseDiagnoser
+  entities:
+  - uid: 10255
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,-29.5
+- proto: SunriseDiseaseMicroscope
+  entities:
+  - uid: 18448
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-29.5
+- proto: SunriseDiseaseResearchVessel
+  entities:
+  - uid: 17475
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-32.5
+  - uid: 17499
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-30.5
+  - uid: 17501
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-31.5
+- proto: SunriseDiseaseSterilizerArch
+  entities:
+  - uid: 20722
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,-33.5
+  - uid: 20788
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,-33.5
+  - uid: 20821
+    components:
+    - type: Transform
+      parent: 2
+      pos: -21.5,-24.5
 - proto: SunriseMultiTileAirtightBlocker
   entities:
   - uid: 272
@@ -184446,6 +184431,22 @@ entities:
     - type: Transform
       parent: 2
       pos: -19.5,-15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 10059
+    components:
+    - type: Transform
+      parent: 2
+      pos: -54.5,-44.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 10256
+    components:
+    - type: Transform
+      parent: 2
+      pos: -58.5,-61.5
       anchored: True
     - type: Airtight
       airBlocked: True
@@ -184918,6 +184919,14 @@ entities:
     - type: Transform
       parent: 2
       pos: -54.5,-44.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 11711
+    components:
+    - type: Transform
+      parent: 2
+      pos: 29.5,40.5
       anchored: True
     - type: Airtight
       airBlocked: True
@@ -185641,6 +185650,1438 @@ entities:
       anchored: True
     - type: Airtight
       airBlocked: True
+  - uid: 17413
+    components:
+    - type: Transform
+      parent: 2
+      pos: -51.5,11.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17414
+    components:
+    - type: Transform
+      parent: 2
+      pos: -61.5,-47.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17415
+    components:
+    - type: Transform
+      parent: 2
+      pos: -61.5,-36.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17416
+    components:
+    - type: Transform
+      parent: 2
+      pos: -61.5,-26.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17417
+    components:
+    - type: Transform
+      parent: 2
+      pos: -71.5,-60.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17418
+    components:
+    - type: Transform
+      parent: 2
+      pos: -0.5,-2.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17419
+    components:
+    - type: Transform
+      parent: 2
+      pos: 8.5,-24.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17420
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-30.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17421
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-26.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17422
+    components:
+    - type: Transform
+      parent: 2
+      pos: 19.5,-20.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17423
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,-7.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17424
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,-2.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17425
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.5,36.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17426
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.5,28.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17431
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,28.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17432
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,36.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17433
+    components:
+    - type: Transform
+      parent: 2
+      pos: -12.5,-46.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17434
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.5,-51.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17435
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,-42.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17436
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.5,-49.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17437
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.5,-42.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17438
+    components:
+    - type: Transform
+      parent: 2
+      pos: -20.5,-42.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17440
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,-36.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17442
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,-31.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17444
+    components:
+    - type: Transform
+      parent: 2
+      pos: -6.5,0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17445
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.5,0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17451
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,-11.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17452
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-18.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17454
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.5,-9.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17455
+    components:
+    - type: Transform
+      parent: 2
+      pos: -19.5,-15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17456
+    components:
+    - type: Transform
+      parent: 2
+      pos: 33.5,-8.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17457
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,12.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17458
+    components:
+    - type: Transform
+      parent: 2
+      pos: 18.5,15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17459
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,9.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17460
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,24.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17462
+    components:
+    - type: Transform
+      parent: 2
+      pos: 34.5,9.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17463
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,16.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17464
+    components:
+    - type: Transform
+      parent: 2
+      pos: -49.5,43.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17615
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,1.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17616
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,3.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17617
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-8.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17623
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,-8.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17624
+    components:
+    - type: Transform
+      parent: 2
+      pos: 21.5,31.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17625
+    components:
+    - type: Transform
+      parent: 2
+      pos: 23.5,31.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17626
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,-20.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17627
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,-18.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17628
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,-11.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17975
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,-9.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17976
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17977
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 17993
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,3.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18012
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,1.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18059
+    components:
+    - type: Transform
+      parent: 2
+      pos: -37.5,7.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18081
+    components:
+    - type: Transform
+      parent: 2
+      pos: -37.5,5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18087
+    components:
+    - type: Transform
+      parent: 2
+      pos: -37.5,13.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18094
+    components:
+    - type: Transform
+      parent: 2
+      pos: -37.5,15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18111
+    components:
+    - type: Transform
+      parent: 2
+      pos: -48.5,13.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18112
+    components:
+    - type: Transform
+      parent: 2
+      pos: -48.5,15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18115
+    components:
+    - type: Transform
+      parent: 2
+      pos: 12.5,25.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18116
+    components:
+    - type: Transform
+      parent: 2
+      pos: 12.5,27.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18118
+    components:
+    - type: Transform
+      parent: 2
+      pos: 8.5,28.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18140
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,28.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18141
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,27.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18142
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,25.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18143
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,23.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18149
+    components:
+    - type: Transform
+      parent: 2
+      pos: 8.5,23.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18154
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18158
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,-0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18159
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,25.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18160
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,27.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18161
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,25.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18166
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,27.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18173
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,-0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18220
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,-0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18235
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.5,-5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18249
+    components:
+    - type: Transform
+      parent: 2
+      pos: -17.5,-5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18250
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,-3.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18267
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,-1.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18278
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,-5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18289
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,-5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18294
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,-6.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18305
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,-8.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18307
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,22.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18318
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,20.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18325
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,24.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18329
+    components:
+    - type: Transform
+      parent: 2
+      pos: 15.5,24.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18378
+    components:
+    - type: Transform
+      parent: 2
+      pos: -46.5,55.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18391
+    components:
+    - type: Transform
+      parent: 2
+      pos: -48.5,55.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18550
+    components:
+    - type: Transform
+      parent: 2
+      pos: -54.5,-44.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18551
+    components:
+    - type: Transform
+      parent: 2
+      pos: -58.5,-61.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18552
+    components:
+    - type: Transform
+      parent: 2
+      pos: 29.5,40.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18553
+    components:
+    - type: Transform
+      parent: 2
+      pos: -51.5,11.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18672
+    components:
+    - type: Transform
+      parent: 2
+      pos: -61.5,-47.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18673
+    components:
+    - type: Transform
+      parent: 2
+      pos: -61.5,-36.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18679
+    components:
+    - type: Transform
+      parent: 2
+      pos: -61.5,-26.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18698
+    components:
+    - type: Transform
+      parent: 2
+      pos: -71.5,-60.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18743
+    components:
+    - type: Transform
+      parent: 2
+      pos: -0.5,-2.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18856
+    components:
+    - type: Transform
+      parent: 2
+      pos: 8.5,-24.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18870
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-30.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18878
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-26.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18940
+    components:
+    - type: Transform
+      parent: 2
+      pos: 19.5,-20.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18961
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,-7.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 18978
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,-2.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19031
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.5,36.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19043
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.5,28.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19044
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,28.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19045
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,36.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19046
+    components:
+    - type: Transform
+      parent: 2
+      pos: -12.5,-46.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19055
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.5,-51.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19065
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,-42.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19072
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.5,-49.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19078
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.5,-42.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19079
+    components:
+    - type: Transform
+      parent: 2
+      pos: -20.5,-42.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19081
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,-36.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19083
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,-31.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19085
+    components:
+    - type: Transform
+      parent: 2
+      pos: -6.5,0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19088
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.5,0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19089
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,-11.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19149
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-18.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19150
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.5,-9.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19151
+    components:
+    - type: Transform
+      parent: 2
+      pos: -19.5,-15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19152
+    components:
+    - type: Transform
+      parent: 2
+      pos: 33.5,-8.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19167
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,12.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19174
+    components:
+    - type: Transform
+      parent: 2
+      pos: 18.5,15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19179
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,9.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19219
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,24.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19285
+    components:
+    - type: Transform
+      parent: 2
+      pos: 34.5,9.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19307
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,16.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19308
+    components:
+    - type: Transform
+      parent: 2
+      pos: -49.5,43.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19345
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,1.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19362
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,3.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19364
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-8.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19456
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,-8.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19472
+    components:
+    - type: Transform
+      parent: 2
+      pos: 21.5,31.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19549
+    components:
+    - type: Transform
+      parent: 2
+      pos: 23.5,31.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19552
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,-20.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19616
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,-18.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19664
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,-11.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19700
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,-9.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19740
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19773
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19820
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,3.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19859
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,1.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19897
+    components:
+    - type: Transform
+      parent: 2
+      pos: -37.5,7.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19899
+    components:
+    - type: Transform
+      parent: 2
+      pos: -37.5,5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19946
+    components:
+    - type: Transform
+      parent: 2
+      pos: -37.5,13.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 19969
+    components:
+    - type: Transform
+      parent: 2
+      pos: -37.5,15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20072
+    components:
+    - type: Transform
+      parent: 2
+      pos: -48.5,13.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20123
+    components:
+    - type: Transform
+      parent: 2
+      pos: -48.5,15.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20130
+    components:
+    - type: Transform
+      parent: 2
+      pos: 12.5,25.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20135
+    components:
+    - type: Transform
+      parent: 2
+      pos: 12.5,27.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20150
+    components:
+    - type: Transform
+      parent: 2
+      pos: 8.5,28.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20151
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,28.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20210
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,27.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20243
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,25.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20244
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,23.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20248
+    components:
+    - type: Transform
+      parent: 2
+      pos: 8.5,23.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20261
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20270
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,-0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20277
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,25.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20280
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,27.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20288
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,25.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20289
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,27.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20290
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,-0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20291
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,-0.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20292
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.5,-5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20298
+    components:
+    - type: Transform
+      parent: 2
+      pos: -17.5,-5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20306
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,-3.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20309
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,-1.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20310
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,-5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20311
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,-5.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20322
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,-6.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20392
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,-8.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20393
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,22.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20438
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,20.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20439
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,24.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20466
+    components:
+    - type: Transform
+      parent: 2
+      pos: 15.5,24.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20484
+    components:
+    - type: Transform
+      parent: 2
+      pos: -46.5,55.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
+  - uid: 20485
+    components:
+    - type: Transform
+      parent: 2
+      pos: -48.5,55.5
+      anchored: True
+    - type: Airtight
+      airBlocked: True
 - proto: SunriseToyEnergyKatana
   entities:
   - uid: 26527
@@ -185656,6 +187097,20 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: -61.68879,17.655556
+- proto: SunriseVaccinator
+  entities:
+  - uid: 27597
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-29.5
+- proto: SunriseVendingMachineVirology
+  entities:
+  - uid: 17465
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-28.5
 - proto: SunriseWallhornBlack
   entities:
   - uid: 26529
@@ -189413,11 +190868,6 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: 26.5,7.5
-  - uid: 27085
-    components:
-    - type: Transform
-      parent: 2
-      pos: -5.5,-12.5
   - uid: 27086
     components:
     - type: Transform
@@ -191707,7 +193157,7 @@ entities:
       pos: -4.5,2.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -37329.664
+      secondsUntilStateChange: -37552.336
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -191735,7 +193185,7 @@ entities:
       pos: 10.5,-10.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -34366.566
+      secondsUntilStateChange: -34589.24
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -192114,13 +193564,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -35.5,-35.5
-- proto: Vaccinator
-  entities:
-  - uid: 27597
-    components:
-    - type: Transform
-      parent: 2
-      pos: -22.5,-29.5
 - proto: VariantCubeBox
   entities:
   - uid: 34000
@@ -192997,6 +194440,11 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -59.5,48.5
+  - uid: 524
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,-28.5
   - uid: 702
     components:
     - type: Transform
@@ -211397,13 +212845,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -39.5,68.5
-- proto: WardrobeVirologyFilled
-  entities:
-  - uid: 20788
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,-29.5
 - proto: WardrobeWhite
   entities:
   - uid: 10286
@@ -212744,7 +214185,7 @@ entities:
         DoorStatus: True
     - type: Door
       state: Opening
-      secondsUntilStateChange: -830610.75
+      secondsUntilStateChange: -830833.4
     - type: Airlock
       autoClose: False
   - uid: 31278
@@ -212753,42 +214194,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -32.5,-3.5
-  - uid: 31280
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -25.5,-26.5
-  - uid: 31281
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -25.5,-25.5
-  - uid: 31282
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -25.5,-25.5
-  - uid: 31283
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -25.5,-26.5
-  - uid: 31285
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -26.5,-27.5
-  - uid: 31293
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -23.5,-28.5
   - uid: 31294
     components:
     - type: Transform
@@ -212841,12 +214246,6 @@ entities:
         31295:
         - - DoorStatus
           - DoorBolt
-  - uid: 31298
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -35.5,-33.5
   - uid: 34793
     components:
     - type: Transform
@@ -214795,17 +216194,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -47.5,-2.5
-  - uid: 31689
-    components:
-    - type: Transform
-      parent: 2
-      pos: -35.5,-33.5
-  - uid: 31690
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: -35.5,-33.5
   - uid: 31691
     components:
     - type: Transform
