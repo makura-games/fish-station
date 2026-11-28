@@ -306,6 +306,8 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
     private bool _isOnCooldown;
     private float _cooldownRemaining;
     private bool _cooldownTickActive;
+    private bool _coordsDirty;
+    private bool _updatingCoordFields;
 
     private ArtilleryVector2 _targetCoords;
     private const float ScannerMaxOffset = 16384f;
@@ -348,6 +350,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         {
             if (args.Id >= 0 && args.Id < _stationEntities.Count)
             {
+                _coordsDirty = false;
                 _stationSelector.SelectId(args.Id);
                 OnStationSelected?.Invoke(_stationEntities[args.Id]);
             }
@@ -357,9 +360,21 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         {
             if (args.Id >= 0 && args.Id < _targetObjects.Count)
             {
+                _coordsDirty = false;
                 _objectSelector.SelectId(args.Id);
                 OnObjectSelected?.Invoke(_targetObjects[args.Id]);
             }
+        };
+
+        _coordinateX.OnTextChanged += _ =>
+        {
+            if (!_updatingCoordFields)
+                _coordsDirty = true;
+        };
+        _coordinateY.OnTextChanged += _ =>
+        {
+            if (!_updatingCoordFields)
+                _coordsDirty = true;
         };
 
         _applyCoordinates.OnPressed += _ => ApplyManualCoordinates();
@@ -410,6 +425,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         _entityUid = entity;
         _hasAccess = HasConsoleAccess();
         UpdateControlLocks();
+        UpdateStatusLabel();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -421,6 +437,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         {
             _hasAccess = hasAccess;
             UpdateControlLocks();
+            UpdateStatusLabel();
         }
     }
 
@@ -429,9 +446,17 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         if (!_entityUid.IsValid())
             return true;
 
-        return _player.LocalEntity is not { } local ||
-               !_entity.TryGetComponent<AccessReaderComponent>(_entityUid, out var access) ||
-               _accessReader.IsAllowed(local, _entityUid, access);
+        if (_player.LocalEntity is not { } local ||
+            !_entity.TryGetComponent<AccessReaderComponent>(_entityUid, out var access))
+            return true;
+
+        if (!access.Enabled)
+            return true;
+
+        var accessSources = _accessReader.FindPotentialAccessItems(local);
+        var accessTags = _accessReader.FindAccessTags(local, accessSources);
+        _accessReader.FindStationRecordKeys(local, out var stationKeys, accessSources);
+        return _accessReader.IsAllowed(accessTags, stationKeys, _entityUid, access);
     }
 
     private void UpdateControlLocks()
@@ -483,10 +508,16 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
     private void UpdateCoordFields(bool force = false)
     {
-        if (force || !_coordinateX.HasKeyboardFocus())
+        if (force || (!_coordsDirty && !_coordinateX.HasKeyboardFocus() && !_coordinateY.HasKeyboardFocus()))
+        {
+            _updatingCoordFields = true;
             _coordinateX.Text = _targetCoords.X.ToString("F1");
-        if (force || !_coordinateY.HasKeyboardFocus())
             _coordinateY.Text = _targetCoords.Y.ToString("F1");
+            _updatingCoordFields = false;
+            if (force)
+                _coordsDirty = false;
+        }
+
         _currentCoords.Text = $"X: {_targetCoords.X:F1}, Y: {_targetCoords.Y:F1}";
     }
 
@@ -541,7 +572,9 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
     private void UpdateStatusLabel()
     {
-        if (!_isLinked)
+        if (!_hasAccess)
+            _statusLabel.Text = Loc.GetString("bluespace-artillery-status-no-access");
+        else if (!_isLinked)
             _statusLabel.Text = Loc.GetString("bluespace-artillery-status-no-link");
         else if (_isCharging)
             _statusLabel.Text = Loc.GetString("bluespace-artillery-status-charging");

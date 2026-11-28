@@ -20,6 +20,7 @@ bluespace-artillery-preview = Предпросмотр взрыва
 bluespace-artillery-linker-set = Теперь используйте мультитул на другой структуре.
 bluespace-artillery-no-power = Недостаточно энергии для выстрела.
 bluespace-artillery-no-access = Доступ запрещён.
+bluespace-artillery-status-no-access = Статус: доступ запрещён
 bluespace-artillery-status-no-link = Статус: нет связи с пушкой
 bluespace-artillery-status-no-power = Статус: нет питания пушки
 bluespace-artillery-status-charging = Статус: заряжается
@@ -30,7 +31,7 @@ signal-port-name-artillery = Артиллерия
 signal-port-description-artillery = Канал управления блюспейс артиллерией
 
 ent-FishBluespaceArtilleryConsole = консоль блюспейс артиллерии
-ent-FishBluespaceArtilleryConsole-desc = Центр управления блюспейс артиллерией. Требует связи с пушкой.
+    .desc = Центр управления блюспейс артиллерией. Требует связи с пушкой.
 
 ent-FishBluespaceArtillery = блюспейс артиллерия
-ent-FishBluespaceArtillery-desc = Мощное оружие для дальних ударов. Требует подключения к консоли и высоковольтному кабелю.
+    .desc = Мощное оружие для дальних ударов. Требует подключения к консоли и высоковольтному кабелю.

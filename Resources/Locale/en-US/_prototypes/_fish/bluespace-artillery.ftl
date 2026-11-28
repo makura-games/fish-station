@@ -21,6 +21,7 @@ bluespace-artillery-preview = Preview Explosion
 bluespace-artillery-no-access = Access denied.
 
 # Fish-edit - statuses
+bluespace-artillery-status-no-access = Status: access denied
 bluespace-artillery-status-no-link = Status: no link to cannon
 bluespace-artillery-status-no-power = Status: no cannon power
 bluespace-artillery-status-charging = Status: charging...
