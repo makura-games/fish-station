@@ -3,6 +3,7 @@
   parent: BaseComputerAiAccess
   name: console bluespace artillery
   description: Bluespace artillery control center. Requires a link to a cannon.
+  categories: [ HideSpawnMenu ]
   placement:
     mode: SnapgridCenter
   components:
@@ -34,3 +35,8 @@
     - type: BluespaceArtilleryConsole
     - type: AccessReader
       access: [["FishSpecOpsOfficer"]]
+      breakOnAccessBreaker: false
+    - type: Tag
+      tags:
+        - EmagImmune
+        - AccessBreakerImmune
