@@ -2057,3 +2057,24 @@
     message: На шаттлы ОБР Red (1), Gamma (2) и РХБЗЗ (1) добавлен спаун киборгов ОБР (те что вызываются геймрулом и консолью, а не кнопками на ЦК).
   id: 212
   url: https://github.com/makura-games/fish-station/pull/710
+- author: NekutGit
+  time: '2026-11-29T21:54:04.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлено ПНВ для тарантулов и пауков-клоунов.
+  - type: Add
+    message: Добавлено лечение для тарантулов и пауков-клоунов от поедания сырой пищи или органов.
+  - type: Tweak
+    message: Тарантулы и пауки-клоуны теперь умеют откладывать яйца в местах с паутиной из которых будут вылупляться новые тарантулы или пауки-клоуны.
+  id: 213
+  url: https://github.com/makura-games/fish-station/pull/695
+  media:
+  - url: https://github.com/user-attachments/assets/c8517606-d1fd-4882-a9b4-f38d7449cd87
+    description: изображение
+- author: deathframe
+  time: '2026-11-29T22:09:48.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлены плюшевые тулбоксы с шансом спавна в технических шкафчиках.
+  id: 214
+  url: https://github.com/makura-games/fish-station/pull/635
