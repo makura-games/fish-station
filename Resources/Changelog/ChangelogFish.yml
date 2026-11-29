@@ -2019,3 +2019,10 @@
     message: Добавление и активация дефектов речи при повреждениях кпб, по аналогии с боргами.
   id: 208
   url: https://github.com/makura-games/fish-station/pull/672
+- author: TiFeRi
+  time: '2026-11-29T18:49:00.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Консоль управления робототехникой теперь позволяет управлять боргами.
+  id: 209
+  url: https://github.com/makura-games/fish-station/pull/696
