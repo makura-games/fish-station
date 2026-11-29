@@ -153327,141 +153327,541 @@ entities:
   entities:
   - uid: 17802
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 65.5,-25.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 17804
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -31.5,-32.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 17806
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: 41.5,-39.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 17807
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -12.5,-50.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 17808
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: 46.5,25.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 18213
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: 60.5,-39.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 20455
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: 51.5,-39.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 20780
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -16.5,-41.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 21086
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 13.5,-44.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 21092
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -2.5,-50.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 21424
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 7.5,-50.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 21557
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -17.5,-33.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 21615
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -51.5,-21.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 21753
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -121.5,-22.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 21981
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 34.5,-35.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27367
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 66.5,15.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27414
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -107.5,-31.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27415
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -81.5,-31.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27418
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -75.5,-29.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27419
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -93.5,-31.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27422
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -70.5,-21.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27426
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -38.5,-22.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27442
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 64.5,-33.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27443
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 67.5,-3.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27444
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 63.5,-18.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27445
     components:
     - type: MetaData
@@ -153486,156 +153886,572 @@ entities:
       range: 1
   - uid: 27446
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: 17.5,50.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27447
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 36.5,35.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27448
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: 31.5,50.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27449
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: 8.5,51.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27450
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -2.5,51.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27451
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -62.5,49.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27452
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -13.5,48.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27453
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -16.5,38.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27454
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -35.5,38.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27455
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -45.5,42.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27456
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -45.5,49.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27457
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -92.5,47.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27458
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -116.5,28.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27459
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -102.5,31.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27460
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -124.5,28.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27461
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -137.5,28.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27462
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -156.5,20.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27463
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -155.5,10.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27464
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -110.5,-25.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27465
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -138.5,9.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27466
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -132.5,4.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27467
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -154.5,2.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27468
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: -153.5,3.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27469
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -153.5,-18.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27470
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -154.5,-17.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
   - uid: 27471
     components:
+    - type: MetaData
+      name: Л85М 20мм Анти-метеоритная пушка
     - type: Transform
       parent: 2
       pos: -132.5,-18.5
+    - type: Anchorable
+      tool: FineScrewing
+      flags: None
+      delay: 900
+    - type: Battery
+      startingCharge: 0
+    - type: ApcPowerReceiver
+      powerDisabled: True
+      needsPower: False
+      powerLoad: 1
+    - type: DeviceNetwork
+      autoConnect: False
+    - type: WirelessNetworkConnection
+      range: 1
 - proto: ShuttleWindow
   entities:
   - uid: 2054
