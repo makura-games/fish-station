@@ -1987,3 +1987,17 @@
     message: Добавлена сварка гридов
   id: 205
   url: https://github.com/makura-games/fish-station/pull/518
+- author: Kaiten
+  time: '2026-11-29T18:07:25.0000000+00:00'
+  changes:
+  - type: Add
+    message: В аплинки ОБР и Синего Щита добавлена категория «Ближний бой».
+  - type: Add
+    message: Добавлен штурмовой молот и виброклинок ВК-3 (с переключением между режущим и бронебойным режимами) — по 20 БК в аплинке ОБР и по 18 БК у Синего Щита.
+  - type: Add
+    message: В секцию «Ближний бой» аплинков ОБР и Синего Щита добавлены таран (11 БК) и стальная дубинка (2 БК).
+  id: 206
+  url: https://github.com/makura-games/fish-station/pull/593
+  media:
+  - url: https://github.com/user-attachments/assets/53b54b2a-efcc-4c8d-8692-79ab3c626ae1
+    description: image
