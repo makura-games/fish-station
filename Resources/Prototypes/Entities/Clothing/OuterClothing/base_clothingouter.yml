@@ -46,6 +46,8 @@
   abstract: true
   parent: [ ClothingOuterBaseLarge, TemperatureProtectionGood ]
   id: ClothingOuterBaseLargeInsulated
+  components:
+  - type: Insulated # Fish-edit - защищаем надетые скафандры от тока
 
 - type: entity
   abstract: true
