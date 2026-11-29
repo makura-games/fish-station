@@ -2071,3 +2071,10 @@
   media:
   - url: https://github.com/user-attachments/assets/c8517606-d1fd-4882-a9b4-f38d7449cd87
     description: изображение
+- author: deathframe
+  time: '2026-11-29T22:09:48.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлены плюшевые тулбоксы с шансом спавна в технических шкафчиках.
+  id: 214
+  url: https://github.com/makura-games/fish-station/pull/635
