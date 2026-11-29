@@ -216,8 +216,10 @@ public sealed class FishIpcModuleEffectsTest : FishIpcGameTest
 
         await Server.WaitAssertion(() =>
         {
-            // −40 удушья с нуля урона: пороги сразу ставят Alive, не Critical.
-            Assert.That(SComp<MobStateComponent>(human).CurrentState, Is.EqualTo(MobState.Alive));
+            // Как ванильный дефиб: после лечения цель переводится в Critical явно.
+            // Раньше в Alive её перекидывал пересчёт порога крита системой настроения,
+            // но настроение теперь выключено по умолчанию (mood.enabled = false).
+            Assert.That(SComp<MobStateComponent>(human).CurrentState, Is.EqualTo(MobState.Critical));
             Assert.That(CellCharge(ipc), Is.LessThan(720f * 0.7f));
         });
     }
