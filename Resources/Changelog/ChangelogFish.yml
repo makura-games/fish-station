@@ -1980,3 +1980,10 @@
     message: Апстрим Санрайз (26.11.2026)
   id: 204
   url: https://github.com/makura-games/fish-station/pull/705
+- author: Endennsss
+  time: '2026-11-29T18:05:30.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлена сварка гридов
+  id: 205
+  url: https://github.com/makura-games/fish-station/pull/518
