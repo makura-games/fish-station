@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/01/2026 09:00:44
-  entityCount: 900
+  entityCount: 901
 maps: []
 grids:
 - 1
@@ -4516,6 +4516,13 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 39
+- proto: PlayerBorgChassisERTBattery
+  entities:
+  - uid: 901
+    components:
+    - type: Transform
+      parent: 1
+      pos: 1.5,4.5
 - proto: PosterLegitNanotrasenLogo
   entities:
   - uid: 223
