@@ -2001,3 +2001,14 @@
   media:
   - url: https://github.com/user-attachments/assets/53b54b2a-efcc-4c8d-8692-79ab3c626ae1
     description: image
+- author: TiFeRi
+  time: '2026-11-29T18:33:49.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Удаление требования пола ядерки.
+  - type: Tweak
+    message: Свет от ядерки сделан более заметным.
+  - type: Tweak
+    message: Подкручена сила взрыва.
+  id: 207
+  url: https://github.com/makura-games/fish-station/pull/667
