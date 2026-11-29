@@ -1,7 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 using Content.Shared._Fish.ObrNadzor;
 using Content.Shared.Chat;
-using Content.Shared.Station.Components;
-using Robust.Server.GameObjects;
+using Content.Shared.Mobs;
 using Robust.Shared.Utility;
 
 namespace Content.Server._Fish.ObrNadzor;
@@ -15,15 +15,7 @@ public sealed partial class ObrNadzorSystem
 
     private void OnReleaseMsg(Entity<ObrNadzorConsoleComponent> ent, ref ObrNadzorReleaseSessionBuiMsg args)
     {
-        if (ent.Comp.RemoteEntity == null)
-            return;
-
-        // Снять контроль: сам оператор, либо другой с доступом ЦК.
-        var isOperator = args.Actor == ent.Comp.OperatorBody;
-        if (!isOperator && !_access.IsAllowed(args.Actor, ent))
-            return;
-
-        EndSession(ent);
+        TryReleaseSession(ent, args.Actor);
     }
 
     private void OnReleaseAction(ObrNadzorReleaseSessionEvent args)
@@ -31,10 +23,10 @@ public sealed partial class ObrNadzorSystem
         if (args.Handled)
             return;
 
-        if (!TryComp<ObrNadzorSessionComponent>(args.Performer, out var session))
+        if (!_sessionQuery.TryComp(args.Performer, out var session))
             return;
 
-        if (!TryComp(session.Console, out ObrNadzorConsoleComponent? console))
+        if (!_consoleQuery.TryComp(session.Console, out var console))
             return;
 
         EndSession((session.Console, console));
@@ -46,7 +38,7 @@ public sealed partial class ObrNadzorSystem
         if (ent.Comp.Ending)
             return;
 
-        if (!TryComp(ent.Comp.Console, out ObrNadzorConsoleComponent? console))
+        if (!_consoleQuery.TryComp(ent.Comp.Console, out var console))
             return;
 
         EndSession((ent.Comp.Console, console), fromSession: true);
@@ -57,85 +49,145 @@ public sealed partial class ObrNadzorSystem
         if (ent.Comp.Ending)
             return;
 
-        if (!TryComp(ent.Comp.Console, out ObrNadzorConsoleComponent? console))
+        if (!_consoleQuery.TryComp(ent.Comp.Console, out var console))
             return;
 
         EndSession((ent.Comp.Console, console), fromSession: true);
     }
 
+    private void OnOperatorMobStateChanged(Entity<ObrNadzorOperatorComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState == MobState.Alive)
+            return;
+
+        if (!_consoleQuery.TryComp(ent.Comp.Console, out var console))
+            return;
+
+        EndSession((ent.Comp.Console, console));
+    }
+
     private void OnEyeTerminating(Entity<ObrNadzorEyeComponent> ent, ref EntityTerminatingEvent args)
     {
-        if (!TryComp(ent.Comp.Console, out ObrNadzorConsoleComponent? console))
+        if (!_consoleQuery.TryComp(ent.Comp.Console, out var console))
             return;
+
+        // Глаз уже удаляется — EndSession не должен QueueDel его повторно.
+        if (console.RemoteEntity != null && TryGetEntity(console.RemoteEntity, out var eye) && eye == ent.Owner)
+        {
+            console.RemoteEntity = null;
+            Dirty(ent.Comp.Console, console);
+        }
 
         // Уже чистимся из EndSession — повторный заход не нужен.
         if (console.OperatorBody == null && console.RemoteEntity == null)
             return;
 
-        // Глаз уже удаляется — EndSession не должен QueueDel его повторно.
-        if (console.RemoteEntity != null && TryGetEntity(console.RemoteEntity, out var eye) && eye == ent.Owner)
-            console.RemoteEntity = null;
-
         EndSession((ent.Comp.Console, console));
     }
 
-    private void TryStartTakeover(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    public bool CanReleaseSession(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
     {
+        if (ent.Comp.RemoteEntity == null)
+            return false;
+
+        // Снять контроль: сам оператор, либо другой с доступом ЦК.
+        return actor == ent.Comp.OperatorBody || _access.IsAllowed(actor, ent);
+    }
+
+    public bool TryReleaseSession(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        if (!CanReleaseSession(ent, actor))
+            return false;
+
+        EndSession(ent);
+        return true;
+    }
+
+    public bool CanStartTakeover(
+        Entity<ObrNadzorConsoleComponent> ent,
+        EntityUid actor,
+        out EntityUid beacon,
+        [NotNullWhen(true)] out EntityUid? station,
+        out bool invalidBeacon)
+    {
+        beacon = default;
+        station = null;
+        invalidBeacon = false;
+
         if (ent.Comp.RemoteEntity != null)
         {
             _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
-            return;
+            return false;
         }
 
         // Одна сессия на оператора — нельзя взять вторую консоль параллельно.
-        if (HasComp<ObrNadzorSessionComponent>(actor))
+        if (_sessionQuery.HasComp(actor))
         {
             _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
-            return;
+            return false;
         }
 
-        if (ent.Comp.Opener != actor || ent.Comp.TargetBeacon is not { } beacon)
+        if (ent.Comp.Opener != actor || ent.Comp.TargetBeacon is not { } targetBeacon)
         {
             _popup.PopupEntity(Loc.GetString("obr-nadzor-need-observe"), actor, actor);
-            return;
+            return false;
         }
 
-        if (!TryValidateBeacon(ent, beacon, out var station))
+        beacon = targetBeacon;
+        if (!TryValidateBeacon(ent, beacon, out station))
         {
             _popup.PopupEntity(Loc.GetString("obr-nadzor-no-station"), actor, actor);
-            ClearTargeting(ent);
-            RefreshUiState(ent);
-            return;
+            invalidBeacon = true;
+            return false;
         }
 
-        // Текст всей станции без TTS/звука чата, затем блэкаут и глаз.
-        AnnounceNadzor(station.Value, ent.Comp);
-        BeginStationBlackout(station.Value, ent.Comp.BlackoutDuration);
+        return true;
+    }
+
+    public bool TryStartTakeover(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        if (!CanStartTakeover(ent, actor, out var beacon, out var station, out var invalidBeacon))
+        {
+            if (invalidBeacon)
+            {
+                ClearTargeting(ent);
+                RefreshUiState(ent);
+            }
+
+            return false;
+        }
+
+        // Если на целевой станции ещё нет кода локдаун (Sierra) — блэкаут + nadzor.ogg + локдаун через 30 с.
+        if (!_alertLevel.IsLevelActive(station.Value, ent.Comp.LockdownAlertLevel))
+        {
+            AnnounceNadzor(station.Value, ent.Comp);
+            BeginStationBlackout(station.Value, ent.Comp.BlackoutDuration);
+            ScheduleStationLockdown(station.Value, ent.Comp.LockdownAlertLevel, ent.Comp.LockdownDelay);
+        }
 
         var eye = SpawnAtPosition(ent.Comp.RemoteEntityProto, Transform(beacon).Coordinates);
         ent.Comp.RemoteEntity = GetNetEntity(eye);
 
-        EnsureComp<VisibilityComponent>(eye);
-        var eyeMarker = EnsureComp<ObrNadzorEyeComponent>(eye);
-        eyeMarker.Console = ent.Owner;
-        Dirty(eye, eyeMarker);
-
-        AddVirtualItems(actor, ent);
-        SetEye(actor, eye);
+        var marker = EnsureComp<ObrNadzorEyeComponent>(eye);
+        marker.Console = ent.Owner;
+        Dirty(eye, marker);
 
         var session = EnsureComp<ObrNadzorSessionComponent>(actor);
         session.Console = ent.Owner;
-        session.Ending = false;
-        EntityUid? releaseAction = null;
-        _actions.AddAction(actor, ref releaseAction, ReleaseAction);
-        session.ReleaseAction = releaseAction;
+        EntityUid? actionUid = null;
+        _actions.AddAction(actor, ref actionUid, ReleaseAction);
+        session.ReleaseAction = actionUid;
         Dirty(actor, session);
+
+        AddVirtualItems(actor, ent.Owner);
+        SetEye(actor, eye, ent.Owner);
 
         ent.Comp.OperatorBody = actor;
         ent.Comp.Opener = null;
         ent.Comp.TargetStation = station;
         Dirty(ent);
         RefreshUiState(ent);
+        return true;
     }
 
     private void EndSession(Entity<ObrNadzorConsoleComponent> ent, bool fromSession = false)
@@ -147,7 +199,7 @@ public sealed partial class ObrNadzorSystem
         if (body == null && remote == null && ent.Comp.Opener == null && ent.Comp.TargetBeacon == null)
             return;
 
-        if (body != null && Exists(body.Value) && TryComp(body.Value, out ObrNadzorSessionComponent? session))
+        if (body != null && Exists(body.Value) && _sessionQuery.TryComp(body.Value, out var session))
             session.Ending = true;
 
         if (body != null && Exists(body.Value))
@@ -155,7 +207,7 @@ public sealed partial class ObrNadzorSystem
             RemoveEye(body.Value);
             _virtualItem.DeleteInHandsMatching(body.Value, ent.Owner);
 
-            if (TryComp(body.Value, out ObrNadzorSessionComponent? sessionComp))
+            if (_sessionQuery.TryComp(body.Value, out var sessionComp))
             {
                 _actions.RemoveAction(body.Value, sessionComp.ReleaseAction);
                 if (!fromSession)
@@ -179,11 +231,11 @@ public sealed partial class ObrNadzorSystem
     }
 
     /// <summary>
-    /// Текстовое объявление на всю станцию: без TTS, без звука чата и без зависимости от живых динамиков.
+    /// Текстовое и звуковое объявление надзора на всю целевую станцию (без TTS и без зависимости от динамиков).
     /// </summary>
     private void AnnounceNadzor(EntityUid station, ObrNadzorConsoleComponent console)
     {
-        if (!TryComp<StationDataComponent>(station, out var stationData))
+        if (!_stationDataQuery.TryComp(station, out var stationData))
             return;
 
         var sender = Loc.GetString("obr-nadzor-announcement-sender");
@@ -205,5 +257,8 @@ public sealed partial class ObrNadzorSystem
             colorOverride: console.AnnouncementColor,
             audioPath: null,
             audioVolume: 0f);
+
+        if (console.AnnouncementSound != null)
+            _audio.PlayGlobal(console.AnnouncementSound, filter, true);
     }
 }

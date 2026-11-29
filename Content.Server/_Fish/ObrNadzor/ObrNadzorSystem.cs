@@ -2,21 +2,36 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server.Actions;
 using Content.Server.Chat.Managers;
+using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
+using Content.Server.Radio;
 using Content.Shared._Fish.ObrNadzor;
 using Content.Shared.Access.Systems;
+using Content.Shared.AlertLevel;
+using Content.Shared.Electrocution;
 using Content.Shared.Eye;
+using Content.Shared.GameTicking;
+using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Inventory.VirtualItem;
+using Content.Shared.Mobs;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Overlays;
 using Content.Shared.Pinpointer;
 using Content.Shared.Popups;
-using Content.Shared.GameTicking;
+using Content.Shared.Power;
+using Content.Shared.Radio;
+using Content.Shared.Radio.Components;
+using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station;
+using Content.Shared.Station.Components;
 using Content.Shared.UserInterface;
+using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Server._Fish.ObrNadzor;
 
@@ -24,15 +39,40 @@ public sealed partial class ObrNadzorSystem : EntitySystem
 {
     [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private ActionsSystem _actions = default!;
+    [Dependency] private AlertLevelSystem _alertLevel = default!;
     [Dependency] private ApcSystem _apc = default!;
+    [Dependency] private AudioSystem _audio = default!;
     [Dependency] private IChatManager _chatManager = default!;
     [Dependency] private SharedEyeSystem _eye = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMoverController _mover = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStationSystem _station = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedVirtualItemSystem _virtualItem = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
+
+    [Dependency] private EntityQuery<ActiveRadioComponent> _activeRadioQuery = default!;
+    [Dependency] private EntityQuery<ApcComponent> _apcQuery = default!;
+    [Dependency] private EntityQuery<EyeComponent> _eyeQuery = default!;
+    [Dependency] private EntityQuery<HandsComponent> _handsQuery = default!;
+    [Dependency] private EntityQuery<HeadsetComponent> _headsetQuery = default!;
+    [Dependency] private EntityQuery<IgnoreUIRangeComponent> _ignoreUiRangeQuery = default!;
+    [Dependency] private EntityQuery<IntrinsicRadioReceiverComponent> _intrinsicRadioReceiverQuery = default!;
+    [Dependency] private EntityQuery<NavMapBeaconComponent> _navMapBeaconQuery = default!;
+    [Dependency] private EntityQuery<NavMapComponent> _navMapQuery = default!;
+    [Dependency] private EntityQuery<ObrNadzorConsoleComponent> _consoleQuery = default!;
+    [Dependency] private EntityQuery<ObrNadzorOperatorComponent> _operatorQuery = default!;
+    [Dependency] private EntityQuery<ObrNadzorSessionComponent> _sessionQuery = default!;
+    [Dependency] private EntityQuery<ShowCrewIconsComponent> _crewIconsQuery = default!;
+    [Dependency] private EntityQuery<ShowElectrocutionHUDComponent> _electrocutionHudQuery = default!;
+    [Dependency] private EntityQuery<ShowHealthBarsComponent> _healthBarsQuery = default!;
+    [Dependency] private EntityQuery<ShowHealthIconsComponent> _healthIconsQuery = default!;
+    [Dependency] private EntityQuery<ShowJobIconsComponent> _jobIconsQuery = default!;
+    [Dependency] private EntityQuery<ShowSatiationIconsComponent> _satiationIconsQuery = default!;
+    [Dependency] private EntityQuery<StationAiHeldComponent> _stationAiHeldQuery = default!;
+    [Dependency] private EntityQuery<StationDataComponent> _stationDataQuery = default!;
+    [Dependency] private EntityQuery<StationMemberComponent> _stationMemberQuery = default!;
 
     private static readonly EntProtoId ReleaseAction = "FishActionObrNadzorRelease";
 
@@ -43,6 +83,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         SubscribeLocalEvent<ObrNadzorConsoleComponent, BeforeActivatableUIOpenEvent>(OnBeforeUiOpen);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, ActivatableUIOpenAttemptEvent>(OnUiOpenAttempt);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, BoundUIClosedEvent>(OnUiClosed);
+        SubscribeLocalEvent<ObrNadzorConsoleComponent, PowerChangedEvent>(OnConsolePowerChanged);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, ComponentShutdown>(OnConsoleShutdown);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, EntityTerminatingEvent>(OnConsoleTerminating);
 
@@ -58,15 +99,48 @@ public sealed partial class ObrNadzorSystem : EntitySystem
 
         SubscribeLocalEvent<ObrNadzorSessionComponent, ComponentShutdown>(OnSessionShutdown);
         SubscribeLocalEvent<ObrNadzorSessionComponent, EntityTerminatingEvent>(OnSessionTerminating);
+        SubscribeLocalEvent<ObrNadzorOperatorComponent, MobStateChangedEvent>(OnOperatorMobStateChanged);
 
         SubscribeLocalEvent<ObrNadzorEyeComponent, EntityTerminatingEvent>(OnEyeTerminating);
 
+        SubscribeLocalEvent<PlayerDetachedEvent>(OnAnyPlayerDetached);
+        SubscribeLocalEvent<RadioReceiveAttemptEvent>(OnRadioReceiveAttempt);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
         CancelPendingBlackouts();
+    }
+
+    private void OnAnyPlayerDetached(PlayerDetachedEvent ev)
+    {
+        var query = EntityQueryEnumerator<ObrNadzorConsoleComponent>();
+        while (query.MoveNext(out var uid, out var comp))
+        {
+            if (comp.OperatorBody == ev.Entity)
+            {
+                EndSession((uid, comp));
+                continue;
+            }
+
+            if (comp.Opener == ev.Entity && comp.RemoteEntity == null)
+            {
+                ClearTargeting((uid, comp));
+                RefreshUiState((uid, comp));
+            }
+        }
+    }
+
+    private void OnRadioReceiveAttempt(ref RadioReceiveAttemptEvent ev)
+    {
+        // Оператор уже слушает все каналы напрямую через ActiveRadioComponent; глушим дубликат от гарнитуры.
+        if (!_headsetQuery.TryComp(ev.RadioReceiver, out var headset) || !headset.IsEquipped)
+            return;
+
+        var wearer = Transform(ev.RadioReceiver).ParentUid;
+        if (_operatorQuery.HasComp(wearer))
+            ev.Cancelled = true;
     }
 
     private void OnUiOpenAttempt(Entity<ObrNadzorConsoleComponent> ent, ref ActivatableUIOpenAttemptEvent args)
@@ -103,6 +177,15 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         RefreshUiState(ent);
     }
 
+    private void OnConsolePowerChanged(Entity<ObrNadzorConsoleComponent> ent, ref PowerChangedEvent args)
+    {
+        if (args.Powered)
+            return;
+
+        ForceCleanupConsole(ent);
+        _ui.CloseUi(ent.Owner, ObrNadzorUiKey.Key);
+    }
+
     private void OnConsoleShutdown(Entity<ObrNadzorConsoleComponent> ent, ref ComponentShutdown args)
     {
         ForceCleanupConsole(ent);
@@ -116,9 +199,17 @@ public sealed partial class ObrNadzorSystem : EntitySystem
     private void ForceCleanupConsole(Entity<ObrNadzorConsoleComponent> ent)
     {
         if (ent.Comp.RemoteEntity != null || ent.Comp.OperatorBody != null)
+        {
             EndSession(ent);
-        else if (ent.Comp.Opener != null)
+            return;
+        }
+
+        if (ent.Comp.Opener != null || ent.Comp.TargetBeacon != null || ent.Comp.TargetStation != null)
+        {
             ClearTargeting(ent);
+            if (Exists(ent.Owner) && !Terminating(ent.Owner))
+                RefreshUiState(ent);
+        }
     }
 
     private void RefreshUiState(Entity<ObrNadzorConsoleComponent> ent)
@@ -137,7 +228,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
             if (_station.GetLargestGrid(station) is not { } grid)
                 continue;
 
-            if (!TryComp(grid, out NavMapComponent? navMap))
+            if (!_navMapQuery.TryComp(grid, out var navMap))
                 continue;
 
             result.Add(station.Id, new ObrNadzorStationBeacons
@@ -173,7 +264,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
     {
         station = null;
 
-        if (!Exists(beacon) || !HasComp<NavMapBeaconComponent>(beacon))
+        if (!Exists(beacon) || !_navMapBeaconQuery.HasComp(beacon))
             return false;
 
         station = _station.GetOwningStation(beacon);

@@ -1,3 +1,4 @@
+using Content.Shared._Fish.ObrNadzor; // Fish-edit: сохраняем личность оператора надзора
 using Content.Shared.Actions.Events;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction.Events;
@@ -33,6 +34,11 @@ public abstract partial class SharedStationAiSystem
     {
         if (args.Handled)
             return;
+
+        // Fish-start: оператор надзора сохраняет собственную личность при удалённом управлении
+        if (HasComp<ObrNadzorOperatorComponent>(ent))
+            return;
+        // Fish-end
 
         args.Title = $"{Name(args.Target)} ({Loc.GetString("job-name-station-ai")})";
         args.Handled = true;

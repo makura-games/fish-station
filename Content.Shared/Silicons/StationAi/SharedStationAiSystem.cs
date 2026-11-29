@@ -177,8 +177,19 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         // Similar to the inrange check but more optimised so server doesn't die.
         var targetXform = Transform(args.Target);
 
+        // Fish-start: поддерживаем межгридовую проверку BUI при AllowCrossGrid и релее на глаз
+        var actorXform = args.Actor.Comp;
+        if (TryComp<StationAiOverlayComponent>(args.Actor, out var overlay)
+            && overlay.AllowCrossGrid
+            && TryComp<RelayInputMoverComponent>(args.Actor, out var relay))
+        {
+            actorXform = Transform(relay.RelayEntity);
+        }
+
         // No cross-grid
-        if (targetXform.GridUid != args.Actor.Comp.GridUid)
+        // if (targetXform.GridUid != args.Actor.Comp.GridUid)
+        if (targetXform.GridUid != actorXform.GridUid)
+        // Fish-end
         {
             return;
         }

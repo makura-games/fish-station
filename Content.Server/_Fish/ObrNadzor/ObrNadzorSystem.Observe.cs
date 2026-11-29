@@ -1,49 +1,89 @@
+using System.Diagnostics.CodeAnalysis;
 using Content.Shared._Fish.ObrNadzor;
-using Content.Shared.Hands.Components;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Electrocution;
 using Content.Shared.Interaction.Components;
+using Content.Shared.Overlays;
+using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.StationAi;
-using Robust.Server.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._Fish.ObrNadzor;
 
 public sealed partial class ObrNadzorSystem
 {
+    private static readonly List<ProtoId<DamageContainerPrototype>> AiHealthBarContainers =
+    [
+        "Biological",
+        "Inorganic",
+        "Silicon",
+        "Mech",
+    ];
+
     private void OnBeaconChosen(Entity<ObrNadzorConsoleComponent> ent, ref ObrNadzorBeaconChosenBuiMsg args)
     {
-        if (ent.Comp.RemoteEntity != null)
-        {
-            _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), args.Actor, args.Actor);
-            return;
-        }
-
-        var beacon = GetEntity(args.Beacon.NetEnt);
-        if (!TryValidateBeacon(ent, beacon, out var station))
-            return;
-
-        // Сбросить выбор на другой / этой консоли у того же актёра.
-        if (TryGetConsoleForOpener(args.Actor, out var previous) && previous.Owner != ent.Owner)
-            ClearTargeting(previous);
-
-        CloseOtherUsers(ent, args.Actor);
-
-        ent.Comp.Opener = args.Actor;
-        ent.Comp.TargetBeacon = beacon;
-        ent.Comp.TargetStation = station;
-        Dirty(ent);
-        RefreshUiState(ent);
+        TrySelectBeacon(ent, args.Actor, args.Beacon.NetEnt);
     }
 
     private void OnStopObserveMsg(Entity<ObrNadzorConsoleComponent> ent, ref ObrNadzorStopObserveBuiMsg args)
     {
-        if (ent.Comp.Opener != args.Actor)
-            return;
+        TryStopObserve(ent, args.Actor);
+    }
+
+    public bool CanSelectBeacon(
+        Entity<ObrNadzorConsoleComponent> ent,
+        EntityUid actor,
+        EntityUid beacon,
+        [NotNullWhen(true)] out EntityUid? station)
+    {
+        station = null;
+
+        if (ent.Comp.RemoteEntity != null)
+        {
+            _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
+            return false;
+        }
+
+        return TryValidateBeacon(ent, beacon, out station);
+    }
+
+    public bool TrySelectBeacon(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor, NetEntity beaconNetEnt)
+    {
+        var beacon = GetEntity(beaconNetEnt);
+        if (!CanSelectBeacon(ent, actor, beacon, out var station))
+            return false;
+
+        // Сбросить выбор на другой консоли у того же актёра.
+        if (TryGetConsoleForOpener(actor, out var previous) && previous.Owner != ent.Owner)
+            ClearTargeting(previous);
+
+        CloseOtherUsers(ent, actor);
+
+        ent.Comp.Opener = actor;
+        ent.Comp.TargetBeacon = beacon;
+        ent.Comp.TargetStation = station;
+        Dirty(ent);
+        RefreshUiState(ent);
+        return true;
+    }
+
+    public bool CanStopObserve(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        if (ent.Comp.Opener != actor)
+            return false;
 
         // Сессию глаза снимает только Release — StopObserve чистит только выбор маяка.
-        if (ent.Comp.RemoteEntity != null)
-            return;
+        return ent.Comp.RemoteEntity == null;
+    }
+
+    public bool TryStopObserve(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        if (!CanStopObserve(ent, actor))
+            return false;
 
         ClearTargeting(ent);
         RefreshUiState(ent);
+        return true;
     }
 
     private bool TryGetConsoleForOpener(EntityUid actor, out Entity<ObrNadzorConsoleComponent> console)
@@ -70,22 +110,28 @@ public sealed partial class ObrNadzorSystem
         Dirty(ent);
     }
 
-    private void SetEye(EntityUid uid, EntityUid eye)
+    private void SetEye(EntityUid uid, EntityUid eye, EntityUid console)
     {
-        if (!TryComp(uid, out EyeComponent? eyeComp))
-            return;
+        if (_eyeQuery.TryComp(uid, out var eyeComp))
+        {
+            var overlay = EnsureComp<StationAiOverlayComponent>(uid);
+            overlay.AllowCrossGrid = true;
+            Dirty(uid, overlay);
 
-        var overlay = EnsureComp<StationAiOverlayComponent>(uid);
-        overlay.AllowCrossGrid = true;
-        _eye.RefreshVisibilityMask(uid);
-        _eye.SetTarget(uid, eye, eyeComp);
-        _eye.SetDrawFov(uid, false);
-        _mover.SetRelay(uid, eye);
+            _eye.RefreshVisibilityMask(uid);
+            _eye.SetTarget(uid, eye, eyeComp);
+            _eye.SetDrawFov(uid, false, eyeComp);
+            _mover.SetRelay(uid, eye);
+        }
+
+        GrantAiCapabilitiesAndRadio(uid, console);
     }
 
     private void RemoveEye(EntityUid uid)
     {
-        if (!TryComp(uid, out EyeComponent? eyeComp))
+        RevokeAiCapabilitiesAndRadio(uid);
+
+        if (!_eyeQuery.TryComp(uid, out var eyeComp))
             return;
 
         _mover.RemoveRelay(uid);
@@ -94,9 +140,123 @@ public sealed partial class ObrNadzorSystem
         _eye.SetDrawFov(uid, true, eyeComp);
     }
 
+    private void GrantAiCapabilitiesAndRadio(EntityUid uid, EntityUid console)
+    {
+        var op = EnsureComp<ObrNadzorOperatorComponent>(uid);
+        op.Console = console;
+
+        // Даём возможности глаза ИИ (радиальное меню, взаимодействие с техникой и обзор), сохраняя речь от своего лица.
+        op.AddedStationAiHeld = !_stationAiHeldQuery.HasComp(uid);
+        if (op.AddedStationAiHeld)
+            EnsureComp<StationAiHeldComponent>(uid);
+
+        op.AddedIgnoreUiRange = !_ignoreUiRangeQuery.HasComp(uid);
+        if (op.AddedIgnoreUiRange)
+            EnsureComp<IgnoreUIRangeComponent>(uid);
+
+        op.AddedShowElectrocutionHud = !_electrocutionHudQuery.HasComp(uid);
+        if (op.AddedShowElectrocutionHud)
+            EnsureComp<ShowElectrocutionHUDComponent>(uid);
+
+        op.AddedShowJobIcons = !_jobIconsQuery.HasComp(uid);
+        if (op.AddedShowJobIcons)
+            EnsureComp<ShowJobIconsComponent>(uid);
+
+        op.AddedShowCrewIcons = !_crewIconsQuery.HasComp(uid);
+        if (op.AddedShowCrewIcons)
+            EnsureComp<ShowCrewIconsComponent>(uid);
+
+        op.AddedShowSatiationIcons = !_satiationIconsQuery.HasComp(uid);
+        if (op.AddedShowSatiationIcons)
+            EnsureComp<ShowSatiationIconsComponent>(uid);
+
+        op.AddedShowHealthIcons = !_healthIconsQuery.HasComp(uid);
+        if (op.AddedShowHealthIcons)
+        {
+            var healthIcons = EnsureComp<ShowHealthIconsComponent>(uid);
+            healthIcons.DamageContainers = [.. AiHealthBarContainers];
+            Dirty(uid, healthIcons);
+        }
+
+        op.AddedShowHealthBars = !_healthBarsQuery.HasComp(uid);
+        if (op.AddedShowHealthBars)
+        {
+            var healthBars = EnsureComp<ShowHealthBarsComponent>(uid);
+            healthBars.DamageContainers = [.. AiHealthBarContainers];
+            Dirty(uid, healthBars);
+        }
+
+        // Прослушивание всех каналов как у ИИ без добавления IntrinsicRadioTransmitterComponent.
+        op.HadIntrinsicRadioReceiver = _intrinsicRadioReceiverQuery.HasComp(uid);
+        if (!op.HadIntrinsicRadioReceiver)
+            EnsureComp<IntrinsicRadioReceiverComponent>(uid);
+
+        op.HadActiveRadio = _activeRadioQuery.TryComp(uid, out var activeRadio);
+        if (activeRadio != null)
+        {
+            op.PreviousReceiveAllChannels = activeRadio.ReceiveAllChannels;
+            op.PreviousGlobalReceive = activeRadio.GlobalReceive;
+        }
+        else
+        {
+            activeRadio = EnsureComp<ActiveRadioComponent>(uid);
+        }
+
+        activeRadio.ReceiveAllChannels = true;
+        activeRadio.GlobalReceive = true;
+        Dirty(uid, activeRadio);
+        Dirty(uid, op);
+    }
+
+    private void RevokeAiCapabilitiesAndRadio(EntityUid uid)
+    {
+        if (!_operatorQuery.TryComp(uid, out var op))
+            return;
+
+        if (op.AddedStationAiHeld)
+            RemCompDeferred<StationAiHeldComponent>(uid);
+
+        if (op.AddedIgnoreUiRange)
+            RemCompDeferred<IgnoreUIRangeComponent>(uid);
+
+        if (op.AddedShowElectrocutionHud)
+            RemCompDeferred<ShowElectrocutionHUDComponent>(uid);
+
+        if (op.AddedShowJobIcons)
+            RemCompDeferred<ShowJobIconsComponent>(uid);
+
+        if (op.AddedShowCrewIcons)
+            RemCompDeferred<ShowCrewIconsComponent>(uid);
+
+        if (op.AddedShowSatiationIcons)
+            RemCompDeferred<ShowSatiationIconsComponent>(uid);
+
+        if (op.AddedShowHealthIcons)
+            RemCompDeferred<ShowHealthIconsComponent>(uid);
+
+        if (op.AddedShowHealthBars)
+            RemCompDeferred<ShowHealthBarsComponent>(uid);
+
+        if (!op.HadActiveRadio)
+        {
+            RemCompDeferred<ActiveRadioComponent>(uid);
+        }
+        else if (_activeRadioQuery.TryComp(uid, out var activeRadio))
+        {
+            activeRadio.ReceiveAllChannels = op.PreviousReceiveAllChannels;
+            activeRadio.GlobalReceive = op.PreviousGlobalReceive;
+            Dirty(uid, activeRadio);
+        }
+
+        if (!op.HadIntrinsicRadioReceiver)
+            RemCompDeferred<IntrinsicRadioReceiverComponent>(uid);
+
+        RemCompDeferred<ObrNadzorOperatorComponent>(uid);
+    }
+
     private void AddVirtualItems(EntityUid uid, EntityUid console)
     {
-        if (!TryComp<HandsComponent>(uid, out var hands))
+        if (!_handsQuery.TryComp(uid, out var hands))
             return;
 
         foreach (var hand in _hands.EnumerateHands((uid, hands)))

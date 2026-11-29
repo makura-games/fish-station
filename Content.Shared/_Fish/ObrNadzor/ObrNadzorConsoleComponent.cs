@@ -1,3 +1,5 @@
+using Content.Shared.AlertLevel;
+using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
@@ -16,7 +18,25 @@ public sealed partial class ObrNadzorConsoleComponent : Component
     public TimeSpan BlackoutDuration = TimeSpan.FromSeconds(20);
 
     /// <summary>
-    /// Цвет текстового объявления (без TTS / без звука).
+    /// Задержка до автоматического ввода локдауна (Sierra), если при взятии контроля он ещё не активен.
+    /// </summary>
+    [DataField]
+    public TimeSpan LockdownDelay = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Дополнительный уровень тревоги (локдаун), вводимый после задержки.
+    /// </summary>
+    [DataField]
+    public ProtoId<AlertLevelPrototype> LockdownAlertLevel = "Sierra";
+
+    /// <summary>
+    /// Звук оповещения при активации режима надзора на станции без локдауна.
+    /// </summary>
+    [DataField]
+    public SoundSpecifier? AnnouncementSound = new SoundPathSpecifier("/Audio/_Fish/Announcements/nadzor.ogg");
+
+    /// <summary>
+    /// Цвет текстового объявления надзора.
     /// </summary>
     [DataField]
     public Color AnnouncementColor = Color.FromHex("#c22532");
@@ -27,28 +47,28 @@ public sealed partial class ObrNadzorConsoleComponent : Component
     [DataField]
     public HashSet<EntProtoId> StationWhitelist = new() { "StandardNanotrasenStation" };
 
-    [DataField, AutoNetworkedField]
+    [ViewVariables, AutoNetworkedField]
     public NetEntity? RemoteEntity;
 
-    [DataField, AutoNetworkedField]
+    [ViewVariables, AutoNetworkedField]
     public EntityUid? Opener;
 
     /// <summary>
     /// Оператор активной сессии удалённого контроля (тело у консоли).
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [ViewVariables, AutoNetworkedField]
     public EntityUid? OperatorBody;
 
     /// <summary>
     /// Выбранный маяк (цель для спавна глаза при takeover).
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [ViewVariables, AutoNetworkedField]
     public EntityUid? TargetBeacon;
 
     /// <summary>
     /// Станция, выбранная для наблюдения / контроля.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [ViewVariables, AutoNetworkedField]
     public EntityUid? TargetStation;
 }
 
@@ -58,10 +78,10 @@ public sealed partial class ObrNadzorConsoleComponent : Component
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class ObrNadzorSessionComponent : Component
 {
-    [DataField, AutoNetworkedField]
+    [ViewVariables, AutoNetworkedField]
     public EntityUid Console;
 
-    [DataField, AutoNetworkedField]
+    [ViewVariables, AutoNetworkedField]
     public EntityUid? ReleaseAction;
 
     /// <summary>
@@ -77,6 +97,6 @@ public sealed partial class ObrNadzorSessionComponent : Component
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class ObrNadzorEyeComponent : Component
 {
-    [DataField, AutoNetworkedField]
+    [ViewVariables, AutoNetworkedField]
     public EntityUid Console;
 }

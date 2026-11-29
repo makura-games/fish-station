@@ -8,6 +8,16 @@
   categories: [ HideSpawnMenu ]
   suffix: Fish, DO NOT MAP
   components:
+  - type: Fixtures
+    fixtures:
+      lightTrigger:
+        shape:
+          !type:PhysShapeCircle
+          radius: 8
+        density: 80
+        hard: false
+        layer:
+        - GhostImpassable
   - type: NoFTL
   - type: WarpPoint
     follow: true
@@ -22,6 +32,10 @@
     - state: ai_camera
       shader: unshaded
       color: "#33cc66"
+  - type: CameraActiveOnCollideCollider
+  - type: MovementSpeedModifier
+    baseSprintSpeed: 12
+    baseWalkSpeed: 30
   - type: Tag
     tags:
     - CantInteract

@@ -1,4 +1,5 @@
 ﻿using Content.Server._Sunrise.TTS;
+using Content.Shared._Fish.ObrNadzor; // Fish-edit: оператор надзора сохраняет свой TTS-голос
 using Content.Shared._Sunrise.TTS;
 using Content.Shared.Implants.Components;
 using Content.Shared.Clothing;
@@ -62,7 +63,10 @@ public partial class VoiceMaskSystem
         if (!ProtoMan.TryIndex<TTSVoicePrototype>(message.Voice, out var voiceProto))
             return;
 
-        if (HasComp<StationAiHeldComponent>(message.Actor))
+        // Fish-start: оператор надзора сохраняет возможность менять голос маски от своего лица
+        // if (HasComp<StationAiHeldComponent>(message.Actor))
+        if (HasComp<StationAiHeldComponent>(message.Actor) && !HasComp<ObrNadzorOperatorComponent>(message.Actor))
+        // Fish-end
         {
             _popupSystem.PopupEntity(Loc.GetString("voice-mask-ai-cannot-use-this-voice"), uid);
             return;
