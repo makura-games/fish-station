@@ -3,6 +3,7 @@
   id: ObrCentCommComputerCircuitboard
   name: CentComm OBR call console board
   description: A computer circuit board for a CentComm OBR call console.
+  categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
     state: cpu_command
