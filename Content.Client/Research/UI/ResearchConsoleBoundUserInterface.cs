@@ -11,7 +11,12 @@ namespace Content.Client.Research.UI;
 public sealed class ResearchConsoleBoundUserInterface : BoundUserInterface
 {
     [ViewVariables]
-    private FishResearchWindow? _consoleMenu; // Fish-edit: тип окна консоли РНД
+    // Fish-start: тип окна консоли РНД
+    /*
+    private ResearchConsoleMenu? _consoleMenu;
+    */
+    private FishResearchWindow? _consoleMenu;
+    // Fish-end
 
     public ResearchConsoleBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
@@ -21,7 +26,15 @@ public sealed class ResearchConsoleBoundUserInterface : BoundUserInterface
     {
         base.Open();
 
-        _consoleMenu = this.CreateWindow<FishResearchWindow>(); // Fish-edit: открываем окно исследований Fish
+        // Fish-start: открываем окно исследований Fish
+        /*
+        var owner = Owner;
+
+        _consoleMenu = this.CreateWindow<ResearchConsoleMenu>();
+        _consoleMenu.SetEntity(owner);
+        */
+        _consoleMenu = this.CreateWindow<FishResearchWindow>();
+        // Fish-end
 
         _consoleMenu.OnTechnologyCardPressed += id =>
         {
@@ -39,6 +52,9 @@ public sealed class ResearchConsoleBoundUserInterface : BoundUserInterface
         base.OnProtoReload(args);
 
         // Fish-start: окно использует рецепты, дисциплины и названия предметов
+        /*
+        if (!args.WasModified<TechnologyPrototype>())
+        */
         if (!args.WasModified<TechnologyPrototype>() && !args.WasModified<LatheRecipePrototype>() &&
             !args.WasModified<TechDisciplinePrototype>() && !args.WasModified<EntityPrototype>())
             return;
@@ -47,7 +63,13 @@ public sealed class ResearchConsoleBoundUserInterface : BoundUserInterface
         if (State is not ResearchConsoleBoundInterfaceState rState)
             return;
 
-        _consoleMenu?.Refresh(Owner, rState, force: true); // Fish-edit: перестраиваем каталог после перезагрузки
+        // Fish-start: перестраиваем каталог после перезагрузки
+        /*
+        _consoleMenu?.UpdatePanels(rState);
+        _consoleMenu?.UpdateInformationPanel(rState);
+        */
+        _consoleMenu?.Refresh(Owner, rState, force: true);
+        // Fish-end
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
@@ -56,6 +78,12 @@ public sealed class ResearchConsoleBoundUserInterface : BoundUserInterface
 
         if (state is not ResearchConsoleBoundInterfaceState castState)
             return;
-        _consoleMenu?.Refresh(Owner, castState); // Fish-edit: обновляем окно по состоянию консоли
+        // Fish-start: обновляем окно по состоянию консоли
+        /*
+        _consoleMenu?.UpdatePanels(castState);
+        _consoleMenu?.UpdateInformationPanel(castState);
+        */
+        _consoleMenu?.Refresh(Owner, castState);
+        // Fish-end
     }
 }
