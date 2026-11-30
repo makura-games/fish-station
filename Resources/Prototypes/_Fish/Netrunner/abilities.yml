@@ -186,7 +186,9 @@
   duration: 0
   range: 5
   temperatureIncrease: 12
-  staminaDamage: 20
+  damage:
+    types:
+      Heat: 20
   allowOverload: false
 
 - type: netrunnerAbility

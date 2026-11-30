@@ -292,7 +292,10 @@ public abstract partial class SharedPoweredLightSystem : EntitySystem
         switch (lightBulb.State)
         {
             case LightBulbState.Normal:
-                if (powerReceiver.Powered && enabledEvent.Enabled) // Fish-edit: Учитываем подавление светильника.
+                // Fish-start: Учитываем подавление светильника.
+                // if (powerReceiver.Powered && light.On)
+                if (powerReceiver.Powered && enabledEvent.Enabled)
+                // Fish-end
                 {
                     SetLight(uid, true, lightBulb.Color, light, lightBulb.LightRadius, lightBulb.LightEnergy, lightBulb.LightSoftness);
                     _appearance.SetData(uid, PoweredLightVisuals.BulbState, PoweredLightState.On, appearance);
@@ -320,7 +323,10 @@ public abstract partial class SharedPoweredLightSystem : EntitySystem
                 break;
         }
 
-        powerReceiver.Load = (enabledEvent.Enabled && lightBulb.State == LightBulbState.Normal) ? lightBulb.PowerUse : 0; // Fish-edit: Сбрасываем нагрузку при подавлении.
+        // Fish-start: Сбрасываем нагрузку при подавлении.
+        // powerReceiver.Load = (light.On && lightBulb.State == LightBulbState.Normal) ? lightBulb.PowerUse : 0;
+        powerReceiver.Load = (enabledEvent.Enabled && lightBulb.State == LightBulbState.Normal) ? lightBulb.PowerUse : 0;
+        // Fish-end
     }
 
     /// <summary>

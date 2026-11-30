@@ -83,7 +83,6 @@ public sealed partial class NetrunnerSystem : EntitySystem
 
     private const float RemoteViewVisibilityRange = 12f;
 
-    private readonly Dictionary<EntityUid, TimeSpan> _stationAlerts = new();
     private readonly Dictionary<EntityUid, TimeSpan> _stationHarvestAlerts = new();
     private readonly Dictionary<EntityUid, ICommonSession> _remoteSessions = new();
     private TimeSpan _nextUpdate;
@@ -206,7 +205,6 @@ public sealed partial class NetrunnerSystem : EntitySystem
         var query = EntityQueryEnumerator<NetrunnerImplantComponent>();
         while (query.MoveNext(out var uid, out var implant))
             EndRemoteSession(new Entity<NetrunnerImplantComponent>(uid, implant));
-        _stationAlerts.Clear();
         _stationHarvestAlerts.Clear();
         _remoteSessions.Clear();
     }
@@ -223,6 +221,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
         ent.Comp.NextConnectionCharge += args.PausedTime;
         ent.Comp.NextCameraSwitch += args.PausedTime;
         ent.Comp.NextLinkAt += args.PausedTime;
+        ent.Comp.NextTraceAlertAt += args.PausedTime;
         foreach (var id in new List<ProtoId<NetrunnerAbilityPrototype>>(ent.Comp.Cooldowns.Keys))
             ent.Comp.Cooldowns[id] += args.PausedTime;
         if (ent.Comp.Pending is { } pending)
@@ -375,7 +374,8 @@ public sealed partial class NetrunnerSystem : EntitySystem
         ent.Comp.Cooldowns[id] = _timing.CurTime + cooldown;
         SetProgramUseDelay(ent, ability, cooldown);
         ent.Comp.RecoverAt = _timing.CurTime + castTime + (ent.Comp.DebugMode ? TimeSpan.Zero : ent.Comp.RecoveryDelay);
-        AddTrace(ent, ability.TraceCost * 0.2f, ability.Kind == NetrunnerHackKind.NeuralOverload);
+        // Fish-edit: Пороги сетевого следа и оповещения едины для всех программ, включая нейронную перегрузку.
+        AddTrace(ent, ability.TraceCost * 0.2f, target);
         ApplyActivationHeat(ent, user, ability);
         if (!ent.Comp.DebugMode)
             _cyberpsychosis.TryModifyCyberpsychosis(user, ability.RamCost * ent.Comp.CyberpsychosisPerRam, out _);
@@ -499,7 +499,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
         ent.Comp.RecoverAt = _timing.CurTime + (ent.Comp.DebugMode ? TimeSpan.Zero : ent.Comp.RecoveryDelay);
         if (ent.Comp.Chair is { } chair && TryComp<NetrunnerChairComponent>(chair, out var cooling))
             ent.Comp.NextLinkAt = _timing.CurTime + cooling.LinkInterval;
-        AddTrace(ent, success ? ability.TraceCost * 0.8f : 0, ability.Kind == NetrunnerHackKind.NeuralOverload);
+        AddTrace(ent, success ? ability.TraceCost * 0.8f : 0, pending.Target);
         if (ent.Comp.User is { } user)
         {
             if (success)
@@ -508,7 +508,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
                     ? areaTargets[0]
                     : pending.Device;
                 RewardResearch(ent, researchedDevice);
-                ApplyOverload(ent, user, deficit, ability.Kind == NetrunnerHackKind.NeuralOverload);
+                ApplyOverload(ent, user, deficit, pending.Target);
             }
             var name = Deleted(pending.Target) ? string.Empty : Name(pending.Target);
             var entry = new NetrunnerLogEntry(_timing.CurTime, ability.Kind, name, success);
@@ -530,7 +530,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
         FinishHack(ent, false);
     }
 
-    private void ApplyOverload(Entity<NetrunnerImplantComponent> ent, EntityUid user, float deficit, bool silent = false)
+    private void ApplyOverload(Entity<NetrunnerImplantComponent> ent, EntityUid user, float deficit, EntityUid? target = null)
     {
         if (ent.Comp.DebugMode)
             return;
@@ -543,7 +543,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
         _bloodstream.TryModifyBleedAmount((user, null), severity * 0.25f);
         if (severity >= 2)
             _stun.TryUpdateParalyzeDuration(user, TimeSpan.FromSeconds(Math.Min(4, severity)));
-        AddTrace(ent, severity * 5, silent);
+        AddTrace(ent, severity * 5, target);
         _popup.PopupEntity(Loc.GetString("fish-netrunner-overloaded"), user, user);
     }
 
@@ -572,7 +572,8 @@ public sealed partial class NetrunnerSystem : EntitySystem
                 continue;
             if (implant.DebugMode)
                 implant.Ram = implant.MaxRam;
-            if (!IsOperator(ent, user))
+            var isOperator = IsOperator(ent, user);
+            if (!isOperator)
             {
                 CancelHack(ent);
                 EndRemoteSession(ent);
@@ -605,6 +606,8 @@ public sealed partial class NetrunnerSystem : EntitySystem
                     }
                 }
             }
+            if (!implant.DebugMode && isOperator)
+                CheckTraceAlerts(ent);
             if (cooling != null && implant.Chair != null && implant.Pending == null
                 && implant.Trace <= cooling.CompilationTraceLimit && implant.PassiveLinks < cooling.MaxPassiveLinks)
             {
@@ -627,44 +630,74 @@ public sealed partial class NetrunnerSystem : EntitySystem
         }
     }
 
-    private void AddTrace(Entity<NetrunnerImplantComponent> ent, float amount, bool silent = false)
+    private void AddTrace(Entity<NetrunnerImplantComponent> ent, float amount, EntityUid? fallbackTarget = null)
     {
         if (ent.Comp.DebugMode)
             return;
         ent.Comp.Trace = Math.Clamp(ent.Comp.Trace + amount, 0, 100);
-        var tier = ent.Comp.Trace >= 89.9f ? 3 : ent.Comp.Trace >= 59.9f ? 2 : ent.Comp.Trace >= 29.9f ? 1 : 0;
-        if (tier > ent.Comp.TraceTier)
-        {
-            ent.Comp.TraceTier = tier;
-            if (!silent)
-                NotifyStation(ent, tier >= 3);
-        }
+        CheckTraceAlerts(ent, fallbackTarget);
     }
 
-    private void NotifyStation(Entity<NetrunnerImplantComponent> ent, bool revealLocation)
+    private void CheckTraceAlerts(Entity<NetrunnerImplantComponent> ent, EntityUid? fallbackTarget = null)
     {
-        if (ent.Comp.User is not { } user)
+        if (ent.Comp.DebugMode)
             return;
-        var source = ent.Comp.Chair ?? user;
-        if (_station.GetOwningStation(source) is not { } station)
+        var tier = GetTraceTier(ent.Comp.Trace);
+        if (tier <= ent.Comp.TraceTier)
             return;
-        if (!revealLocation && _stationAlerts.GetValueOrDefault(station) > _timing.CurTime)
-            return;
+        // Fish-edit: Повышаем TraceTier только после фактической отправки оповещения, чтобы порог не терялся.
+        if (TryNotifyStation(ent, tier >= 3, fallbackTarget))
+            ent.Comp.TraceTier = tier;
+    }
+
+    private static int GetTraceTier(float trace)
+        => trace >= 89.9f ? 3 : trace >= 59.9f ? 2 : trace >= 29.9f ? 1 : 0;
+
+    private bool TryNotifyStation(Entity<NetrunnerImplantComponent> ent, bool revealLocation, EntityUid? fallbackTarget = null)
+    {
+        if (ent.Comp.User is not { } user || TerminatingOrDeleted(user))
+            return false;
+        var source = ent.Comp.Chair is { } chair && !TerminatingOrDeleted(chair) ? chair : user;
+        if (GetAlertStation(ent, source, fallbackTarget) is not { } station)
+            return false;
+        if (!revealLocation && ent.Comp.NextTraceAlertAt > _timing.CurTime)
+            return false;
         if (!ProtoMan.TryIndex(AlertRadioChannel, out var channel))
-            return;
-        _stationAlerts[station] = _timing.CurTime + TimeSpan.FromSeconds(30);
+            return false;
+        if (!revealLocation)
+            ent.Comp.NextTraceAlertAt = _timing.CurTime + TimeSpan.FromSeconds(30);
         var message = revealLocation
             ? Loc.GetString("fish-netrunner-trace-alert-location",
                 ("position", FormattedMessage.RemoveMarkupPermissive(_navMap.GetNearestBeaconString(source))))
             : Loc.GetString("fish-netrunner-trace-alert");
-        _radio.SendRadioMessage(station, message, channel, source);
+        // Fish-edit: Системное оповещение станции не должно глушиться радиоглушилкой или ЭМИ рядом с оператором.
+        var radioSource = channel.LongRange ? station : source;
+        _radio.SendRadioMessage(station, message, channel, radioSource);
+        return true;
+    }
+
+    private EntityUid? GetAlertStation(Entity<NetrunnerImplantComponent> ent, EntityUid source, EntityUid? fallbackTarget)
+    {
+        if (_station.GetOwningStation(source) is { } station)
+            return station;
+        if (fallbackTarget is { } target && !TerminatingOrDeleted(target)
+            && _station.GetOwningStation(target) is { } targetStation)
+            return targetStation;
+        if (ent.Comp.Pending is { } pending)
+        {
+            if (!TerminatingOrDeleted(pending.Target) && _station.GetOwningStation(pending.Target) is { } pendingStation)
+                return pendingStation;
+            if (!TerminatingOrDeleted(pending.Device) && _station.GetOwningStation(pending.Device) is { } deviceStation)
+                return deviceStation;
+        }
+        return null;
     }
 
     private void NotifyDataHarvest(Entity<NetrunnerImplantComponent> ent)
     {
-        if (ent.Comp.User is not { } user)
+        if (ent.Comp.User is not { } user || TerminatingOrDeleted(user))
             return;
-        var source = ent.Comp.Chair ?? user;
+        var source = ent.Comp.Chair is { } chair && !TerminatingOrDeleted(chair) ? chair : user;
         if (_station.GetOwningStation(source) is not { } station)
             return;
         if (_stationHarvestAlerts.GetValueOrDefault(station) > _timing.CurTime)
@@ -672,7 +705,8 @@ public sealed partial class NetrunnerSystem : EntitySystem
         if (!ProtoMan.TryIndex(AlertRadioChannel, out var channel))
             return;
         _stationHarvestAlerts[station] = _timing.CurTime + TimeSpan.FromSeconds(120);
-        _radio.SendRadioMessage(station, Loc.GetString("fish-netrunner-harvest-alert"), channel, source);
+        var radioSource = channel.LongRange ? station : source;
+        _radio.SendRadioMessage(station, Loc.GetString("fish-netrunner-harvest-alert"), channel, radioSource);
     }
 
     private void RemoveUser(Entity<NetrunnerImplantComponent> ent)

@@ -62,6 +62,7 @@ public sealed partial class NetrunnerImplantComponent : Component
     public TimeSpan LastHackAt;
     public int BurstCount;
     public int TraceTier;
+    public TimeSpan NextTraceAlertAt;
     public readonly Dictionary<ProtoId<NetrunnerAbilityPrototype>, TimeSpan> Cooldowns = new();
     public readonly List<EntityUid> GrantedActions = new();
     public readonly List<NetrunnerLogEntry> Journal = new();

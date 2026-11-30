@@ -132,12 +132,11 @@ public sealed partial class NetrunnerSystem
         if (HasComp<AirlockComponent>(device))
             audit.Retention = TimeSpan.FromMinutes(10);
         AppendJournal(audit.Entries, entry);
-        // Fish-start: Логирование взлома шлюза для зонда логов в формате журнала терминала.
+        // Fish-start: Логирование взлома шлюза для зонда логов без дублирования времени раунда.
         if (entry.Success && entry.Kind is NetrunnerHackKind.OpenAirlock or NetrunnerHackKind.LockAirlock
             && TryComp<AccessReaderComponent>(device, out var accessReader))
         {
-            var context = Loc.GetString("fish-netrunner-log-entry",
-                ("time", $"{(int) entry.Time.TotalHours:00}:{entry.Time.Minutes:00}:{entry.Time.Seconds:00}"),
+            var context = Loc.GetString("fish-netrunner-access-log-entry",
                 ("program", Loc.GetString(entry.Kind.GetLocId())),
                 ("target", entry.Target),
                 ("result", Loc.GetString("fish-netrunner-log-success")));

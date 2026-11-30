@@ -17,7 +17,10 @@ public abstract partial class SharedSurveillanceCameraSystem : EntitySystem
 
     private void AddVerbs(EntityUid uid, SurveillanceCameraComponent component, GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract) // Fish-edit: Запрещаем настройку камеры вне физической досягаемости.
+        // Fish-start: Запрещаем настройку камеры вне физической досягаемости.
+        // if (!args.CanInteract || !args.CanComplexInteract)
+        if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract)
+        // Fish-end
             return;
 
         if (component.NameSet && component.NetworkSet)

@@ -115,7 +115,7 @@
   id: FishActionNetrunnerDisableLight
   parent: BaseAction
   name: area blackout
-  description: Suppresses powered lights in a 7 meter radius for 5 minutes. Select the center of the area.
+  description: Suppresses powered lights in a 7 meter radius for 5 minutes. Select the center of the area; remote operation only affects lights covered by cameras.
   suffix: Fish
   components:
   - type: Action
@@ -163,7 +163,7 @@
   id: FishActionNetrunnerNeuralOverload
   parent: FishActionNetrunnerCombatBase
   name: neural overload
-  description: Covertly overloads a genuine mindshield implant and paralyzes its wearer for 6 seconds. No target warning or security notification is transmitted.
+  description: Covertly overloads a genuine mindshield implant and paralyzes its wearer for 6 seconds. Gives no target warning or device audit, but generates heavy network trace.
   suffix: Fish
   components:
   - type: EntityTargetAction
@@ -205,7 +205,7 @@
   id: FishActionNetrunnerOpticalGlitch
   parent: FishActionNetrunnerCombatBase
   name: optical glitch
-  description: Obscures a borg's, IPC's or worn electronic HUD visor's vision for 3 seconds. Removing the visor restores sight immediately.
+  description: Obscures a borg's or IPC's optics or a worn electronic HUD visor for 3 seconds. Removing the visor restores sight immediately.
   suffix: Fish
   components:
   - type: EntityTargetAction
@@ -233,8 +233,8 @@
 - type: entity
   id: FishActionNetrunnerGripShock
   parent: FishActionNetrunnerCombatBase
-  name: grip reset
-  description: Makes a borg, IPC or a genuine mindshield wearer drop the item in their active hand.
+  name: grip shock
+  description: Makes a borg, IPC or a genuine mindshield wearer drop their active item. Unimplanted humans are incompatible.
   suffix: Fish
   components:
   - type: EntityTargetAction
@@ -247,7 +247,7 @@
   id: FishActionNetrunnerNeuralStatic
   parent: FishActionNetrunnerCombatBase
   name: neural static
-  description: Causes 30 stamina damage to a borg, IPC or a genuine mindshield wearer, subject to normal resistance.
+  description: Inflicts 30 stamina damage on an IPC or a genuine mindshield wearer, subject to resistance. One activation does not guarantee a stun.
   suffix: Fish
   components:
   - type: EntityTargetAction
@@ -260,7 +260,7 @@
   id: FishActionNetrunnerThermalSurge
   parent: FishActionNetrunnerCombatBase
   name: thermal surge
-  description: Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals 20 stamina damage to borgs without thermal regulation.
+  description: Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals 20 heat damage to borgs without thermal regulation.
   suffix: Fish
   components:
   - type: EntityTargetAction
@@ -272,8 +272,8 @@
 - type: entity
   id: FishActionNetrunnerBatteryDrain
   parent: FishActionNetrunnerCombatBase
-  name: battery discharge
-  description: Drains 30 percent of a borg, IPC or energy weapon battery's capacity without destroying the cell.
+  name: battery drain
+  description: Removes up to 30 percent of a borg's, IPC's or energy weapon's full battery capacity. Target the gun or its holder with the gun in the active hand; conventional firearms are incompatible.
   suffix: Fish
   components:
   - type: EntityTargetAction
@@ -285,8 +285,8 @@
 - type: entity
   id: FishActionNetrunnerLockAirlock
   parent: FishActionNetrunnerInfrastructureBase
-  name: airlock loop
-  description: Prevents a closed, powered airlock from opening for 12 seconds. Its physical bolt settings remain intact.
+  name: hold airlock
+  description: Prevents a closed, powered, unbolted airlock from opening for 12 seconds. Does not change bolts or close an already open passage.
   suffix: Fish
   components:
   - type: EntityTargetAction
@@ -299,7 +299,7 @@
   id: FishActionNetrunnerEraseTrace
   parent: FishActionNetrunnerCovertBase
   name: buffer purge
-  description: Clears successful netrunner intervention traces detectable by a forensic scanner on a visible object. The terminal's private journal remains intact.
+  description: Clears successful netrunner intervention traces detectable by a forensic scanner on a visible object. The operator's journal remains intact.
   suffix: Fish
   components:
   - type: EntityTargetAction

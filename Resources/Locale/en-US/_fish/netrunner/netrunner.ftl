@@ -26,6 +26,7 @@ fish-netrunner-harvest-alert = Covert telemetry and station data harvesting dete
 fish-netrunner-audit-header = Network anomaly log:
 fish-netrunner-forensic-anomalies = Network anomalies:
 fish-netrunner-log-entry = { $time }: { $program } — { $target } ({ $result })
+fish-netrunner-access-log-entry = { $program } — { $target } ({ $result })
 fish-netrunner-log-success = executed
 fish-netrunner-log-failure = interrupted
 fish-netrunner-program-open-airlock = Open airlock
@@ -154,7 +155,7 @@ ent-FishActionNetrunnerDisableHeadset = disrupt headset
     .suffix = Fish
 
 ent-FishActionNetrunnerNeuralOverload = neural overload
-    .desc = Covertly overloads a genuine mindshield implant and paralyzes its wearer for 6 seconds. No target warning or security notification is transmitted.
+    .desc = Covertly overloads a genuine mindshield implant and paralyzes its wearer for 6 seconds. Gives no target warning or device audit, but generates heavy network trace.
     .suffix = Fish
 
 ent-FishNetrunnerManual = neural terminal manual
@@ -197,11 +198,11 @@ ent-FishActionNetrunnerGripShock = grip shock
     .suffix = Fish
 
 ent-FishActionNetrunnerNeuralStatic = neural static
-    .desc = Inflicts 30 stamina damage on a borg, IPC or a genuine mindshield wearer, subject to resistance. One activation does not guarantee a stun.
+    .desc = Inflicts 30 stamina damage on an IPC or a genuine mindshield wearer, subject to resistance. One activation does not guarantee a stun.
     .suffix = Fish
 
 ent-FishActionNetrunnerThermalSurge = thermal surge
-    .desc = Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals 20 stamina damage to borgs without thermal regulation.
+    .desc = Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals 20 heat damage to borgs without thermal regulation.
     .suffix = Fish
 
 ent-FishActionNetrunnerBatteryDrain = battery drain
@@ -242,9 +243,9 @@ fish-netrunner-manual-content =
     { "[head=2]" }6. Script compatibility[/head]
     { "[bold]" }Infrastructure:[/bold] Open airlock opens a powered unbolted airlock; Hold airlock prevents opening a closed airlock for 12 s without changing bolts. Both actions are recorded in the airlock's access log (readable with a log probe). Disrupt camera disables a camera for 20 s. Area blackout suppresses powered lights in a 7 m radius for 5 minutes.
     { "[bold]" }Covert:[/bold] Disrupt suit sensors (20 s), Disrupt headset (15 s), and Buffer purge (clears successful intervention traces on the target; airlock records also expire over time).
-    { "[bold]" }Combat:[/bold] Short circuit (electric damage and 5 s knockdown on borgs or IPCs), Motor interference (35% slow for 7 s on borgs, IPCs or mindshielded), Optical glitch (3 s blindness on borgs, IPCs or HUD glasses), Lock energy weapon (6 s), Grip shock, Neural static (30 stamina damage), Thermal surge (+12 °C ignoring heat resistance, or 20 stamina damage on borgs), Battery drain (up to 30% on borgs, IPCs or energy weapons).
-    { "[bold]" }Neural overload[/bold] requires a genuine mindshield: 6 s activation, 6 s paralysis, 10 RAM, 90% trace, 150 s cooldown, with no target or channel alerts.
+    { "[bold]" }Combat:[/bold] Short circuit (electric damage and 5 s knockdown on borgs or IPCs), Motor interference (35% slow for 7 s on borgs, IPCs or mindshielded), Optical glitch (3 s blindness on borgs, IPCs or HUD glasses), Lock energy weapon (6 s), Grip shock, Neural static (30 stamina damage on IPCs or mindshielded), Thermal surge (+12 °C ignoring heat resistance, or 20 heat damage on borgs), Battery drain (up to 30% on borgs, IPCs or energy weapons).
+    { "[bold]" }Neural overload[/bold] requires a genuine mindshield: 6 s activation, 6 s paralysis, 10 RAM, 90% trace, 150 s cooldown; leaves no target warning or audit, but follows normal trace alert thresholds.
 
     { "[head=2]" }7. Operating risks[/head]
     Your body remains vulnerable in the chair. Every activation heats the body by [bold]0.135 °C per RAM[/bold] normally and [bold]0.27 °C per RAM[/bold] with the visor. Interruption does not undo heat already applied. Use a [bold]coolant pack[/bold] to rapidly cool the body down to 20 °C.
-    Some scripts allow up to 4 RAM deficit (RAM stops at 0 while the deficit and rapid bursts cause bleeding, brief paralysis and extra trace). Trace thresholds of 30 and 60% may broadcast warnings on the binary channel, while reaching 90% also reveals the operator's or chair's nearest beacon location (except neural overload). Cybersun Industries LLC does not guarantee concealment during combat use.
+    Some scripts allow up to 4 RAM deficit (RAM stops at 0 while the deficit and rapid bursts cause bleeding, brief paralysis and extra trace). Trace thresholds of 30 and 60% may broadcast warnings on the binary channel, while reaching 90% also reveals the operator's or chair's nearest beacon location. Cybersun Industries LLC does not guarantee concealment during combat use.

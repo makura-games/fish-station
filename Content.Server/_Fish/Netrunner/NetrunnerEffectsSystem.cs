@@ -8,6 +8,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Examine;
+using Content.Shared.Flash;
 using Content.Shared.Implants.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Hands.EntitySystems;
@@ -20,6 +21,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Popups;
 using Content.Shared.Overlays;
 using Content.Shared.Radio.Components;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.Laws.Components;
@@ -56,6 +58,7 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     [Dependency] private SharedBatterySystem _battery = default!;
     [Dependency] private PowerCellSystem _powerCell = default!;
     [Dependency] private CrewMonitoringServerSystem _crewMonitoring = default!;
+    [Dependency] private StatusEffectsSystem _statusEffects = default!;
     private TimeSpan _nextUpdate;
 
     public override void Initialize()
@@ -229,6 +232,16 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                     var stunned = _stun.TryUpdateParalyzeDuration(ent, stunTime);
                     args.Applied = damaged || stunned;
                 }
+                else if (args.Ability.Kind == NetrunnerHackKind.OpticalGlitch
+                    && HasComp<BorgChassisComponent>(ent)
+                    && !HasComp<BlindableComponent>(ent))
+                {
+                    if (_statusEffects.TryAddStatusEffectDuration(ent, SharedFlashSystem.FlashedKey, args.Ability.Duration))
+                    {
+                        Suppress(args.Device, args.Ability, ent);
+                        args.Applied = true;
+                    }
+                }
                 else
                 {
                     Suppress(args.Device, args.Ability, ent);
@@ -306,6 +319,9 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                 return (IsSyntheticTarget(target) || HasMindshieldImplant(target))
                     && !HasComp<NetrunnerDisruptionComponent>(target);
             case NetrunnerHackKind.OpticalGlitch:
+                if (HasComp<BorgChassisComponent>(target) && !HasComp<BlindableComponent>(target))
+                    return _statusEffects.CanAddStatusEffect(target, SharedFlashSystem.FlashedKey)
+                        && !HasComp<NetrunnerDisruptionComponent>(target);
                 if (!HasComp<BlindableComponent>(target))
                     return false;
                 if (IsSyntheticTarget(target))
@@ -334,7 +350,7 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                     return false;
                 if (TryComp<TemperatureComponent>(target, out var temperature) && temperature.HeatCapacity > 0)
                     return true;
-                return HasComp<BorgChassisComponent>(target) && HasComp<StaminaComponent>(target);
+                return HasComp<BorgChassisComponent>(target) && HasComp<DamageableComponent>(target);
             case NetrunnerHackKind.BatteryDrain:
                 return TryGetDrainBattery(target, out device);
             default:
@@ -435,11 +451,8 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             case NetrunnerHackKind.ThermalSurge:
                 if (TryComp<TemperatureComponent>(target, out var body) && body.HeatCapacity > 0)
                     return _temperature.ChangeHeat((target, body), ability.TemperatureIncrease * body.HeatCapacity, ignoreHeatResistance: true) > 0;
-                if (HasComp<BorgChassisComponent>(target) && HasComp<StaminaComponent>(target))
-                {
-                    _stamina.TakeStaminaDamage(target, ability.StaminaDamage, source: user, visual: false);
-                    return true;
-                }
+                if (HasComp<BorgChassisComponent>(target) && HasComp<DamageableComponent>(target))
+                    return _damageable.TryChangeDamage((target, null), ability.Damage, ignoreResistances: true, origin: user);
                 return false;
             case NetrunnerHackKind.BatteryDrain:
                 return TryDrainBattery(target, device, ability.ChargeFraction);
