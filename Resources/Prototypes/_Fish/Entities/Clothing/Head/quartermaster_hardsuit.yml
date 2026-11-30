@@ -8,7 +8,7 @@
     sprite: _Fish/Clothing/Head/Hardsuits/quartermasterhelm.rsi
     layers:
     - state: icon
-    - state: icon-flash
+    - state: light-overlay
       shader: unshaded
       visible: false
       map: [ "light" ]
@@ -16,12 +16,12 @@
     sprite: _Fish/Clothing/Head/Hardsuits/quartermasterhelm.rsi
     clothingVisuals:
       head:
-      - state: off-equipped-HELMET
+      - state: equipped-head
   - type: ToggleableVisuals
     spriteLayer: light
     clothingVisuals:
       head:
-      - state: on-equipped-HELMET
+      - state: equipped-head-light
         shader: unshaded
   - type: PointLight
     radius: 10

@@ -1,3 +1,3 @@
 ent-FishSuitStorageQM = { ent-SuitStorageBase }
-    .suffix = Quartermaster
+    .suffix = Quartermaster, Fish
     .desc = { ent-SuitStorageBase.desc }

@@ -8,7 +8,7 @@
 
 - type: entity
   id: FishLockerQuarterMasterFilledHardsuit
-  suffix: Filled, Hardsuit
+  suffix: Filled, Hardsuit, Fish
   parent: LockerQuarterMaster
   components:
   - type: EntityTableContainerFill
