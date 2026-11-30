@@ -5,6 +5,7 @@ using Content.Server._Fish.DmArena;
 using Content.Server.GameTicking;
 using Content.Server.Ghost;
 using Content.Shared._Fish.DmArena;
+using Content.Shared.Mind;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Server.Player;
@@ -48,10 +49,11 @@ public sealed class DmArenaMatchTests : GameTest
         await server.WaitPost(() =>
         {
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
-            server.System<GhostSystem>().SpawnGhost((session.AttachedEntity!.Value, null), canReturn: false);
+            Assert.That(server.System<SharedMindSystem>().TryGetMind(session, out var mindId, out var mind), Is.True);
+            server.System<GhostSystem>().SpawnGhost((mindId, mind), canReturn: false);
         });
 
-        await pair.RunSeconds(5);
+        await pair.RunSeconds(8);
 
         await client.WaitAssertion(() =>
         {
@@ -70,7 +72,7 @@ public sealed class DmArenaMatchTests : GameTest
         });
 
         // После 4 минут правило стартует и заранее прогружает карту, но вход ещё закрыт до 5 минут.
-        await pair.RunSeconds(240);
+        await pair.RunSeconds(237);
 
         await server.WaitAssertion(() =>
         {
