@@ -46,7 +46,7 @@ public sealed partial class MeteorSwarmSystem : GameRuleSystem<MeteorSwarmCompon
 
         var stations = _station.GetStations();
 
-        var validStations = new List<(EntityUid Station, EntityUid Grid)>();
+        var validStations = new List<(EntityUid Station, EntityUid Grid)>(); // Fish-Edit
 
         foreach (var entityUid in stations)
         {
@@ -75,7 +75,7 @@ public sealed partial class MeteorSwarmSystem : GameRuleSystem<MeteorSwarmCompon
             return;
         }
 
-        var (_, grid) = RobustRandom.Pick(validStations); // Sunrise-Edit
+        var (_, grid) = RobustRandom.Pick(validStations); // Fish-Edit
 
         var mapId = Transform(grid).MapID;
         var playableArea = _physics.GetWorldAABB(grid);
