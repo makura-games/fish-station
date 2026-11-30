@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server.Actions;
-using Content.Server.Chat.Managers;
 using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Radio;
@@ -27,7 +26,6 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station;
 using Content.Shared.Station.Components;
 using Content.Shared.UserInterface;
-using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -41,8 +39,6 @@ public sealed partial class ObrNadzorSystem : EntitySystem
     [Dependency] private ActionsSystem _actions = default!;
     [Dependency] private AlertLevelSystem _alertLevel = default!;
     [Dependency] private ApcSystem _apc = default!;
-    [Dependency] private AudioSystem _audio = default!;
-    [Dependency] private IChatManager _chatManager = default!;
     [Dependency] private SharedEyeSystem _eye = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMoverController _mover = default!;
@@ -71,7 +67,6 @@ public sealed partial class ObrNadzorSystem : EntitySystem
     [Dependency] private EntityQuery<ShowJobIconsComponent> _jobIconsQuery = default!;
     [Dependency] private EntityQuery<ShowSatiationIconsComponent> _satiationIconsQuery = default!;
     [Dependency] private EntityQuery<StationAiHeldComponent> _stationAiHeldQuery = default!;
-    [Dependency] private EntityQuery<StationDataComponent> _stationDataQuery = default!;
     [Dependency] private EntityQuery<StationMemberComponent> _stationMemberQuery = default!;
 
     private static readonly EntProtoId ReleaseAction = "FishActionObrNadzorRelease";
@@ -134,12 +129,38 @@ public sealed partial class ObrNadzorSystem : EntitySystem
 
     private void OnRadioReceiveAttempt(ref RadioReceiveAttemptEvent ev)
     {
-        // Оператор уже слушает все каналы напрямую через ActiveRadioComponent; глушим дубликат от гарнитуры.
-        if (!_headsetQuery.TryComp(ev.RadioReceiver, out var headset) || !headset.IsEquipped)
+        // Если у оператора надета гарнитура, глушим на ней каналы, которые уже принимает сам оператор (без дубликатов).
+        if (_headsetQuery.TryComp(ev.RadioReceiver, out var headset) && headset.IsEquipped)
+        {
+            var wearer = Transform(ev.RadioReceiver).ParentUid;
+            if (_operatorQuery.TryComp(wearer, out var wearerOp) && wearerOp.ObservedChannels.Contains(ev.Channel.ID))
+                ev.Cancelled = true;
+
+            return;
+        }
+
+        // Для перехваченных станцией каналов проверяем карту целевого глаза (если это не личный канал и не LongRange).
+        if (!_operatorQuery.TryComp(ev.RadioReceiver, out var op))
             return;
 
-        var wearer = Transform(ev.RadioReceiver).ParentUid;
-        if (_operatorQuery.HasComp(wearer))
+        if (!op.ObservedChannels.Contains(ev.Channel.ID))
+            return;
+
+        if (op.PreviousReceiveAllChannels || op.PreviousChannels.Contains(ev.Channel.ID))
+            return;
+
+        if (ev.Channel.LongRange)
+            return;
+
+        if (op.Eye is not { } eye || !Exists(eye))
+        {
+            ev.Cancelled = true;
+            return;
+        }
+
+        var sourceMap = Transform(ev.RadioSource).MapID;
+        var eyeMap = Transform(eye).MapID;
+        if (sourceMap != eyeMap && !op.PreviousGlobalReceive && sourceMap != Transform(ev.RadioReceiver).MapID)
             ev.Cancelled = true;
     }
 

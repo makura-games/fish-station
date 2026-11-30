@@ -4,6 +4,7 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.Electrocution;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Overlays;
+using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.StationAi;
 using Robust.Shared.Prototypes;
@@ -110,7 +111,7 @@ public sealed partial class ObrNadzorSystem
         Dirty(ent);
     }
 
-    private void SetEye(EntityUid uid, EntityUid eye, EntityUid console)
+    private void SetEye(EntityUid uid, EntityUid eye, Entity<ObrNadzorConsoleComponent> console)
     {
         if (_eyeQuery.TryComp(uid, out var eyeComp))
         {
@@ -124,7 +125,7 @@ public sealed partial class ObrNadzorSystem
             _mover.SetRelay(uid, eye);
         }
 
-        GrantAiCapabilitiesAndRadio(uid, console);
+        GrantAiCapabilitiesAndRadio(uid, eye, console);
     }
 
     private void RemoveEye(EntityUid uid)
@@ -140,10 +141,11 @@ public sealed partial class ObrNadzorSystem
         _eye.SetDrawFov(uid, true, eyeComp);
     }
 
-    private void GrantAiCapabilitiesAndRadio(EntityUid uid, EntityUid console)
+    private void GrantAiCapabilitiesAndRadio(EntityUid uid, EntityUid eye, Entity<ObrNadzorConsoleComponent> console)
     {
         var op = EnsureComp<ObrNadzorOperatorComponent>(uid);
         op.Console = console;
+        op.Eye = eye;
 
         // Даём возможности глаза ИИ (радиальное меню, взаимодействие с техникой и обзор), сохраняя речь от своего лица.
         op.AddedStationAiHeld = !_stationAiHeldQuery.HasComp(uid);
@@ -186,23 +188,29 @@ public sealed partial class ObrNadzorSystem
             Dirty(uid, healthBars);
         }
 
-        // Прослушивание всех каналов как у ИИ без добавления IntrinsicRadioTransmitterComponent.
+        // Прослушивание только станционных каналов как у ИИ без добавления IntrinsicRadioTransmitterComponent.
         op.HadIntrinsicRadioReceiver = _intrinsicRadioReceiverQuery.HasComp(uid);
         if (!op.HadIntrinsicRadioReceiver)
             EnsureComp<IntrinsicRadioReceiverComponent>(uid);
 
+        op.ObservedChannels = new HashSet<ProtoId<RadioChannelPrototype>>(console.Comp.ObservedRadioChannels);
+
         op.HadActiveRadio = _activeRadioQuery.TryComp(uid, out var activeRadio);
         if (activeRadio != null)
         {
+            op.PreviousChannels = new HashSet<ProtoId<RadioChannelPrototype>>(activeRadio.Channels);
             op.PreviousReceiveAllChannels = activeRadio.ReceiveAllChannels;
             op.PreviousGlobalReceive = activeRadio.GlobalReceive;
         }
         else
         {
+            op.PreviousChannels.Clear();
+            op.PreviousReceiveAllChannels = false;
+            op.PreviousGlobalReceive = false;
             activeRadio = EnsureComp<ActiveRadioComponent>(uid);
         }
 
-        activeRadio.ReceiveAllChannels = true;
+        activeRadio.Channels.UnionWith(op.ObservedChannels);
         activeRadio.GlobalReceive = true;
         Dirty(uid, activeRadio);
         Dirty(uid, op);
@@ -243,6 +251,8 @@ public sealed partial class ObrNadzorSystem
         }
         else if (_activeRadioQuery.TryComp(uid, out var activeRadio))
         {
+            activeRadio.Channels.Clear();
+            activeRadio.Channels.UnionWith(op.PreviousChannels);
             activeRadio.ReceiveAllChannels = op.PreviousReceiveAllChannels;
             activeRadio.GlobalReceive = op.PreviousGlobalReceive;
             Dirty(uid, activeRadio);

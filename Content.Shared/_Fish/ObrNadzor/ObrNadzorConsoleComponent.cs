@@ -1,5 +1,5 @@
 using Content.Shared.AlertLevel;
-using Robust.Shared.Audio;
+using Content.Shared.Radio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
@@ -24,22 +24,34 @@ public sealed partial class ObrNadzorConsoleComponent : Component
     public TimeSpan LockdownDelay = TimeSpan.FromSeconds(30);
 
     /// <summary>
+    /// Дополнительный уровень тревоги "Надзор", вводимый при взятии контроля (объявление + звук + блэкаут).
+    /// </summary>
+    [DataField]
+    public ProtoId<AlertLevelPrototype> OversightAlertLevel = "FishNadzor";
+
+    /// <summary>
     /// Дополнительный уровень тревоги (локдаун), вводимый после задержки.
     /// </summary>
     [DataField]
     public ProtoId<AlertLevelPrototype> LockdownAlertLevel = "Sierra";
 
     /// <summary>
-    /// Звук оповещения при активации режима надзора на станции без локдауна.
+    /// Радиоканалы, которые прослушивает оператор консоли на станции (аналогично ИИ станции).
     /// </summary>
     [DataField]
-    public SoundSpecifier? AnnouncementSound = new SoundPathSpecifier("/Audio/_Fish/Announcements/nadzor.ogg");
-
-    /// <summary>
-    /// Цвет текстового объявления надзора.
-    /// </summary>
-    [DataField]
-    public Color AnnouncementColor = Color.FromHex("#c22532");
+    public HashSet<ProtoId<RadioChannelPrototype>> ObservedRadioChannels = new()
+    {
+        "Binary",
+        "Common",
+        "Command",
+        "Engineering",
+        "Law",
+        "Medical",
+        "Science",
+        "Security",
+        "Service",
+        "Supply",
+    };
 
     /// <summary>
     /// Прототипы станций, доступных для надзора (как у abductor console).

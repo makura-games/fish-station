@@ -1,8 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared._Fish.ObrNadzor;
-using Content.Shared.Chat;
 using Content.Shared.Mobs;
-using Robust.Shared.Utility;
 
 namespace Content.Server._Fish.ObrNadzor;
 
@@ -121,7 +119,9 @@ public sealed partial class ObrNadzorSystem
         }
 
         // Одна сессия на оператора — нельзя взять вторую консоль параллельно.
-        if (_sessionQuery.HasComp(actor))
+        if (_sessionQuery.TryComp(actor, out var existingSession)
+            && !existingSession.Ending
+            && existingSession.LifeStage <= ComponentLifeStage.Running)
         {
             _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
             return false;
@@ -157,13 +157,23 @@ public sealed partial class ObrNadzorSystem
             return false;
         }
 
-        // Если на целевой станции ещё нет кода локдаун (Sierra) — блэкаут + nadzor.ogg + локдаун через 30 с.
-        if (!_alertLevel.IsLevelActive(station.Value, ent.Comp.LockdownAlertLevel))
+        // Если код "Надзор" ещё не введён — активируем его (объявление + nadzor.ogg) и отключаем свет.
+        if (!_alertLevel.IsLevelActive(station.Value, ent.Comp.OversightAlertLevel))
         {
-            AnnounceNadzor(station.Value, ent.Comp);
+            _alertLevel.TrySetAdditionalLevel(
+                station.Value,
+                ent.Comp.OversightAlertLevel,
+                enabled: true,
+                playSound: true,
+                announce: true,
+                force: true);
+
             BeginStationBlackout(station.Value, ent.Comp.BlackoutDuration);
-            ScheduleStationLockdown(station.Value, ent.Comp.LockdownAlertLevel, ent.Comp.LockdownDelay);
         }
+
+        // Если на целевой станции ещё нет кода локдаун (Sierra) — автоматический ввод через 30 секунд.
+        if (!_alertLevel.IsLevelActive(station.Value, ent.Comp.LockdownAlertLevel))
+            ScheduleStationLockdown(station.Value, ent.Comp.LockdownAlertLevel, ent.Comp.LockdownDelay);
 
         var eye = SpawnAtPosition(ent.Comp.RemoteEntityProto, Transform(beacon).Coordinates);
         ent.Comp.RemoteEntity = GetNetEntity(eye);
@@ -174,13 +184,14 @@ public sealed partial class ObrNadzorSystem
 
         var session = EnsureComp<ObrNadzorSessionComponent>(actor);
         session.Console = ent.Owner;
+        session.Ending = false;
         EntityUid? actionUid = null;
         _actions.AddAction(actor, ref actionUid, ReleaseAction);
         session.ReleaseAction = actionUid;
         Dirty(actor, session);
 
         AddVirtualItems(actor, ent.Owner);
-        SetEye(actor, eye, ent.Owner);
+        SetEye(actor, eye, ent);
 
         ent.Comp.OperatorBody = actor;
         ent.Comp.Opener = null;
@@ -211,7 +222,12 @@ public sealed partial class ObrNadzorSystem
             {
                 _actions.RemoveAction(body.Value, sessionComp.ReleaseAction);
                 if (!fromSession)
-                    RemCompDeferred<ObrNadzorSessionComponent>(body.Value);
+                {
+                    if (Terminating(body.Value))
+                        RemCompDeferred<ObrNadzorSessionComponent>(body.Value);
+                    else
+                        RemComp<ObrNadzorSessionComponent>(body.Value);
+                }
             }
         }
 
@@ -228,37 +244,5 @@ public sealed partial class ObrNadzorSystem
         // Консоль может уже удаляться — UI только если ещё жива.
         if (Exists(ent.Owner) && !Terminating(ent.Owner))
             RefreshUiState(ent);
-    }
-
-    /// <summary>
-    /// Текстовое и звуковое объявление надзора на всю целевую станцию (без TTS и без зависимости от динамиков).
-    /// </summary>
-    private void AnnounceNadzor(EntityUid station, ObrNadzorConsoleComponent console)
-    {
-        if (!_stationDataQuery.TryComp(station, out var stationData))
-            return;
-
-        var sender = Loc.GetString("obr-nadzor-announcement-sender");
-        var message = Loc.GetString("obr-nadzor-announcement");
-        var wrapped = Loc.GetString(
-            "chat-manager-sender-announcement-wrap-message",
-            ("sender", sender),
-            ("message", FormattedMessage.EscapeText(message)));
-
-        var filter = _station.GetInStation(stationData);
-        _chatManager.ChatMessageToManyFiltered(
-            filter,
-            ChatChannel.Radio,
-            message,
-            wrapped,
-            station,
-            hideChat: false,
-            recordReplay: true,
-            colorOverride: console.AnnouncementColor,
-            audioPath: null,
-            audioVolume: 0f);
-
-        if (console.AnnouncementSound != null)
-            _audio.PlayGlobal(console.AnnouncementSound, filter, true);
     }
 }

@@ -1,4 +1,6 @@
+using Content.Shared.Radio;
 using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared._Fish.ObrNadzor;
 
@@ -14,6 +16,12 @@ public sealed partial class ObrNadzorOperatorComponent : Component
     /// </summary>
     [ViewVariables, AutoNetworkedField]
     public EntityUid Console;
+
+    /// <summary>
+    /// Remote eye entity used by this operator.
+    /// </summary>
+    [ViewVariables]
+    public EntityUid? Eye;
 
     [ViewVariables]
     public bool AddedStationAiHeld;
@@ -44,6 +52,12 @@ public sealed partial class ObrNadzorOperatorComponent : Component
 
     [ViewVariables]
     public bool HadActiveRadio;
+
+    [ViewVariables]
+    public HashSet<ProtoId<RadioChannelPrototype>> ObservedChannels = new();
+
+    [ViewVariables]
+    public HashSet<ProtoId<RadioChannelPrototype>> PreviousChannels = new();
 
     [ViewVariables]
     public bool PreviousReceiveAllChannels;

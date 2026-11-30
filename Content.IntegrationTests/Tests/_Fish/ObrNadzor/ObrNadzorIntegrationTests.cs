@@ -14,6 +14,7 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Overlays;
 using Content.Shared.Pinpointer;
 using Content.Shared.Power;
+using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station;
@@ -28,6 +29,12 @@ public sealed class ObrNadzorIntegrationTests
 {
     private static readonly EntProtoId ConsoleId = "FishComputerObrNadzor";
     private static readonly EntProtoId EyeId = "FishObrNadzorConsoleEye";
+    private static readonly EntProtoId ReleaseActionId = "FishActionObrNadzorRelease";
+    private static readonly ProtoId<AlertLevelPrototype> NadzorLevelId = "FishNadzor";
+    private static readonly ProtoId<AlertLevelPrototype> SierraLevelId = "Sierra";
+    private static readonly ProtoId<RadioChannelPrototype> SecurityChannelId = "Security";
+    private static readonly ProtoId<RadioChannelPrototype> CommonChannelId = "Common";
+    private static readonly ProtoId<RadioChannelPrototype> SyndicateChannelId = "Syndicate";
 
     [Test]
     public async Task ConsolePrototypeSpawnsWithComponent()
@@ -42,7 +49,9 @@ public sealed class ObrNadzorIntegrationTests
         {
             Assert.That(proto.HasIndex(ConsoleId));
             Assert.That(proto.HasIndex(EyeId));
-            Assert.That(proto.HasIndex(new EntProtoId("FishActionObrNadzorRelease")));
+            Assert.That(proto.HasIndex(ReleaseActionId));
+            Assert.That(proto.HasIndex(NadzorLevelId));
+            Assert.That(proto.HasIndex(SierraLevelId));
         });
 
         await server.WaitPost(() =>
@@ -57,8 +66,8 @@ public sealed class ObrNadzorIntegrationTests
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             Assert.That(comp.BlackoutDuration, Is.EqualTo(TimeSpan.FromSeconds(20)));
             Assert.That(comp.LockdownDelay, Is.EqualTo(TimeSpan.FromSeconds(30)));
-            Assert.That(comp.LockdownAlertLevel, Is.EqualTo(new ProtoId<AlertLevelPrototype>("Sierra")));
-            Assert.That(comp.AnnouncementSound, Is.Not.Null);
+            Assert.That(comp.OversightAlertLevel, Is.EqualTo(NadzorLevelId));
+            Assert.That(comp.LockdownAlertLevel, Is.EqualTo(SierraLevelId));
             Assert.That(comp.RemoteEntityProto, Is.EqualTo(EyeId));
         });
 
@@ -127,6 +136,7 @@ public sealed class ObrNadzorIntegrationTests
 
         var stationMap = await pair.CreateTestMap();
         var consoleMap = await pair.CreateTestMap();
+        var foreignMap = await pair.CreateTestMap();
 
         var station = EntityUid.Invalid;
         var console = EntityUid.Invalid;
@@ -134,6 +144,7 @@ public sealed class ObrNadzorIntegrationTests
         var beacon = EntityUid.Invalid;
         var apc = EntityUid.Invalid;
         var lockedDoor = EntityUid.Invalid;
+        var foreignSource = EntityUid.Invalid;
 
         await server.WaitPost(() =>
         {
@@ -149,6 +160,7 @@ public sealed class ObrNadzorIntegrationTests
 
             apc = entMan.SpawnEntity("APCBasic", stationCoords);
             lockedDoor = entMan.SpawnEntity("AirlockCommandLocked", stationCoords);
+            foreignSource = entMan.SpawnEntity(null, foreignMap.GridCoords);
 
             var consoleCoords = consoleMap.GridCoords;
             console = entMan.SpawnEntity(ConsoleId, consoleCoords);
@@ -169,10 +181,11 @@ public sealed class ObrNadzorIntegrationTests
         {
             var consoleComp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             Assert.That(consoleComp.RemoteEntity, Is.Not.Null);
+            Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.True);
             Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.False);
             Assert.That(alertLevel.IsLevelActive(station, "Sierra"), Is.False);
 
-            // Возможности глаза ИИ + прослушивание всех каналов без передатчика ИИ.
+            // Возможности глаза ИИ + прослушивание станционных каналов ИИ без передатчика ИИ.
             Assert.That(entMan.HasComponent<ObrNadzorOperatorComponent>(actor), Is.True);
             Assert.That(entMan.HasComponent<StationAiHeldComponent>(actor), Is.True);
             Assert.That(entMan.HasComponent<IgnoreUIRangeComponent>(actor), Is.True);
@@ -187,8 +200,21 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(entMan.HasComponent<IntrinsicRadioReceiverComponent>(actor), Is.True);
             Assert.That(entMan.HasComponent<IntrinsicRadioTransmitterComponent>(actor), Is.False);
             var radio = entMan.GetComponent<ActiveRadioComponent>(actor);
-            Assert.That(radio.ReceiveAllChannels, Is.True);
+            Assert.That(radio.ReceiveAllChannels, Is.False);
             Assert.That(radio.GlobalReceive, Is.True);
+            Assert.That(radio.Channels.Contains(SecurityChannelId), Is.True);
+            Assert.That(radio.Channels.Contains(CommonChannelId), Is.True);
+            Assert.That(radio.Channels.Contains(SyndicateChannelId), Is.False);
+
+            // Проверка фильтрации карты для перехваченного канала (пропускаем карту глаза, отсекаем чужую карту).
+            var secProto = server.ProtoMan.Index(SecurityChannelId);
+            var stationAttempt = new RadioReceiveAttemptEvent(secProto, beacon, actor);
+            entMan.EventBus.RaiseLocalEvent(actor, ref stationAttempt, broadcast: true);
+            Assert.That(stationAttempt.Cancelled, Is.False);
+
+            var foreignAttempt = new RadioReceiveAttemptEvent(secProto, foreignSource, actor);
+            entMan.EventBus.RaiseLocalEvent(actor, ref foreignAttempt, broadcast: true);
+            Assert.That(foreignAttempt.Cancelled, Is.True);
 
             var doorReader = entMan.GetComponent<AccessReaderComponent>(lockedDoor);
             Assert.That(accessReader.IsAllowed(actor, lockedDoor, doorReader), Is.True);
@@ -247,6 +273,7 @@ public sealed class ObrNadzorIntegrationTests
         var stationSys = server.System<StationSystem>();
 
         var stationMap = await pair.CreateTestMap();
+        var consoleMap = await pair.CreateTestMap();
         var station = EntityUid.Invalid;
         var console1 = EntityUid.Invalid;
         var console2 = EntityUid.Invalid;
@@ -268,19 +295,21 @@ public sealed class ObrNadzorIntegrationTests
 
             apc = entMan.SpawnEntity("APCBasic", coords);
 
-            console1 = entMan.SpawnEntity(ConsoleId, coords);
+            var consoleCoords = consoleMap.GridCoords;
+            console1 = entMan.SpawnEntity(ConsoleId, consoleCoords);
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
             comp1.BlackoutDuration = TimeSpan.FromSeconds(0.5);
             comp1.LockdownDelay = TimeSpan.FromSeconds(10);
 
-            console2 = entMan.SpawnEntity(ConsoleId, coords);
+            console2 = entMan.SpawnEntity(ConsoleId, consoleCoords);
             var comp2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
             comp2.BlackoutDuration = TimeSpan.FromSeconds(0.5);
             comp2.LockdownDelay = TimeSpan.FromSeconds(10);
 
-            actor = entMan.SpawnEntity("MobHuman", coords);
+            actor = entMan.SpawnEntity("MobHuman", consoleCoords);
 
-            // 1) При уже активном коде Sierra — блэкаут НЕ запускается.
+            // 1) При уже активном коде Надзор (FishNadzor) — блэкаут НЕ запускается.
+            Assert.That(alertLevel.TrySetAdditionalLevel(station, "FishNadzor", true, playSound: false, announce: false, force: true), Is.True);
             Assert.That(alertLevel.TrySetAdditionalLevel(station, "Sierra", true, playSound: false, announce: false, force: true), Is.True);
 
             var beaconNet = entMan.GetNetEntity(beacon);
@@ -300,8 +329,16 @@ public sealed class ObrNadzorIntegrationTests
         {
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
             Assert.That(nadzor.TryReleaseSession((console1, comp1), actor), Is.True);
+        });
 
-            // Снимаем Sierra и проверяем пересекающиеся блэкауты от двух консолей.
+        await pair.RunTicksSync(1);
+
+        await server.WaitPost(() =>
+        {
+            var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
+
+            // Снимаем FishNadzor и Sierra и проверяем пересекающиеся блэкауты от двух консолей.
+            Assert.That(alertLevel.TrySetAdditionalLevel(station, "FishNadzor", false, playSound: false, announce: false, force: true), Is.True);
             Assert.That(alertLevel.TrySetAdditionalLevel(station, "Sierra", false, playSound: false, announce: false, force: true), Is.True);
 
             var beaconNet = entMan.GetNetEntity(beacon);
@@ -309,14 +346,20 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(nadzor.TryStartTakeover((console1, comp1), actor), Is.True);
         });
 
-        // Прошла половина первого блэкаута (0.3s из 0.5s), затем стартует второй на 0.5s.
+        // Прошла половина первого блэкаута (0.3s из 0.5s), снимаем FishNadzor и запускаем второй блэкаут на 0.5s.
         await pair.RunSeconds(0.3f);
 
         await server.WaitPost(() =>
         {
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
             Assert.That(nadzor.TryReleaseSession((console1, comp1), actor), Is.True);
+            Assert.That(alertLevel.TrySetAdditionalLevel(station, "FishNadzor", false, playSound: false, announce: false, force: true), Is.True);
+        });
 
+        await pair.RunTicksSync(1);
+
+        await server.WaitPost(() =>
+        {
             var comp2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
             var beaconNet = entMan.GetNetEntity(beacon);
             Assert.That(nadzor.TrySelectBeacon((console2, comp2), actor, beaconNet), Is.True);
