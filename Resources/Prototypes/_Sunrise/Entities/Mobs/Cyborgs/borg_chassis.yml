@@ -126,6 +126,10 @@
   - type: NightVision
     enabled: false
     action: ActionToggleNightVision
+  # Fish-start: выдаём киборгу ОБР бронепластину Mk2
+  - type: Loadout
+    prototypes: [ BorgArmorSiliconLoadoutMk2 ]
+  # Fish-end
 
 - type: entity
   id: BorgChassisSyndicateHeavy
