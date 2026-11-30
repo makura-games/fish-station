@@ -16,9 +16,21 @@ public sealed partial class FishIpcCritBruteSystem : EntitySystem
     private const float CritBrutePerSecond = 0.4f;
 
     private const float CritChunk = 10f;
+    private const float UpdateInterval = 1f;
+
+    private float _accumulator;
 
     public override void Update(float frameTime)
     {
+        base.Update(frameTime);
+
+        _accumulator += frameTime;
+        if (_accumulator < UpdateInterval)
+            return;
+
+        var elapsed = _accumulator;
+        _accumulator = 0f;
+
         var query = EntityQueryEnumerator<FishIpcComponent, MobStateComponent>();
         while (query.MoveNext(out var uid, out var ipc, out var mobState))
         {
@@ -29,7 +41,7 @@ public sealed partial class FishIpcCritBruteSystem : EntitySystem
             }
 
             // 0.4/с копятся и уходят пачкой по 10 раз в 25 с, иначе всплывает цифра каждый удар.
-            ipc.CritBruteRemainder += CritBrutePerSecond * frameTime;
+            ipc.CritBruteRemainder += CritBrutePerSecond * elapsed;
             if (ipc.CritBruteRemainder < CritChunk)
                 continue;
 

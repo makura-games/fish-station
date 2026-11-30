@@ -15,9 +15,25 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
     [Dependency] private SharedBatterySystem _battery = default!;
     [Dependency] private MobStateSystem _mobState = default!;
 
+    [Dependency] private EntityQuery<FishIpcComponent> _ipcQuery = default!;
+    [Dependency] private EntityQuery<FishIpcModuleComponent> _moduleQuery = default!;
+    [Dependency] private EntityQuery<FishIpcPassiveHealModuleComponent> _healModuleQuery = default!;
+    [Dependency] private EntityQuery<FishIpcVisionModuleComponent> _visionModuleQuery = default!;
+    [Dependency] private EntityQuery<FishIpcModulePowerToggleComponent> _powerToggleQuery = default!;
+
+    private const float UpdateInterval = 1f;
+    private float _accumulator;
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        _accumulator += frameTime;
+        if (_accumulator < UpdateInterval)
+            return;
+
+        var elapsed = _accumulator;
+        _accumulator = 0f;
 
         var query = EntityQueryEnumerator<FishIpcModuleHostComponent, FishIpcComponent>();
         while (query.MoveNext(out var hostUid, out var host, out var ipc))
@@ -29,11 +45,14 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
             if (host.ModuleContainer is not { Owner: var owner } || owner != hostUid)
                 continue;
 
+            if (host.ModuleContainer.ContainedEntities.Count == 0)
+                continue;
+
             var chargeFraction = GetHostChargeFraction(hostUid);
             var drain = 0f;
             foreach (var moduleUid in host.ModuleContainer.ContainedEntities)
             {
-                if (!TryComp<FishIpcModuleComponent>(moduleUid, out var module) || !module.Installed)
+                if (!_moduleQuery.TryComp(moduleUid, out var module) || !module.Installed)
                     continue;
 
                 if (module.PassiveDrainPerSecond <= 0f)
@@ -50,8 +69,8 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
                 drain += module.PassiveDrainPerSecond;
             }
 
-            host.PassiveDrainPending += drain * frameTime;
-            host.PassiveDrainTimer += frameTime;
+            host.PassiveDrainPending += drain * elapsed;
+            host.PassiveDrainTimer += elapsed;
             if (host.PassiveDrainTimer < 1f)
                 continue;
 
@@ -69,7 +88,7 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
     /// </summary>
     public bool IsChassisPowered(EntityUid host)
     {
-        if (TerminatingOrDeleted(host) || !TryComp<FishIpcComponent>(host, out var ipc) || ipc.PowerDown)
+        if (TerminatingOrDeleted(host) || !_ipcQuery.TryComp(host, out var ipc) || ipc.PowerDown)
             return false;
 
         return GetHostChargeFraction(host) > 0f;
@@ -126,13 +145,13 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
     /// </summary>
     private bool IsModuleDrawingPower(EntityUid moduleUid)
     {
-        if (TryComp<FishIpcPassiveHealModuleComponent>(moduleUid, out var heal))
+        if (_healModuleQuery.TryComp(moduleUid, out var heal))
             return heal.Enabled;
 
-        if (TryComp<FishIpcVisionModuleComponent>(moduleUid, out var vision))
+        if (_visionModuleQuery.TryComp(moduleUid, out var vision))
             return vision.Enabled;
 
-        if (TryComp<FishIpcModulePowerToggleComponent>(moduleUid, out var power))
+        if (_powerToggleQuery.TryComp(moduleUid, out var power))
             return power.Enabled;
 
         return true;

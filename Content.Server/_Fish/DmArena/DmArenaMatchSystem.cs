@@ -89,6 +89,37 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private TagSystem _tags = default!;
 
+    [Dependency] private EntityQuery<ActorComponent> _actorQuery = default!;
+    [Dependency] private EntityQuery<BallisticAmmoProviderComponent> _ballisticQuery = default!;
+    [Dependency] private EntityQuery<BatteryAmmoProviderComponent> _batteryAmmoQuery = default!;
+    [Dependency] private EntityQuery<ContainerManagerComponent> _containerQuery = default!;
+    [Dependency] private EntityQuery<DamageableComponent> _damageableQuery = default!;
+    [Dependency] private EntityQuery<DmArenaDormantBodyComponent> _dormantQuery = default!;
+    [Dependency] private EntityQuery<DmArenaFighterComponent> _fighterQuery = default!;
+    [Dependency] private EntityQuery<DmArenaMapItemComponent> _mapItemQuery = default!;
+    [Dependency] private EntityQuery<DmArenaMindSwapComponent> _mindSwapQuery = default!;
+    [Dependency] private EntityQuery<DmArenaRuleComponent> _ruleQuery = default!;
+    [Dependency] private EntityQuery<DmArenaShieldedComponent> _shieldedQuery = default!;
+    [Dependency] private EntityQuery<DmArenaSweptComponent> _sweptQuery = default!;
+    [Dependency] private EntityQuery<EnergyDomeComponent> _domeQuery = default!;
+    [Dependency] private EntityQuery<EnergyDomeGeneratorComponent> _domeGenQuery = default!;
+    [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
+    [Dependency] private EntityQuery<GhostComponent> _ghostQuery = default!;
+    [Dependency] private EntityQuery<HealingComponent> _healingQuery = default!;
+    [Dependency] private EntityQuery<ItemComponent> _itemQuery = default!;
+    [Dependency] private EntityQuery<MapGridComponent> _gridQuery = default!;
+    [Dependency] private EntityQuery<MetaDataComponent> _metaQuery = default!;
+    [Dependency] private EntityQuery<MindComponent> _mindQuery = default!;
+    [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
+    [Dependency] private EntityQuery<PointLightComponent> _pointLightQuery = default!;
+    [Dependency] private EntityQuery<PuddleComponent> _puddleQuery = default!;
+    [Dependency] private EntityQuery<RevolverAmmoProviderComponent> _revolverQuery = default!;
+    [Dependency] private EntityQuery<SpeedModifierContactsComponent> _speedModQuery = default!;
+    [Dependency] private EntityQuery<TimedDespawnComponent> _timedDespawnQuery = default!;
+    [Dependency] private EntityQuery<ToolComponent> _toolQuery = default!;
+    [Dependency] private EntityQuery<ToolTileCompatibleComponent> _toolTileQuery = default!;
+    [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
+
     private static readonly EntProtoId RulePrototype = "FishDmArenaRule";
     private static readonly ProtoId<TagPrototype> CatwalkTag = "Catwalk";
     private static readonly ProtoId<LocalizedDatasetPrototype> DmArenaNameSuffixDataset = "NamesOperationPrefix";
@@ -97,11 +128,13 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
     private bool _enabled = true;
     private bool _openedManually;
     private bool _wasOpen;
-    private TimeSpan _openAfter;
+    private TimeSpan _preloadAfter;
+    private TimeSpan _playerOpenAfter;
     private TimeSpan _nextOpenCheck;
-    private TimeSpan _nextCountSync;
     private TimeSpan _openCheckInterval;
-    private TimeSpan _countSyncInterval;
+    private int _lastSentCount = -1;
+    private bool? _lastSentOpen;
+    private TimeSpan? _lastSentOpensAt;
 
     private bool _refillOnKill;
 
@@ -111,6 +144,10 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
     public readonly HashSet<NetUserId> DebugRofls = new();
 
     private readonly Dictionary<ICommonSession, DmArenaKitEui> _activeEuis = new();
+    private readonly Stack<EntityUid> _walkStack = new();
+    private readonly List<EntityUid> _waterStripBuffer = new();
+    private readonly List<EntityCoordinates> _spawnPoints = new();
+    private readonly List<Entity<DmArenaFighterComponent>> _fightersBuffer = new();
 
     public override void Initialize()
     {
@@ -118,9 +155,9 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
 
         Subs.CVar(_cfg, DmArenaConfigVars.DmArenaRefill, value => _refillOnKill = value, true);
         Subs.CVar(_cfg, DmArenaConfigVars.DmArenaEnabled, OnEnabledChanged, true);
-        Subs.CVar(_cfg, DmArenaConfigVars.DmArenaOpenCheckInterval, value => _openCheckInterval = TimeSpan.FromSeconds(value), true);
-        Subs.CVar(_cfg, DmArenaConfigVars.DmArenaCountSyncInterval, value => _countSyncInterval = TimeSpan.FromSeconds(value), true);
-        Subs.CVar(_cfg, DmArenaConfigVars.DmArenaOpenDelay, value => _openAfter = TimeSpan.FromMinutes(value), true);
+        Subs.CVar(_cfg, DmArenaConfigVars.DmArenaOpenCheckInterval, value => _openCheckInterval = TimeSpan.FromSeconds(Math.Max(0.25f, value)), true);
+        Subs.CVar(_cfg, DmArenaConfigVars.DmArenaOpenDelay, value => _preloadAfter = TimeSpan.FromMinutes(Math.Max(0, value)), true);
+        Subs.CVar(_cfg, DmArenaConfigVars.DmArenaPlayerOpenDelay, value => _playerOpenAfter = TimeSpan.FromMinutes(Math.Max(0, value)), true);
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundEnding);
         SubscribeLocalEvent<DmArenaRuleComponent, RuleLoadedGridsEvent>(OnGridsLoaded);
@@ -172,13 +209,13 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         if (args.NewStatus != SessionStatus.InGame)
             return;
 
-        RaiseNetworkEvent(new DmArenaPlayerCountEvent(CountFighters(), IsOpen), args.Session.Channel);
+        RaiseNetworkEvent(new DmArenaPlayerCountEvent(CountFighters(), IsOpen, CurrentOpensAt), args.Session.Channel);
     }
 
     private void OnPlayerAttached(PlayerAttachedEvent args)
     {
-        if (HasComp<GhostComponent>(args.Entity))
-            RaiseNetworkEvent(new DmArenaPlayerCountEvent(CountFighters(), IsOpen), args.Player.Channel);
+        if (_ghostQuery.HasComp(args.Entity))
+            RaiseNetworkEvent(new DmArenaPlayerCountEvent(CountFighters(), IsOpen, CurrentOpensAt), args.Player.Channel);
     }
 
     public override void Update(float frameTime)
@@ -188,13 +225,11 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         if (_timing.CurTime >= _nextOpenCheck)
         {
             _nextOpenCheck = _timing.CurTime + _openCheckInterval;
-            RefreshOpenState();
-        }
 
-        if (_timing.CurTime >= _nextCountSync)
-        {
-            _nextCountSync = _timing.CurTime + _countSyncInterval;
-            SendPlayerCount();
+            if (IsPreloadDue)
+                EnsureRule();
+
+            RefreshOpenState();
         }
 
         if (CurrentRule is not { Active: true } rule || _timing.CurTime < rule.NextCleanup)
@@ -225,37 +260,69 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         _cfg.SetCVar(DmArenaConfigVars.DmArenaRefill, DmArenaConfigVars.DmArenaRefill.DefaultValue);
     }
 
+    private TimeSpan EffectivePlayerOpenDelay => _playerOpenAfter >= _preloadAfter ? _playerOpenAfter : _preloadAfter;
+
+    private bool IsPreloadDue => _enabled
+        && _ticker.RunLevel == GameRunLevel.InRound
+        && (_openedManually || _ticker.RoundDuration() >= _preloadAfter);
+
     private bool IsOpen => _enabled
-        && (_openedManually || _ticker.RunLevel == GameRunLevel.InRound && _ticker.RoundDuration() >= _openAfter);
+        && (_openedManually || _ticker.RunLevel == GameRunLevel.InRound && _ticker.RoundDuration() >= EffectivePlayerOpenDelay);
+
+    private TimeSpan? CurrentOpensAt
+    {
+        get
+        {
+            if (!_enabled || _openedManually || _ticker.RunLevel != GameRunLevel.InRound)
+                return null;
+
+            var opensAt = _ticker.RoundStartTimeSpan + EffectivePlayerOpenDelay;
+            return _timing.CurTime < opensAt ? opensAt : null;
+        }
+    }
 
     public void OpenManually()
     {
         _openedManually = true;
+        if (_enabled && _ticker.RunLevel == GameRunLevel.InRound)
+            EnsureRule();
+
         RefreshOpenState();
     }
 
     private void RefreshOpenState()
     {
         var open = IsOpen;
-        if (open == _wasOpen)
-            return;
+        var opensAt = CurrentOpensAt;
+        var count = CountFighters();
 
-        _wasOpen = open;
-        BroadcastPlayerCount();
+        if (open != _wasOpen)
+        {
+            _wasOpen = open;
+            RefreshLoadouts();
+        }
+
+        SendPlayerCountIfChanged(count, open, opensAt);
     }
 
     private DmArenaRuleComponent? CurrentRule =>
-        _ruleEntity is { } uid ? CompOrNull<DmArenaRuleComponent>(uid) : null;
+        _ruleEntity is { } uid && _ruleQuery.TryComp(uid, out var rule) ? rule : null;
 
     private bool TryGetFighterRule(Entity<DmArenaFighterComponent> fighter, [NotNullWhen(true)] out DmArenaRuleComponent? rule)
     {
-        rule = fighter.Comp.RuleEntity is { } uid ? CompOrNull<DmArenaRuleComponent>(uid) : null;
-        return rule != null;
+        if (fighter.Comp.RuleEntity is { } uid && _ruleQuery.TryComp(uid, out var found))
+        {
+            rule = found;
+            return true;
+        }
+
+        rule = null;
+        return false;
     }
 
     private bool IsIdleGhost([NotNullWhen(true)] EntityUid? uid)
     {
-        return uid is { Valid: true } ghost && HasComp<GhostComponent>(ghost) && !HasComp<DmArenaFighterComponent>(ghost);
+        return uid is { Valid: true } ghost && _ghostQuery.HasComp(ghost) && !_fighterQuery.HasComp(ghost);
     }
 
     private void EnsureRule()
@@ -291,6 +358,11 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         CloseEuis();
         ResetDebug();
         _openedManually = false;
+        _wasOpen = false;
+        _nextOpenCheck = TimeSpan.Zero;
+        _lastSentCount = -1;
+        _lastSentOpen = null;
+        _lastSentOpensAt = null;
 
         if (CurrentRule is { } rule)
         {
@@ -305,20 +377,21 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
             rule.Presets.Clear();
             rule.LastLoadouts.Clear();
             rule.Active = false;
-            BroadcastPlayerCount();
-        }
-        else if (_ruleEntity == null)
-        {
-            return;
+            rule.NeedsSweep = false;
         }
 
-        var dormant = EntityQueryEnumerator<DmArenaDormantBodyComponent>();
-        while (dormant.MoveNext(out var uid, out _))
+        if (_ruleEntity != null)
         {
-            RemComp<DmArenaDormantBodyComponent>(uid);
+            var dormant = EntityQueryEnumerator<DmArenaDormantBodyComponent>();
+            while (dormant.MoveNext(out var uid, out _))
+            {
+                RemComp<DmArenaDormantBodyComponent>(uid);
+            }
+
+            _ruleEntity = null;
         }
 
-        _ruleEntity = null;
+        BroadcastPlayerCount();
     }
 
     private void OnGridsLoaded(Entity<DmArenaRuleComponent> ent, ref RuleLoadedGridsEvent args)
@@ -326,81 +399,80 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         ent.Comp.ArenaMap = args.Map;
         ent.Comp.ArenaGrids.UnionWith(args.Grids);
         ent.Comp.Active = true;
-        ShieldArenaEntities(args.Map);
-        MarkMapItems(args.Map);
-        BrightenLights(args.Map, ent.Comp.LightMultiplier);
+        InitializeArenaEntities(args.Map, args.Grids, ent.Comp.LightMultiplier);
         BroadcastPlayerCount();
     }
 
-    private void ShieldArenaEntities(MapId map)
+    /// <summary>
+    /// За один проход только по карте/гридам арены настраивает защиту, свет, предметы и воду,
+    /// не сканируя сущности основной станции.
+    /// </summary>
+    private void InitializeArenaEntities(MapId map, IReadOnlyList<EntityUid> grids, float lightMultiplier)
     {
-        var query = EntityQueryEnumerator<DamageableComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
+        _walkStack.Clear();
+        _waterStripBuffer.Clear();
+
+        if (_map.TryGetMap(map, out var mapUid))
         {
-            if (xform.MapID == map)
+            _walkStack.Push(mapUid.Value);
+        }
+        else
+        {
+            foreach (var grid in grids)
+                _walkStack.Push(grid);
+        }
+
+        while (_walkStack.TryPop(out var uid))
+        {
+            if (!_xformQuery.TryComp(uid, out var xform))
+                continue;
+
+            var children = xform.ChildEnumerator;
+            while (children.MoveNext(out var child))
+                _walkStack.Push(child);
+
+            if (_damageableQuery.HasComp(uid))
                 ShieldEntity(uid);
-        }
-    }
 
-    private void BrightenLights(MapId map, float multiplier)
-    {
-        var lights = EntityQueryEnumerator<PointLightComponent, TransformComponent>();
-        while (lights.MoveNext(out var uid, out var light, out var xform))
-        {
-            if (xform.MapID == map)
-                _light.SetEnergy(uid, light.Energy * multiplier, light);
-        }
-    }
+            if (_pointLightQuery.TryComp(uid, out var light))
+                _light.SetEnergy(uid, light.Energy * lightMultiplier, light);
 
-    private void MarkMapItems(MapId map)
-    {
-        var items = EntityQueryEnumerator<ItemComponent, TransformComponent>();
-        while (items.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.MapID == map)
+            if (_itemQuery.HasComp(uid) || _puddleQuery.HasComp(uid))
                 EnsureComp<DmArenaMapItemComponent>(uid);
-        }
 
-        var puddles = EntityQueryEnumerator<PuddleComponent, TransformComponent>();
-        while (puddles.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.MapID == map)
-                EnsureComp<DmArenaMapItemComponent>(uid);
-        }
-
-        var lights = EntityQueryEnumerator<FixturesComponent, MetaDataComponent, TransformComponent>();
-        while (lights.MoveNext(out var uid, out var fixtures, out var meta, out var xform))
-        {
-            if (xform.MapID != map || meta.EntityPrototype?.ID != "AlwaysPoweredFloorLight")
-                continue;
-
-            foreach (var (id, fixture) in fixtures.Fixtures)
+            if (_fixturesQuery.TryComp(uid, out var fixtures)
+                && _metaQuery.TryComp(uid, out var lightMeta)
+                && lightMeta.EntityPrototype?.ID == "AlwaysPoweredFloorLight")
             {
-                _physics.SetCollisionLayer(uid, id, fixture, fixture.CollisionLayer & ~(int)CollisionGroup.BulletImpassable, fixtures);
-            }
-        }
-
-        var bridgeWater = new List<EntityUid>();
-        var water = EntityQueryEnumerator<SpeedModifierContactsComponent, MetaDataComponent, TransformComponent>();
-        while (water.MoveNext(out var uid, out _, out var meta, out var xform))
-        {
-            if (xform.MapID != map || meta.EntityPrototype?.ID != "FloorWaterEntity" || xform.GridUid is not { } grid)
-                continue;
-
-            foreach (var anchored in _map.GetAnchoredEntities((grid, Comp<MapGridComponent>(grid)), xform.Coordinates))
-            {
-                if (_tags.HasTag(anchored, CatwalkTag))
+                foreach (var (id, fixture) in fixtures.Fixtures)
                 {
-                    bridgeWater.Add(uid);
-                    break;
+                    _physics.SetCollisionLayer(uid, id, fixture, fixture.CollisionLayer & ~(int) CollisionGroup.BulletImpassable, fixtures);
+                }
+            }
+
+            if (_speedModQuery.HasComp(uid)
+                && _metaQuery.TryComp(uid, out var waterMeta)
+                && waterMeta.EntityPrototype?.ID == "FloorWaterEntity"
+                && xform.GridUid is { } gridUid
+                && _gridQuery.TryComp(gridUid, out var gridComp))
+            {
+                foreach (var anchored in _map.GetAnchoredEntities((gridUid, gridComp), xform.Coordinates))
+                {
+                    if (_tags.HasTag(anchored, CatwalkTag))
+                    {
+                        _waterStripBuffer.Add(uid);
+                        break;
+                    }
                 }
             }
         }
 
-        foreach (var uid in bridgeWater)
+        foreach (var uid in _waterStripBuffer)
         {
             RemComp<SpeedModifierContactsComponent>(uid);
         }
+
+        _waterStripBuffer.Clear();
     }
 
     private void OnMapItemPickup(Entity<DmArenaMapItemComponent> ent, ref GettingPickedUpAttemptEvent args)
@@ -420,19 +492,19 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
 
     private void OnDamageableStartup(Entity<DamageableComponent> ent, ref ComponentStartup args)
     {
-        if (CurrentRule?.ArenaMap is { } map && Transform(ent).MapID == map)
+        if (CurrentRule?.ArenaMap is { } map && _xformQuery.TryComp(ent, out var xform) && xform.MapID == map)
             ShieldEntity(ent);
     }
 
     private void ShieldEntity(EntityUid uid)
     {
-        if (!HasComp<MobStateComponent>(uid) && !HasComp<EnergyDomeComponent>(uid))
+        if (!_mobStateQuery.HasComp(uid) && !_domeQuery.HasComp(uid))
             EnsureComp<DmArenaShieldedComponent>(uid);
     }
 
     private void OnFighterToolUse(Entity<DmArenaFighterComponent> ent, ref ToolUserAttemptUseEvent args)
     {
-        if (args.Target is not { } target || !HasComp<ToolTileCompatibleComponent>(target))
+        if (args.Target is not { } target || !_toolTileQuery.HasComp(target))
             return;
 
         _popup.PopupEntity(Loc.GetString("dm-arena-indestructible"), ent.Owner, ent.Owner);
@@ -442,7 +514,7 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
     // Событие приходит и инструменту, и цели: сами инструменты не блокируем
     private void OnArenaEntityToolUse(EntityUid uid, DmArenaShieldedComponent component, ToolUseAttemptEvent args)
     {
-        if (HasComp<ToolComponent>(uid))
+        if (_toolQuery.HasComp(uid))
             return;
 
         _popup.PopupEntity(Loc.GetString("dm-arena-indestructible"), uid, args.User);
@@ -463,8 +535,8 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
     {
         if (!IsOpen)
         {
-            // Клиент мог не знать, что арена выключена
-            RaiseNetworkEvent(new DmArenaPlayerCountEvent(0, false), session.Channel);
+            // Клиент мог не знать актуальный статус или время открытия
+            RaiseNetworkEvent(new DmArenaPlayerCountEvent(0, false, CurrentOpensAt), session.Channel);
             return false;
         }
 
@@ -691,6 +763,7 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         }
 
         rule.Players.Add(GetNetEntity(mob));
+        rule.NeedsSweep = true;
         rule.LastLoadouts[session.UserId] = new List<int>(items);
         _activeEuis.Remove(session);
         BroadcastPlayerCount();
@@ -790,14 +863,19 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         {
             CloseEuis();
 
-            var fighters = new List<Entity<DmArenaFighterComponent>>();
+            _fightersBuffer.Clear();
             var query = EntityQueryEnumerator<DmArenaFighterComponent>();
             while (query.MoveNext(out var uid, out var fighter))
             {
-                fighters.Add((uid, fighter));
+                _fightersBuffer.Add((uid, fighter));
             }
 
-            fighters.ForEach(LeaveDmArena);
+            foreach (var fighter in _fightersBuffer)
+            {
+                LeaveDmArena(fighter);
+            }
+
+            _fightersBuffer.Clear();
         }
 
         BroadcastPlayerCount();
@@ -831,6 +909,7 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
     private void ReleaseFighter(Entity<DmArenaFighterComponent> ent, DmArenaRuleComponent rule)
     {
         rule.Players.Remove(GetNetEntity(ent));
+        rule.NeedsSweep = true;
         ClearOriginalBodyMarker(ent);
         _mindSwap.TryRestoreAsGhost(ent);
         QueueDel(ent);
@@ -945,18 +1024,36 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         if (rule.ArenaMap is not { } map)
             return;
 
-        var items = EntityQueryEnumerator<ItemComponent, TransformComponent>();
-        while (items.MoveNext(out var uid, out _, out var xform))
+        if (rule.Players.Count == 0 && !rule.NeedsSweep)
+            return;
+
+        foreach (var gridUid in rule.ArenaGrids)
         {
-            if (xform.MapID == map && !HasComp<DmArenaMapItemComponent>(uid) && !HasComp<MobStateComponent>(uid))
-                MarkForDespawn(uid, rule.SweepDespawnTime, checkContainer: true);
+            SweepChildren(gridUid, rule.SweepDespawnTime);
         }
 
-        var puddles = EntityQueryEnumerator<PuddleComponent, TransformComponent>();
-        while (puddles.MoveNext(out var uid, out _, out var xform))
+        if (_map.TryGetMap(map, out var mapUid))
+            SweepChildren(mapUid.Value, rule.SweepDespawnTime);
+
+        if (rule.Players.Count == 0)
+            rule.NeedsSweep = false;
+    }
+
+    private void SweepChildren(EntityUid parentUid, float despawnTime)
+    {
+        if (!_xformQuery.TryComp(parentUid, out var xform))
+            return;
+
+        var children = xform.ChildEnumerator;
+        while (children.MoveNext(out var uid))
         {
-            if (xform.MapID == map && !HasComp<DmArenaMapItemComponent>(uid))
-                MarkForDespawn(uid, rule.SweepDespawnTime);
+            if (_mapItemQuery.HasComp(uid))
+                continue;
+
+            if (_itemQuery.HasComp(uid) && !_mobStateQuery.HasComp(uid))
+                MarkForDespawn(uid, despawnTime, checkContainer: true);
+            else if (_puddleQuery.HasComp(uid))
+                MarkForDespawn(uid, despawnTime);
         }
     }
 
@@ -990,6 +1087,7 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
             return;
 
         rule.Players.Remove(GetNetEntity(ent));
+        rule.NeedsSweep = true;
         QueueDel(ent);
         BroadcastPlayerCount();
     }
@@ -999,6 +1097,7 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         if (!TryGetFighterRule(ent, out var rule) || !rule.Players.Remove(GetNetEntity(ent)))
             return;
 
+        rule.NeedsSweep = true;
         ClearOriginalBodyMarker(ent);
         _mindSwap.TryRestoreAsGhost(ent);
         BroadcastPlayerCount();
@@ -1050,7 +1149,7 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
 
     private void MarkForDespawn(EntityUid uid, float lifetime, bool checkContainer = false)
     {
-        if (HasComp<TimedDespawnComponent>(uid) || checkContainer && _container.IsEntityInContainer(uid))
+        if (_timedDespawnQuery.HasComp(uid) || checkContainer && _container.IsEntityInContainer(uid))
             return;
 
         EnsureComp<DmArenaSweptComponent>(uid);
@@ -1059,22 +1158,22 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
 
     private EntityCoordinates? GetRandomSpawnPoint(DmArenaRuleComponent rule)
     {
-        var points = new List<EntityCoordinates>();
+        _spawnPoints.Clear();
 
         var query = EntityQueryEnumerator<DmArenaSpawnPointComponent, TransformComponent>();
         while (query.MoveNext(out _, out _, out var xform))
         {
             if (xform.GridUid is { } grid && rule.ArenaGrids.Contains(grid))
-                points.Add(xform.Coordinates);
+                _spawnPoints.Add(xform.Coordinates);
         }
 
-        return points.Count > 0 ? _random.Pick(points) : null;
+        return _spawnPoints.Count > 0 ? _random.Pick(_spawnPoints) : null;
     }
 
     private void BroadcastPlayerCount()
     {
         RefreshLoadouts();
-        SendPlayerCount();
+        SendPlayerCountIfChanged(CountFighters(), IsOpen, CurrentOpensAt);
     }
 
     public void RefreshLoadouts()
@@ -1085,9 +1184,21 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         }
     }
 
-    private void SendPlayerCount()
+    private void SendPlayerCountIfChanged(int count, bool open, TimeSpan? opensAt)
     {
-        RaiseNetworkEvent(new DmArenaPlayerCountEvent(CountFighters(), IsOpen), Filter.Broadcast());
+        if (count == _lastSentCount && open == _lastSentOpen && opensAt == _lastSentOpensAt)
+            return;
+
+        _lastSentCount = count;
+        _lastSentOpen = open;
+        _lastSentOpensAt = opensAt;
+
+        var ev = new DmArenaPlayerCountEvent(count, open, opensAt);
+        var ghosts = EntityQueryEnumerator<GhostComponent, ActorComponent>();
+        while (ghosts.MoveNext(out _, out _, out var actor))
+        {
+            RaiseNetworkEvent(ev, actor.PlayerSession.Channel);
+        }
     }
 
     private int CountFighters()

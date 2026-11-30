@@ -3,6 +3,7 @@ using Content.Shared._Fish.Ipc;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.Audio.Systems;
@@ -23,11 +24,61 @@ public sealed partial class FishEmitBuzzWhileDamagedSystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IGameTiming _timing = default!;
 
+    [Dependency] private EntityQuery<FishIpcComponent> _ipcQuery = default!;
+    [Dependency] private EntityQuery<FishEmitBuzzWhileDamagedComponent> _buzzQuery = default!;
+    [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
+
+    private const float UpdateInterval = 1f;
+
+    private readonly HashSet<EntityUid> _critEntities = new();
+    private readonly List<EntityUid> _critBuffer = new();
+    private float _accumulator;
+
     public override void Initialize()
     {
         base.Initialize();
 
+        SubscribeLocalEvent<FishEmitBuzzWhileDamagedComponent, ComponentStartup>(OnStartup);
+        SubscribeLocalEvent<FishEmitBuzzWhileDamagedComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<FishEmitBuzzWhileDamagedComponent, MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<FishEmitBuzzWhileDamagedComponent, DamageChangedEvent>(OnDamage);
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _critEntities.Clear();
+        _critBuffer.Clear();
+    }
+
+    private void OnStartup(Entity<FishEmitBuzzWhileDamagedComponent> ent, ref ComponentStartup args)
+    {
+        if (_mobStateQuery.TryComp(ent.Owner, out var mob) && _mobState.IsCritical(ent.Owner, mob))
+        {
+            _critEntities.Add(ent.Owner);
+            if (!ent.Comp.CritEmoteScheduled)
+                ScheduleCritEmote(ent.Comp, _timing.CurTime);
+        }
+    }
+
+    private void OnShutdown(Entity<FishEmitBuzzWhileDamagedComponent> ent, ref ComponentShutdown args)
+    {
+        _critEntities.Remove(ent.Owner);
+    }
+
+    private void OnMobStateChanged(Entity<FishEmitBuzzWhileDamagedComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState == MobState.Critical)
+        {
+            _critEntities.Add(ent.Owner);
+            if (!ent.Comp.CritEmoteScheduled)
+                ScheduleCritEmote(ent.Comp, _timing.CurTime);
+        }
+        else
+        {
+            _critEntities.Remove(ent.Owner);
+            ent.Comp.CritEmoteScheduled = false;
+        }
     }
 
     private void OnDamage(Entity<FishEmitBuzzWhileDamagedComponent> ent, ref DamageChangedEvent args)
@@ -35,7 +86,7 @@ public sealed partial class FishEmitBuzzWhileDamagedSystem : EntitySystem
         if (!args.DamageIncreased || args.DamageDelta == null || _mobState.IsDead(ent))
             return;
 
-        if (TryComp<FishIpcComponent>(ent.Owner, out var ipc) && ipc.SuppressDamageBuzz)
+        if (_ipcQuery.TryComp(ent.Owner, out var ipc) && ipc.SuppressDamageBuzz)
             return;
 
         if (PositiveDamage(args.DamageDelta).Float() < ent.Comp.DamageBuzzThreshold)
@@ -53,15 +104,37 @@ public sealed partial class FishEmitBuzzWhileDamagedSystem : EntitySystem
     {
         base.Update(frameTime);
 
-        var now = _timing.CurTime;
-        var query = EntityQueryEnumerator<FishEmitBuzzWhileDamagedComponent, MobStateComponent>();
-        while (query.MoveNext(out var uid, out var buzz, out var mob))
+        if (_critEntities.Count == 0)
         {
-            if (TerminatingOrDeleted(uid) || _mobState.IsDead(uid, mob) || !_mobState.IsCritical(uid, mob))
+            _accumulator = 0f;
+            return;
+        }
+
+        _accumulator += frameTime;
+        var runFullPass = _accumulator >= UpdateInterval;
+        if (runFullPass)
+            _accumulator = 0f;
+
+        var now = _timing.CurTime;
+        _critBuffer.Clear();
+        _critBuffer.AddRange(_critEntities);
+
+        foreach (var uid in _critBuffer)
+        {
+            if (TerminatingOrDeleted(uid)
+                || !_buzzQuery.TryComp(uid, out var buzz)
+                || !_mobStateQuery.TryComp(uid, out var mob)
+                || _mobState.IsDead(uid, mob)
+                || !_mobState.IsCritical(uid, mob))
             {
-                buzz.CritEmoteScheduled = false;
+                if (_buzzQuery.TryComp(uid, out var staleBuzz))
+                    staleBuzz.CritEmoteScheduled = false;
+                _critEntities.Remove(uid);
                 continue;
             }
+
+            if (!runFullPass && buzz.CritEmoteMaxDelay >= UpdateInterval)
+                continue;
 
             if (!buzz.CritEmoteScheduled)
             {

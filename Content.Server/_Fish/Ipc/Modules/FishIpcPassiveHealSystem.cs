@@ -16,14 +16,26 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private MobStateSystem _mobState = default!;
 
+    private const float UpdateInterval = 1f;
+
+    private readonly DamageSpecifier _toApply = new();
+    private float _accumulator;
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
-        TickHeal(frameTime);
+        _accumulator += frameTime;
+        if (_accumulator < UpdateInterval)
+            return;
+
+        var elapsed = _accumulator;
+        _accumulator = 0f;
+
+        TickHeal(elapsed);
     }
 
-    private void TickHeal(float frameTime)
+    private void TickHeal(float elapsed)
     {
         var query = EntityQueryEnumerator<FishIpcPassiveHealModuleComponent, FishIpcModuleComponent>();
         while (query.MoveNext(out _, out var healComp, out var module))
@@ -47,8 +59,8 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
             if (fraction < module.MinChargeFraction)
                 continue;
 
-            Accumulate(healComp, frameTime);
-            healComp.ApplyTimer += frameTime;
+            Accumulate(healComp, elapsed);
+            healComp.ApplyTimer += elapsed;
             if (healComp.ApplyTimer < 1f)
                 continue;
 
@@ -68,7 +80,7 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
 
     private void Flush(FishIpcPassiveHealModuleComponent healComp, EntityUid host)
     {
-        var toApply = new DamageSpecifier();
+        _toApply.DamageDict.Clear();
 
         foreach (var (key, acc) in healComp.Accumulator)
         {
@@ -78,16 +90,16 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
 
             var apply = cents / 100f;
             healComp.Accumulator[key] = acc - apply;
-            toApply.DamageDict[key] = FixedPoint2.New(apply);
+            _toApply.DamageDict[key] = FixedPoint2.New(apply);
         }
 
-        if (toApply.Empty)
+        if (_toApply.Empty)
             return;
 
         // Разброс урона (до −30%) съедает порцию 0.01. Ремонт — ровный поток раз в секунду.
         _damageable.TryChangeDamage(
             host,
-            toApply,
+            _toApply,
             ignoreResistances: true,
             interruptsDoAfters: false,
             ignoreVariance: true);
