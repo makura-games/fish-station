@@ -15,7 +15,7 @@ public sealed partial class GhostGui : UIWidget
     public SunriseGhostTargetWindow TargetWindow { get; }
 
     // Fish-start: зависимости и состояние таймера кнопки ДМ арены
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IGameTiming _timing = default!;
     private TimeSpan? _dmArenaOpensAt;
     private bool _dmArenaEnabled;
     private int _lastDmArenaTimerSeconds = -1;
