@@ -107,10 +107,10 @@
   - type: MobsterAccent
   - type: Speech
     speechVerb: SmallMob
-    # Sunrise-start
+    # Fish-start
   - type: TTS
     voice: Twitch
-    # Sunrise-end
+    # Fish-end
   - type: ToolRefinable
     refineResult:
     - id: ClothingHeadHatFancyCrown #how did that get there?
@@ -456,10 +456,10 @@
     isBoss: false
   - type: Speech
     speechVerb: SmallMob
-    # Sunrise-start
+    # Fish-start
   - type: TTS
     voice: Twitch
-    # Sunrise-end
+    # Fish-end
   - type: GuideHelp
     guides:
     - MinorAntagonists
