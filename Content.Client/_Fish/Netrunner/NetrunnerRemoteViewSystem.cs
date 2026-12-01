@@ -32,6 +32,7 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
         base.Initialize();
         _overlays.AddOverlay(new NetrunnerCameraOverlay());
         _overlays.AddOverlay(new NetrunnerEyeProgressOverlay());
+        _overlays.AddOverlay(new NetrunnerOpticalGlitchOverlay());
         CommandBinds.Builder
             .BindBefore(ContentKeyFunctions.ActivateItemInWorld,
                 new PointerInputCmdHandler(HandleCancelHackInput),
@@ -47,6 +48,7 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
             return false;
 
         state.IsCasting = false;
+        Dirty(user, state);
         if (_timing.IsFirstTimePredicted)
             RaiseNetworkEvent(new NetrunnerCancelHackEvent());
         return true;
@@ -104,6 +106,7 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
         RestoreEye();
         _overlays.RemoveOverlay<NetrunnerCameraOverlay>();
         _overlays.RemoveOverlay<NetrunnerEyeProgressOverlay>();
+        _overlays.RemoveOverlay<NetrunnerOpticalGlitchOverlay>();
         base.Shutdown();
     }
 

@@ -198,11 +198,11 @@ ent-FishActionNetrunnerGripShock = grip shock
     .suffix = Fish
 
 ent-FishActionNetrunnerNeuralStatic = neural static
-    .desc = Inflicts 30 stamina damage on an IPC or a genuine mindshield wearer, subject to resistance. One activation does not guarantee a stun.
+    .desc = Inflicts stamina damage on an IPC or a genuine mindshield wearer, subject to resistance. One activation does not guarantee a stun.
     .suffix = Fish
 
 ent-FishActionNetrunnerThermalSurge = thermal surge
-    .desc = Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals 20 heat damage to borgs without thermal regulation.
+    .desc = Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals heat damage to borgs without thermal regulation.
     .suffix = Fish
 
 ent-FishActionNetrunnerBatteryDrain = battery drain

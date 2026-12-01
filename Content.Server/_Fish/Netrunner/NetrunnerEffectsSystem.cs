@@ -8,7 +8,6 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Examine;
-using Content.Shared.Flash;
 using Content.Shared.Implants.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Hands.EntitySystems;
@@ -21,7 +20,6 @@ using Content.Shared.Mobs;
 using Content.Shared.Popups;
 using Content.Shared.Overlays;
 using Content.Shared.Radio.Components;
-using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.Laws.Components;
@@ -58,7 +56,6 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     [Dependency] private SharedBatterySystem _battery = default!;
     [Dependency] private PowerCellSystem _powerCell = default!;
     [Dependency] private CrewMonitoringServerSystem _crewMonitoring = default!;
-    [Dependency] private StatusEffectsSystem _statusEffects = default!;
     private TimeSpan _nextUpdate;
 
     public override void Initialize()
@@ -233,14 +230,11 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                     args.Applied = damaged || stunned;
                 }
                 else if (args.Ability.Kind == NetrunnerHackKind.OpticalGlitch
-                    && HasComp<BorgChassisComponent>(ent)
-                    && !HasComp<BlindableComponent>(ent))
+                    && IsOpticalGlitchBorgWithoutBlindable(ent))
                 {
-                    if (_statusEffects.TryAddStatusEffectDuration(ent, SharedFlashSystem.FlashedKey, args.Ability.Duration))
-                    {
-                        Suppress(args.Device, args.Ability, ent);
-                        args.Applied = true;
-                    }
+                    // Fish-edit: Борги без BlindableComponent получают оптический сбой напрямую через NetrunnerDisruptionComponent и клиентский оверлей.
+                    Suppress(args.Device, args.Ability, ent);
+                    args.Applied = true;
                 }
                 else
                 {
@@ -306,6 +300,9 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     private bool IsSyntheticTarget(EntityUid target)
         => HasComp<BorgChassisComponent>(target) || HasComp<FishIpcComponent>(target);
 
+    private bool IsOpticalGlitchBorgWithoutBlindable(EntityUid target)
+        => HasComp<BorgChassisComponent>(target) && !HasComp<BlindableComponent>(target);
+
     private bool CanAffectCombatTarget(EntityUid target, NetrunnerHackKind kind, out EntityUid device)
     {
         device = target;
@@ -319,9 +316,8 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                 return (IsSyntheticTarget(target) || HasMindshieldImplant(target))
                     && !HasComp<NetrunnerDisruptionComponent>(target);
             case NetrunnerHackKind.OpticalGlitch:
-                if (HasComp<BorgChassisComponent>(target) && !HasComp<BlindableComponent>(target))
-                    return _statusEffects.CanAddStatusEffect(target, SharedFlashSystem.FlashedKey)
-                        && !HasComp<NetrunnerDisruptionComponent>(target);
+                if (IsOpticalGlitchBorgWithoutBlindable(target))
+                    return !HasComp<NetrunnerDisruptionComponent>(target);
                 if (!HasComp<BlindableComponent>(target))
                     return false;
                 if (IsSyntheticTarget(target))

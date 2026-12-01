@@ -47,6 +47,7 @@ public sealed partial class NetrunnerTest : GameTest
 {
     private static readonly ProtoId<TagPrototype> InstantDoAftersTag = "InstantDoAfters";
     private static readonly ProtoId<NetrunnerAbilityPrototype> NeuralOverload = "FishNetrunnerNeuralOverload";
+    private static readonly ProtoId<NetrunnerAbilityPrototype> OpticalGlitch = "FishNetrunnerOpticalGlitch";
 
     [TestCase("FishNetrunnerOpenAirlock", false)]
     [TestCase("FishNetrunnerDisableCamera", false)]
@@ -555,6 +556,60 @@ public sealed partial class NetrunnerTest : GameTest
         await Pair.Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.HasComponent<StunnedComponent>(target), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task OpticalGlitchAppliesToBorgWithoutBlindableAndPreventsDuplicate()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid borg = default;
+        bool initialAllowed = false;
+        bool applied = false;
+        bool duplicateAllowed = true;
+        bool reallowedAfterExpiry = false;
+        var ability = SProtoMan.Index(OpticalGlitch);
+
+        await Server.WaitPost(() =>
+        {
+            borg = SEntMan.SpawnEntity("PlayerBorgBattery", map.GridCoords);
+            var check = new NetrunnerValidateHackEvent(borg, ability);
+            SEntMan.EventBus.RaiseLocalEvent(borg, ref check);
+            initialAllowed = check.Supported && check.Allowed && check.Device == borg;
+
+            var apply = new NetrunnerApplyHackEvent(borg, borg, ability);
+            SEntMan.EventBus.RaiseLocalEvent(borg, ref apply);
+            applied = apply.Applied;
+
+            var secondCheck = new NetrunnerValidateHackEvent(borg, ability);
+            SEntMan.EventBus.RaiseLocalEvent(borg, ref secondCheck);
+            duplicateAllowed = secondCheck.Allowed;
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<BlindableComponent>(borg), Is.False);
+            Assert.That(initialAllowed, Is.True);
+            Assert.That(applied, Is.True);
+            Assert.That(duplicateAllowed, Is.False);
+            Assert.That(SEntMan.TryGetComponent<NetrunnerDisruptionComponent>(borg, out var disruption), Is.True);
+            Assert.That(disruption!.Kind, Is.EqualTo(NetrunnerHackKind.OpticalGlitch));
+            Assert.That(disruption.AffectedUser, Is.EqualTo(borg));
+        });
+
+        await Pair.RunSeconds((float)ability.Duration.TotalSeconds + 0.5f);
+
+        await Server.WaitPost(() =>
+        {
+            var check = new NetrunnerValidateHackEvent(borg, ability);
+            SEntMan.EventBus.RaiseLocalEvent(borg, ref check);
+            reallowedAfterExpiry = check.Supported && check.Allowed && check.Device == borg;
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<NetrunnerDisruptionComponent>(borg), Is.False);
+            Assert.That(reallowedAfterExpiry, Is.True);
         });
     }
 
