@@ -17,6 +17,9 @@ public sealed partial class AlertLevelControls : BoxContainer
 
     private bool _alertLevelSelectable;
     private ProtoId<AlertLevelPrototype>? _currentAlertLevel = null;
+    // Fish-start: кэш списка доступных кодов для пропуска лишней перестройки OptionButton
+    private List<ProtoId<AlertLevelPrototype>>? _lastSelectableAlertLevels;
+    // Fish-end
 
     public event Action<string>? OnAlertLevelChanged;
 
@@ -47,60 +50,77 @@ public sealed partial class AlertLevelControls : BoxContainer
     /// Updates the UI components to display the current alert level and the
     /// selectable alert levels
     /// </summary>
-    public void UpdateAlertLevels(List<ProtoId<AlertLevelPrototype>>? selectableAlertLevels, ProtoId<AlertLevelPrototype> currentAlertLevel, bool alertLevelSelectable)
+    // Fish-start: защита от null currentAlertLevel вне станции и пропуск лишней перестройки выпадающего списка
+    // public void UpdateAlertLevels(List<ProtoId<AlertLevelPrototype>>? selectableAlertLevels, ProtoId<AlertLevelPrototype> currentAlertLevel, bool alertLevelSelectable)
+    public void UpdateAlertLevels(List<ProtoId<AlertLevelPrototype>>? selectableAlertLevels, ProtoId<AlertLevelPrototype>? currentAlertLevel, bool alertLevelSelectable)
     {
         _alertLevelSelectable = alertLevelSelectable;
         _currentAlertLevel = currentAlertLevel;
-        CurrentAlertLevelLabel.Text = GetLocalizedAlertName(currentAlertLevel);
-        if (_protoman.TryIndex(currentAlertLevel, out var alertData))
+        if (currentAlertLevel is { } activeAlert && !string.IsNullOrEmpty(activeAlert.Id))
         {
-            CurrentAlertLevelLabel.ModulateSelfOverride = alertData.Color;
+            CurrentAlertLevelLabel.Text = GetLocalizedAlertName(activeAlert);
+            if (_protoman.TryIndex(activeAlert, out var alertData))
+            {
+                CurrentAlertLevelLabel.ModulateSelfOverride = alertData.Color;
+            }
+            else
+            {
+                CurrentAlertLevelLabel.ModulateSelfOverride = Color.White;
+            }
         }
         else
         {
+            CurrentAlertLevelLabel.Text = string.Empty;
             CurrentAlertLevelLabel.ModulateSelfOverride = Color.White;
         }
 
         AlertLevelSelector.Disabled = selectableAlertLevels == null || !_alertLevelSelectable;
 
-        // If user had changed the selection, but hadn't pressed the confirm
-        // button at  the point we received an update message, we want to
-        // remember what they had selected, so we can attempt to re-select it
-        // if it's still an option in the new set of alert level possibilities.
-        ProtoId<AlertLevelPrototype>? previousSelection = null;
-        if (AlertLevelSelector.ItemCount > 1)
+        if (AlertLevelSelector.ItemCount == 0 || !AreSelectableListsEqual(_lastSelectableAlertLevels, selectableAlertLevels))
         {
-            var metadata = AlertLevelSelector.GetItemMetadata(AlertLevelSelector.SelectedId);
-            if (metadata is ProtoId<AlertLevelPrototype> cast)
+            _lastSelectableAlertLevels = selectableAlertLevels != null ? [.. selectableAlertLevels] : null;
+
+            // If user had changed the selection, but hadn't pressed the confirm
+            // button at  the point we received an update message, we want to
+            // remember what they had selected, so we can attempt to re-select it
+            // if it's still an option in the new set of alert level possibilities.
+            ProtoId<AlertLevelPrototype>? previousSelection = null;
+            if (AlertLevelSelector.ItemCount > 1)
             {
-                previousSelection = cast;
-            }
-        }
-
-        // The server will only send alert levels which are selectable, but
-        // unfortunately, for a short time after changing the alert level, no
-        // level is selectable, so we won't have any levels to put into the
-        // alert level list. Here, we make a dummy item to handle that; this
-        // item also informs the user what this combo box is for.
-        AlertLevelSelector.Clear();
-        AlertLevelSelector.AddItem(Loc.GetString("comms-console-change-alert-level-button"));
-        AlertLevelSelector.Select(0);
-
-        if (selectableAlertLevels != null)
-        {
-            foreach (var alert in selectableAlertLevels)
-            {
-                AlertLevelSelector.AddItem(GetLocalizedAlertName(alert));
-                AlertLevelSelector.SetItemMetadata(AlertLevelSelector.ItemCount - 1, alert);
-
-                if (alert == previousSelection)
+                var metadata = AlertLevelSelector.GetItemMetadata(AlertLevelSelector.SelectedId);
+                if (metadata is ProtoId<AlertLevelPrototype> cast)
                 {
-                    AlertLevelSelector.Select(AlertLevelSelector.ItemCount - 1);
+                    previousSelection = cast;
+                }
+            }
+
+            // The server will only send alert levels which are selectable, but
+            // unfortunately, for a short time after changing the alert level, no
+            // level is selectable, so we won't have any levels to put into the
+            // alert level list. Here, we make a dummy item to handle that; this
+            // item also informs the user what this combo box is for.
+            AlertLevelSelector.Clear();
+            AlertLevelSelector.AddItem(Loc.GetString("comms-console-change-alert-level-button"));
+            AlertLevelSelector.Select(0);
+
+            if (selectableAlertLevels != null)
+            {
+                foreach (var alert in selectableAlertLevels)
+                {
+                    AlertLevelSelector.AddItem(GetLocalizedAlertName(alert));
+                    AlertLevelSelector.SetItemMetadata(AlertLevelSelector.ItemCount - 1, alert);
+
+                    if (alert == previousSelection)
+                    {
+                        AlertLevelSelector.Select(AlertLevelSelector.ItemCount - 1);
+                    }
                 }
             }
         }
 
-        if (_loc.TryGetString($"comms-console-level-{currentAlertLevel}-flavour-label", out var flavour))
+        if (currentAlertLevel is { } flavourAlert
+            && !string.IsNullOrEmpty(flavourAlert.Id)
+            && _loc.TryGetString($"comms-console-level-{flavourAlert}-flavour-label", out var flavour))
         {
             CurrentAlertLevelFlavorLabel.Text = flavour;
         }
@@ -111,6 +131,26 @@ public sealed partial class AlertLevelControls : BoxContainer
 
         EnableDisableConfirmLevelChangeButton();
     }
+
+    private static bool AreSelectableListsEqual(
+        List<ProtoId<AlertLevelPrototype>>? first,
+        List<ProtoId<AlertLevelPrototype>>? second)
+    {
+        if (ReferenceEquals(first, second))
+            return true;
+
+        if (first == null || second == null || first.Count != second.Count)
+            return false;
+
+        for (var i = 0; i < first.Count; i++)
+        {
+            if (first[i] != second[i])
+                return false;
+        }
+
+        return true;
+    }
+    // Fish-end
 
     /// <summary>
     /// Configure the "confirm alert level changed" button to be consistent with
@@ -139,6 +179,11 @@ public sealed partial class AlertLevelControls : BoxContainer
     /// </summary>
     private string GetLocalizedAlertName(ProtoId<AlertLevelPrototype> alertProto)
     {
+        // Fish-start: не вызываем TryIndex с null Id при отсутствии активного кода тревоги
+        if (string.IsNullOrEmpty(alertProto.Id))
+            return string.Empty;
+        // Fish-end
+
         if (_protoman.TryIndex(alertProto, out var alertData))
         {
             return alertData.LocalizedName;
