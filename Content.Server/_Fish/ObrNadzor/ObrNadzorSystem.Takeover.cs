@@ -157,23 +157,14 @@ public sealed partial class ObrNadzorSystem
             return false;
         }
 
-        // Если код "Надзор" ещё не введён — активируем его (объявление + nadzor.ogg) и отключаем свет.
+        // Если код "Надзор" ещё не введён — сразу проигрываем nadzor.ogg и запускаем блэкаут, а сам код "Надзор" (с объявлением) введётся по его окончании.
         if (!_alertLevel.IsLevelActive(station.Value, ent.Comp.OversightAlertLevel))
         {
-            _alertLevel.TrySetAdditionalLevel(
-                station.Value,
-                ent.Comp.OversightAlertLevel,
-                enabled: true,
-                playSound: true,
-                announce: true,
-                force: true);
+            if (!_blackoutStates.ContainsKey(station.Value))
+                PlayOversightStartSound(station.Value, ent.Comp.OversightAlertLevel);
 
-            BeginStationBlackout(station.Value, ent.Comp.BlackoutDuration);
+            BeginStationBlackout(station.Value, ent.Comp.BlackoutDuration, ent.Comp.OversightAlertLevel);
         }
-
-        // Если на целевой станции ещё нет кода локдаун (Sierra) — автоматический ввод через 30 секунд.
-        if (!_alertLevel.IsLevelActive(station.Value, ent.Comp.LockdownAlertLevel))
-            ScheduleStationLockdown(station.Value, ent.Comp.LockdownAlertLevel, ent.Comp.LockdownDelay);
 
         var eye = SpawnAtPosition(ent.Comp.RemoteEntityProto, Transform(beacon).Coordinates);
         ent.Comp.RemoteEntity = GetNetEntity(eye);

@@ -31,7 +31,6 @@ public sealed class ObrNadzorIntegrationTests
     private static readonly EntProtoId EyeId = "FishObrNadzorConsoleEye";
     private static readonly EntProtoId ReleaseActionId = "FishActionObrNadzorRelease";
     private static readonly ProtoId<AlertLevelPrototype> NadzorLevelId = "FishNadzor";
-    private static readonly ProtoId<AlertLevelPrototype> SierraLevelId = "Sierra";
     private static readonly ProtoId<RadioChannelPrototype> SecurityChannelId = "Security";
     private static readonly ProtoId<RadioChannelPrototype> CommonChannelId = "Common";
     private static readonly ProtoId<RadioChannelPrototype> SyndicateChannelId = "Syndicate";
@@ -51,7 +50,6 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(proto.HasIndex(EyeId));
             Assert.That(proto.HasIndex(ReleaseActionId));
             Assert.That(proto.HasIndex(NadzorLevelId));
-            Assert.That(proto.HasIndex(SierraLevelId));
         });
 
         await server.WaitPost(() =>
@@ -64,10 +62,8 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(entMan.HasComponent<ObrNadzorConsoleComponent>(console));
 
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
-            Assert.That(comp.BlackoutDuration, Is.EqualTo(TimeSpan.FromSeconds(20)));
-            Assert.That(comp.LockdownDelay, Is.EqualTo(TimeSpan.FromSeconds(30)));
+            Assert.That(comp.BlackoutDuration, Is.EqualTo(TimeSpan.FromSeconds(15)));
             Assert.That(comp.OversightAlertLevel, Is.EqualTo(NadzorLevelId));
-            Assert.That(comp.LockdownAlertLevel, Is.EqualTo(SierraLevelId));
             Assert.That(comp.RemoteEntityProto, Is.EqualTo(EyeId));
         });
 
@@ -124,7 +120,7 @@ public sealed class ObrNadzorIntegrationTests
     }
 
     [Test]
-    public async Task TakeoverWithoutSierraTriggersBlackoutLockdownAndAiCapabilities()
+    public async Task TakeoverWithoutNadzorTriggersBlackoutThenActivatesNadzorAndAiCapabilities()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -166,7 +162,6 @@ public sealed class ObrNadzorIntegrationTests
             console = entMan.SpawnEntity(ConsoleId, consoleCoords);
             var consoleComp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             consoleComp.BlackoutDuration = TimeSpan.FromSeconds(0.35);
-            consoleComp.LockdownDelay = TimeSpan.FromSeconds(0.75);
 
             actor = entMan.SpawnEntity("MobHuman", consoleCoords);
 
@@ -181,8 +176,9 @@ public sealed class ObrNadzorIntegrationTests
         {
             var consoleComp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             Assert.That(consoleComp.RemoteEntity, Is.Not.Null);
-            Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.True);
+            // При старте блэкаута свет отключён, но код Надзор вводится только по окончании блэкаута.
             Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.False);
+            Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.False);
             Assert.That(alertLevel.IsLevelActive(station, "Sierra"), Is.False);
 
             // Возможности глаза ИИ + прослушивание станционных каналов ИИ без передатчика ИИ.
@@ -220,21 +216,14 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(accessReader.IsAllowed(actor, lockedDoor, doorReader), Is.True);
         });
 
-        // После завершения блэкаута, но до истечения задержки локдауна — свет возвращён, Sierra ещё не введена.
+        // После завершения блэкаута — свет возвращён, код Надзор активирован, а Sierra НЕ вводится.
         await pair.RunSeconds(0.45f);
 
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.True);
+            Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.True);
             Assert.That(alertLevel.IsLevelActive(station, "Sierra"), Is.False);
-        });
-
-        // После истечения задержки локдауна — Sierra автоматически активна.
-        await pair.RunSeconds(0.5f);
-
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(alertLevel.IsLevelActive(station, "Sierra"), Is.True);
         });
 
         // Снятие контроля полностью очищает временные возможности и доступ.
@@ -263,7 +252,7 @@ public sealed class ObrNadzorIntegrationTests
     }
 
     [Test]
-    public async Task TakeoverWhenSierraActiveSkipsBlackoutAndOverlappingBlackoutExtends()
+    public async Task TakeoverWhenNadzorActiveSkipsBlackoutAndOverlappingBlackoutExtends()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -299,18 +288,15 @@ public sealed class ObrNadzorIntegrationTests
             console1 = entMan.SpawnEntity(ConsoleId, consoleCoords);
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
             comp1.BlackoutDuration = TimeSpan.FromSeconds(0.5);
-            comp1.LockdownDelay = TimeSpan.FromSeconds(10);
 
             console2 = entMan.SpawnEntity(ConsoleId, consoleCoords);
             var comp2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
             comp2.BlackoutDuration = TimeSpan.FromSeconds(0.5);
-            comp2.LockdownDelay = TimeSpan.FromSeconds(10);
 
             actor = entMan.SpawnEntity("MobHuman", consoleCoords);
 
             // 1) При уже активном коде Надзор (FishNadzor) — блэкаут НЕ запускается.
             Assert.That(alertLevel.TrySetAdditionalLevel(station, "FishNadzor", true, playSound: false, announce: false, force: true), Is.True);
-            Assert.That(alertLevel.TrySetAdditionalLevel(station, "Sierra", true, playSound: false, announce: false, force: true), Is.True);
 
             var beaconNet = entMan.GetNetEntity(beacon);
             Assert.That(nadzor.TrySelectBeacon((console1, comp1), actor, beaconNet), Is.True);
@@ -337,23 +323,21 @@ public sealed class ObrNadzorIntegrationTests
         {
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
 
-            // Снимаем FishNadzor и Sierra и проверяем пересекающиеся блэкауты от двух консолей.
+            // Снимаем FishNadzor и проверяем пересекающиеся блэкауты от двух консолей.
             Assert.That(alertLevel.TrySetAdditionalLevel(station, "FishNadzor", false, playSound: false, announce: false, force: true), Is.True);
-            Assert.That(alertLevel.TrySetAdditionalLevel(station, "Sierra", false, playSound: false, announce: false, force: true), Is.True);
 
             var beaconNet = entMan.GetNetEntity(beacon);
             Assert.That(nadzor.TrySelectBeacon((console1, comp1), actor, beaconNet), Is.True);
             Assert.That(nadzor.TryStartTakeover((console1, comp1), actor), Is.True);
         });
 
-        // Прошла половина первого блэкаута (0.3s из 0.5s), снимаем FishNadzor и запускаем второй блэкаут на 0.5s.
+        // Прошла половина первого блэкаута (0.3s из 0.5s), снимаем FishNadzor (ещё не активен) и запускаем второй блэкаут на 0.5s.
         await pair.RunSeconds(0.3f);
 
         await server.WaitPost(() =>
         {
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
             Assert.That(nadzor.TryReleaseSession((console1, comp1), actor), Is.True);
-            Assert.That(alertLevel.TrySetAdditionalLevel(station, "FishNadzor", false, playSound: false, announce: false, force: true), Is.True);
         });
 
         await pair.RunTicksSync(1);
@@ -366,20 +350,23 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(nadzor.TryStartTakeover((console2, comp2), actor), Is.True);
         });
 
-        // Ещё через 0.3s первый таймер (0.6s > 0.5s) уже бы истёк, но второй ещё активен -> свет должен оставаться выключенным.
+        // Ещё через 0.3s первый таймер (0.6s > 0.5s) уже бы истёк, но второй ещё активен -> свет выключен, Надзор ещё не введён.
         await pair.RunSeconds(0.3f);
 
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.False);
+            Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.False);
         });
 
-        // После истечения продлённого дедлайна — свет восстанавливается.
+        // После истечения продлённого дедлайна — свет восстанавливается и вводится код Надзор.
         await pair.RunSeconds(0.35f);
 
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.True);
+            Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.True);
+            Assert.That(alertLevel.IsLevelActive(station, "Sierra"), Is.False);
         });
 
         await pair.CleanReturnAsync();
@@ -417,7 +404,6 @@ public sealed class ObrNadzorIntegrationTests
             console = entMan.SpawnEntity(ConsoleId, coords);
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             comp.BlackoutDuration = TimeSpan.Zero;
-            comp.LockdownDelay = TimeSpan.FromSeconds(30);
 
             actor = entMan.SpawnEntity("MobHuman", coords);
             var session = playerMan.Sessions.First();

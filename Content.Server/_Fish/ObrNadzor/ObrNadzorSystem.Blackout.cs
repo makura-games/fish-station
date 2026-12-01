@@ -10,32 +10,37 @@ namespace Content.Server._Fish.ObrNadzor;
 public sealed partial class ObrNadzorSystem
 {
     private readonly Dictionary<EntityUid, StationBlackoutState> _blackoutStates = new();
-    private readonly Dictionary<EntityUid, CancellationTokenSource> _lockdownTokens = new();
 
-    private void BeginStationBlackout(EntityUid station, TimeSpan duration)
+    private void BeginStationBlackout(
+        EntityUid station,
+        TimeSpan duration,
+        ProtoId<AlertLevelPrototype> oversightLevel)
     {
         if (duration <= TimeSpan.Zero)
+        {
+            ActivateOversightLevel(station, oversightLevel);
             return;
-
-        var largestGrid = _station.GetLargestGrid(station);
-        if (largestGrid == null)
-            return;
+        }
 
         var disabled = new List<EntityUid>();
-        var query = AllEntityQuery<ApcComponent, TransformComponent>();
-        while (query.MoveNext(out var apcUid, out var apc, out var xform))
+        var largestGrid = _station.GetLargestGrid(station);
+        if (largestGrid != null)
         {
-            if (!apc.MainBreakerEnabled)
-                continue;
+            var query = AllEntityQuery<ApcComponent, TransformComponent>();
+            while (query.MoveNext(out var apcUid, out var apc, out var xform))
+            {
+                if (!apc.MainBreakerEnabled)
+                    continue;
 
-            if (xform.GridUid != largestGrid.Value)
-                continue;
+                if (xform.GridUid != largestGrid.Value)
+                    continue;
 
-            if (!_stationMemberQuery.TryComp(xform.GridUid, out var member) || member.Station != station)
-                continue;
+                if (!_stationMemberQuery.TryComp(xform.GridUid, out var member) || member.Station != station)
+                    continue;
 
-            _apc.ApcToggleBreaker(apcUid, apc);
-            disabled.Add(apcUid);
+                _apc.ApcToggleBreaker(apcUid, apc);
+                disabled.Add(apcUid);
+            }
         }
 
         var now = _timing.CurTime;
@@ -43,17 +48,15 @@ public sealed partial class ObrNadzorSystem
 
         if (!_blackoutStates.TryGetValue(station, out var state))
         {
-            if (disabled.Count == 0)
-                return;
-
-            state = new StationBlackoutState(candidateDeadline);
+            state = new StationBlackoutState(candidateDeadline, oversightLevel);
             _blackoutStates[station] = state;
         }
         else
         {
-            // При повторном блэкауте на той же станции не откатываем свет по первому таймеру.
+            // При повторном блэкауте на той же станции не откатываем свет и не вводим Надзор по первому таймеру.
             state.Cts?.Cancel();
             state.Cts?.Dispose();
+            state.OversightLevel = oversightLevel;
             if (candidateDeadline > state.Deadline)
                 state.Deadline = candidateDeadline;
         }
@@ -75,46 +78,32 @@ public sealed partial class ObrNadzorSystem
             {
                 _blackoutStates.Remove(station);
                 RestoreBlackout(current.DisabledApcs);
+                ActivateOversightLevel(station, current.OversightLevel);
             }
 
             cts.Dispose();
         }, cts.Token);
     }
 
-    private void ScheduleStationLockdown(EntityUid station, ProtoId<AlertLevelPrototype> lockdownLevel, TimeSpan delay)
+    private void PlayOversightStartSound(EntityUid station, ProtoId<AlertLevelPrototype> oversightLevel)
     {
-        // Если отсчёт до локдауна по этой станции уже идёт, не сдвигаем его повторно.
-        if (_lockdownTokens.ContainsKey(station))
+        if (!_proto.Resolve(oversightLevel, out var detail) || detail.Sound == null)
             return;
 
-        if (delay <= TimeSpan.Zero)
-        {
-            ActivateStationLockdown(station, lockdownLevel);
-            return;
-        }
-
-        var cts = new CancellationTokenSource();
-        _lockdownTokens[station] = cts;
-        Timer.Spawn(delay, () =>
-        {
-            if (_lockdownTokens.TryGetValue(station, out var current) && ReferenceEquals(current, cts))
-                _lockdownTokens.Remove(station);
-
-            cts.Dispose();
-            ActivateStationLockdown(station, lockdownLevel);
-        }, cts.Token);
+        var filter = _station.GetInOwningStation(station);
+        _audio.PlayGlobal(detail.Sound, filter, true);
     }
 
-    private void ActivateStationLockdown(EntityUid station, ProtoId<AlertLevelPrototype> lockdownLevel)
+    private void ActivateOversightLevel(EntityUid station, ProtoId<AlertLevelPrototype> oversightLevel)
     {
         if (!Exists(station) || TerminatingOrDeleted(station))
             return;
 
-        if (_alertLevel.IsLevelActive(station, lockdownLevel))
+        if (_alertLevel.IsLevelActive(station, oversightLevel))
             return;
 
-        // Sierra имеет selectable: false, поэтому требуется force: true.
-        _alertLevel.TrySetAdditionalLevel(station, lockdownLevel, enabled: true, playSound: true, announce: true, force: true);
+        // FishNadzor имеет selectable: false, поэтому требуется force: true; звук nadzor.ogg уже проигран при перехвате контроля.
+        _alertLevel.TrySetAdditionalLevel(station, oversightLevel, enabled: true, playSound: false, announce: true, force: true);
     }
 
     private void RestoreBlackout(HashSet<EntityUid> disabled)
@@ -144,19 +133,12 @@ public sealed partial class ObrNadzorSystem
         }
 
         _blackoutStates.Clear();
-
-        foreach (var cts in _lockdownTokens.Values)
-        {
-            cts.Cancel();
-            cts.Dispose();
-        }
-
-        _lockdownTokens.Clear();
     }
 
-    private sealed class StationBlackoutState(TimeSpan deadline)
+    private sealed class StationBlackoutState(TimeSpan deadline, ProtoId<AlertLevelPrototype> oversightLevel)
     {
         public TimeSpan Deadline = deadline;
+        public ProtoId<AlertLevelPrototype> OversightLevel = oversightLevel;
         public readonly HashSet<EntityUid> DisabledApcs = new();
         public CancellationTokenSource? Cts;
     }

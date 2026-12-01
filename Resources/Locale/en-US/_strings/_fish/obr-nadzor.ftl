@@ -27,7 +27,7 @@ obr-nadzor-status-observing = Beacon selected. Confirm remote control to deploy 
 obr-nadzor-status-session = Remote station control is active.
 
 obr-nadzor-confirm-title = Confirm surveillance
-obr-nadzor-confirm-text = Are you sure you want to take remote control of station systems? If the Surveillance alert code is not yet active, this will cause a blackout and protocol announcement, plus lockdown (Sierra) in 30 seconds if not already active.
+obr-nadzor-confirm-text = Are you sure you want to take remote control of station systems? If the Surveillance alert code is not yet active, this will immediately trigger the warning sound and a 15-second blackout, activating the Surveillance protocol once power returns.
 obr-nadzor-confirm-ok = Confirm
 obr-nadzor-confirm-cancel = Cancel
 

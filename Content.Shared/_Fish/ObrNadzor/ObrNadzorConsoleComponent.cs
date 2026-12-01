@@ -15,25 +15,13 @@ public sealed partial class ObrNadzorConsoleComponent : Component
     public EntProtoId RemoteEntityProto = "FishObrNadzorConsoleEye";
 
     [DataField]
-    public TimeSpan BlackoutDuration = TimeSpan.FromSeconds(20);
+    public TimeSpan BlackoutDuration = TimeSpan.FromSeconds(15);
 
     /// <summary>
-    /// Задержка до автоматического ввода локдауна (Sierra), если при взятии контроля он ещё не активен.
-    /// </summary>
-    [DataField]
-    public TimeSpan LockdownDelay = TimeSpan.FromSeconds(30);
-
-    /// <summary>
-    /// Дополнительный уровень тревоги "Надзор", вводимый при взятии контроля (объявление + звук + блэкаут).
+    /// Дополнительный уровень тревоги "Надзор", вводимый по окончании блэкаута при взятии контроля.
     /// </summary>
     [DataField]
     public ProtoId<AlertLevelPrototype> OversightAlertLevel = "FishNadzor";
-
-    /// <summary>
-    /// Дополнительный уровень тревоги (локдаун), вводимый после задержки.
-    /// </summary>
-    [DataField]
-    public ProtoId<AlertLevelPrototype> LockdownAlertLevel = "Sierra";
 
     /// <summary>
     /// Радиоканалы, которые прослушивает оператор консоли на станции (аналогично ИИ станции).
