@@ -9,7 +9,7 @@
     capacity: 30
     proto: CartridgeRifleFMJ
   - type: BallisticAmmoSelfRefiller
-    autoRefillRate: 1s
+    autoRefillRate: 2s
   - type: AmmoCounter
 
 - type: entity

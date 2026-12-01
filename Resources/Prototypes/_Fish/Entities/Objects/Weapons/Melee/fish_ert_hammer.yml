@@ -33,16 +33,10 @@
   - type: UseDelay
     delay: 5
   - type: UseDelayOnMeleeHit
-  - type: ItemToggle
-    onUse: false
-    onActivate: false
-    requireComplexInteract: false
-  - type: ComponentToggler
-    components:
-    - type: MeleeThrowOnHit
-      distance: 4
-      speed: 6
-      stunTime: 0.5
+  - type: MeleeThrowOnHit
+    distance: 4
+    speed: 6
+    stunTime: 0.5
   - type: Tool
     qualities:
       - Prying
