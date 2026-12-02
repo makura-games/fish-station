@@ -355,8 +355,8 @@
           min: 8
         effectProto: StatusEffectForcedSleeping
 # Fish-start Баф ноктюрина
-        time: 15
-        delay: 2
+        time: 18
+        delay: 3
       - !type:GenericStatusEffect
         key: Stutter
         component: StutteringAccent
