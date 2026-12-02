@@ -456,10 +456,6 @@
     isBoss: false
   - type: Speech
     speechVerb: SmallMob
-    # Fish-start
-  - type: TTS
-    voice: Twitch
-    # Fish-end
   - type: GuideHelp
     guides:
     - MinorAntagonists
