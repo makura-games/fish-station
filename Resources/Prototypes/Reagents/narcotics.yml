@@ -359,7 +359,7 @@
         delay: 2
       - !type:GenericStatusEffect
         key: Stutter
-        component: StutteringAccent, SlurredSpeechr
+        component: StutteringAccent
         type: Add
       - !type:ModifyStatusEffect
         effectProto: StatusEffectDrowsiness
