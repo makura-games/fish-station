@@ -1,0 +1,47 @@
+- type: entity
+  id: FishWeaponRifleLecterBERT
+  parent: WeaponRifleLecterB
+  name: Lecter-B
+  suffix: Fish
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: BallisticAmmoProvider
+    capacity: 30
+    proto: CartridgeRifleFMJ
+  - type: BallisticAmmoSelfRefiller
+    autoRefillRate: 1s
+  - type: AmmoCounter
+
+- type: entity
+  id: FishWeaponIonBorg
+  parent: BaseItem
+  name: Mk.IV ion heavy cannon
+  suffix: Fish
+  description: A cyborg-integrated ion cannon operating on the same principle as a mech-mounted ion weapon. Extremely effective against synthetics, robots, and mechs.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Mech/mecha_equipment.rsi
+    state: mecha_ion
+  - type: Gun
+    projectileSpeed: 18
+    fireRate: 0.5
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/laser.ogg
+    soundEmpty:
+      path: /Audio/Weapons/Guns/Empty/empty.ogg
+  - type: BatteryAmmoProvider
+    proto: BulletEMP
+    fireCost: 400
+  - type: Appearance
+  - type: AmmoCounter
+  - type: EmpImmune
+  - type: Battery
+    maxCharge: 800
+    startingCharge: 800
+  - type: BatterySelfRecharger
+    autoRechargeRate: 40
+    autoRechargePauseTime: 5

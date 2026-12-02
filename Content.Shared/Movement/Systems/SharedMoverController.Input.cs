@@ -8,7 +8,6 @@ using Content.Shared.Movement.Events;
 using Robust.Shared.GameStates;
 using Robust.Shared.Input;
 using Robust.Shared.Input.Binding;
-using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -29,6 +28,7 @@ namespace Content.Shared.Movement.Systems
 
         private void InitializeInput()
         {
+            InitializeGridWeldingMovement(); // Fish-edit: обновляем ссылки движения до удаления объединённого грида
             var moveUpCmdHandler = new MoverDirInputCmdHandler(this, Direction.North);
             var moveLeftCmdHandler = new MoverDirInputCmdHandler(this, Direction.West);
             var moveRightCmdHandler = new MoverDirInputCmdHandler(this, Direction.East);
@@ -122,7 +122,7 @@ namespace Content.Shared.Movement.Systems
             entity.Comp.RelativeRotation = state.RelativeRotation;
             entity.Comp.TargetRelativeRotation = state.TargetRelativeRotation;
             entity.Comp.CanMove = state.CanMove;
-            entity.Comp.RelativeEntity = EnsureEntity<InputMoverComponent>(state.RelativeEntity, entity.Owner);
+            SetRelativeEntity(entity, EnsureEntity<InputMoverComponent>(state.RelativeEntity, entity.Owner)); // Fish-edit: учитываем опорный грид при сварке
 
             // Reset
             entity.Comp.LastInputTick = GameTick.Zero;
@@ -257,7 +257,7 @@ namespace Content.Shared.Movement.Systems
             // Regardless of what the target is don't want the eye to move at all (from the player's perspective).
             mover.RelativeRotation -= diff;
 
-            mover.RelativeEntity = relative;
+            SetRelativeEntity((uid, mover), relative); // Fish-edit: учитываем опорный грид при сварке
             Dirty(uid, mover);
             return true;
         }
@@ -292,7 +292,7 @@ namespace Content.Shared.Movement.Systems
 
             if (entity.Comp.LifeStage < ComponentLifeStage.Running)
             {
-                entity.Comp.RelativeEntity = relative;
+                SetRelativeEntity(entity, relative); // Fish-edit: учитываем опорный грид при сварке
                 Dirty(entity.Owner, entity.Comp);
                 return;
             }
@@ -303,7 +303,7 @@ namespace Content.Shared.Movement.Systems
             // If we change maps then reset eye rotation entirely.
             if (oldMapId != mapId)
             {
-                entity.Comp.RelativeEntity = relative;
+                SetRelativeEntity(entity, relative); // Fish-edit: учитываем опорный грид при сварке
                 entity.Comp.TargetRelativeRotation = Angle.Zero;
                 entity.Comp.RelativeRotation = Angle.Zero;
                 entity.Comp.LerpTarget = TimeSpan.Zero;
@@ -333,34 +333,32 @@ namespace Content.Shared.Movement.Systems
                 PhysicsSystem.SetBodyType(entity, BodyType.KinematicController);
         }
 
-        private void HandleDirChange(EntityUid entity, Direction dir, ushort subTick, bool state)
+        private void HandleDirChange(Entity<InputMoverComponent?> entity, Direction dir, ushort subTick, bool state)
         {
             // Relayed movement just uses the same keybinds given we're moving the relayed entity
             // the same as us.
+            if (!MoverQuery.Resolve(entity, ref entity.Comp))
+                return;
 
             // TODO: Should move this into HandleMobMovement itself.
-            if (TryComp<RelayInputMoverComponent>(entity, out var relayMover))
+            if (entity.Comp.CanMove && RelayQuery.TryComp(entity, out var relayMover))
             {
-                DebugTools.Assert(relayMover.RelayEntity != entity);
+                DebugTools.Assert(relayMover.RelayEntity != entity.Owner);
                 DebugTools.AssertNotNull(relayMover.RelayEntity);
 
                 if (MoverQuery.TryGetComponent(entity, out var mover))
                     SetMoveInput((entity, mover), MoveButtons.None);
 
-                if (!_mobState.IsIncapacitated(entity))
-                    HandleDirChange(relayMover.RelayEntity, dir, subTick, state);
-
+                HandleDirChange(relayMover.RelayEntity, dir, subTick, state);
                 return;
             }
 
-            if (!MoverQuery.TryGetComponent(entity, out var moverComp))
-                return;
             // Starlight-abductor start
-            var moverEntity = new Entity<InputMoverComponent>(entity, moverComp);
+            var moverEntity = new Entity<InputMoverComponent>(entity.Owner, entity.Comp);
 
             // Relay the fact we had any movement event.
             // TODO: Ideally we'd do these in a tick instead of out of sim.
-            var moveEvent = new MoveInputEvent(moverEntity, moverComp.HeldMoveButtons, dir, state);
+            var moveEvent = new MoveInputEvent(moverEntity, entity.Comp.HeldMoveButtons, dir, state);
             RaiseLocalEvent(entity, ref moveEvent);
             // Starlight-abductor end
 
@@ -375,7 +373,7 @@ namespace Content.Shared.Movement.Systems
                 RaiseLocalEvent(xform.ParentUid, ref relayMoveEvent);
             }
 
-            SetVelocityDirection((entity, moverComp), dir, subTick, state);
+            SetVelocityDirection((entity, entity.Comp), dir, subTick, state);
         }
 
         private void OnInputInit(Entity<InputMoverComponent> entity, ref ComponentInit args)
@@ -385,7 +383,7 @@ namespace Content.Shared.Movement.Systems
             if (!xform.ParentUid.IsValid())
                 return;
 
-            entity.Comp.RelativeEntity = xform.GridUid ?? xform.MapUid;
+            SetRelativeEntity(entity, xform.GridUid ?? xform.MapUid); // Fish-edit: учитываем опорный грид при сварке
             entity.Comp.TargetRelativeRotation = Angle.Zero;
         }
 

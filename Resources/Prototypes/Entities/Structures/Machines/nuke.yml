@@ -66,15 +66,9 @@
   - type: ArrivalsBlacklist
   - type: StealTarget
     stealGroup: NuclearBomb
-  - type: Tag
-    tags:
-    - GhostOnlyWarp
   - type: WarpPoint
     follow: true
-    location: nuclear bomb
-    blacklist:
-      tags:
-      - GhostOnlyWarp
+    location: location-nuclear-bomb
   - type: Construction
     graph: NuclearBomb
     deconstructionTarget: disarmed
@@ -86,22 +80,23 @@
   components:
   - type: PointLight
     enabled: false
-    radius: 4
-    energy: 2.0
+    radius: 10 # Fish-edit
+    energy: 10 # Fish-edit
     color: "#FF4020"
-    mask: /Textures/Effects/LightMasks/double_cone.png
+    lightMask: ConeDouble
   - type: RotatingLight
-    speed: 120
+    speed: 240 # Fish-edit
   - type: NavMapBeacon
     color: "#ff0000"
     text: nuclear fission explosive
     enabled: false
   - type: NukeLabel
   - type: Nuke
+    requiredFloorRadius: 3 # Fish-edit
     explosionType: DefaultStandardEffect # Sunrise edit
-    maxIntensity: 100
+    maxIntensity: 2000 # Fish-edit
     intensitySlope: 5
-    totalIntensity: 11100000 # Fish-edit
+    totalIntensity: 20000000  # Fish-edit
     diskSlot:
       name: nuke-slot-component-slot-name-disk
       insertSound:
@@ -111,8 +106,9 @@
       whitelist:
         components:
         - NukeDisk
-    alertLevelOnActivate: delta
-    alertLevelOnDeactivate: red # Fish-edit
+    alertLevelOnActivate: DeltaNuke
+    alertLevelOnDeactivate: Red # Fish-edit
+  - type: InteractionOutline
   - type: ActivatableUI
     key: enum.NukeUiKey.Key
   - type: UserInterface
@@ -127,6 +123,11 @@
       Nuke: !type:ContainerSlot
   - type: Construction
     node: nuke
+  - type: StealTarget
+    stealGroup: NuclearBomb
+  - type: WarpPoint
+    follow: true
+    location: location-nuclear-bomb
   - type: FTLSmashImmune
 
 - type: entity

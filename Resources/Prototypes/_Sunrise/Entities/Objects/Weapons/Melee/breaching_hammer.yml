@@ -43,7 +43,7 @@
 
 - type: entity
   name: breaching hammer
-  parent: BaseItem
+  parent: SecBreachingHammer
   id: SyndieBreachingHammer
   description: A large, heavy hammer with a long handle, used for breaking stones or other heavy material such as the skulls of violent criminals, also perfect for forcing your way trough airlocks.
   components:
@@ -67,13 +67,14 @@
         Structural: 15
     soundHit:
       collection: MetalThud
-    bluntStaminaDamageFactor: 2
   - type: Wieldable
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 25
-        Structural: 150
+  # Fish-Start
+        Blunt: 20
+        Structural: 130
+  # Fish-End
   - type: Tool
     qualities:
       - Prying
