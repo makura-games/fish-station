@@ -2,13 +2,32 @@
   parent: [ HelmetSounds, ClothingHeadEVAHelmetBase, BaseSunriseHardsuitHelmetNVD, FishHardsuitHelmetNightVisionPurple, BaseCentcommContraband ]
   id: FishClothingHeadHelmetMarsoc
   name: MARSOC operative helmet
-  description: Armored helmet of the NanoTrasen MARSOC unit, equipped with NVG and reinforced armor, distorts the voice due to voice scramblers. Looks dangerous.
+  description: Armored helmet of the NanoTrasen "MARSOC" unit, equipped with NVG, reinforced armor, and built-in voice scramblers. Looks dangerous.
   suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Hardsuits/marsoc_helmet.rsi
+    layers:
+    - state: icon
+    - state: icon-unshaded
+      shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-unshaded
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-unshaded
+        shader: unshaded
   - type: Clothing
     sprite: _Fish/Clothing/Head/Hardsuits/marsoc_helmet.rsi
+    clothingVisuals:
+      head:
+      - state: equipped-HELMET
+      - state: equipped-HELMET-unshaded
+        shader: unshaded
   - type: Pierceable
     level: Metal
   - type: Armor
@@ -22,3 +41,5 @@
         Caustic: 0.95
   - type: ExplosionResistance
     damageCoefficient: 0.75
+  - type: ClothingVoiceOverride
+    voiceId: Crysis2AICostume

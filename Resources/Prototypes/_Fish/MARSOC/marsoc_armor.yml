@@ -2,7 +2,7 @@
   parent: [ ClothingOuterArmorBase, BaseCentcommContraband ]
   id: FishClothingOuterArmorMarsocLight
   name: light MARSOC armor
-  description: Light armor of the NanoTrasen "MARSOC" unit, looks intimidating.
+  description: Light armor of the NanoTrasen "MARSOC" unit. Looks intimidating.
   suffix: Fish
   components:
   - type: Sprite
@@ -23,7 +23,7 @@
   parent: [ ClothingOuterArmorBase, TemperatureProtectionGood, BaseCentcommContraband ]
   id: FishClothingOuterArmorMarsocHeavy
   name: heavy MARSOC armor
-  description: Heavy armor of the NanoTrasen "MARSOC" unit, slightly intimidating.
+  description: Heavy armor of the NanoTrasen "MARSOC" unit. Slightly intimidating.
   suffix: Fish
   components:
   - type: Sprite
@@ -52,7 +52,7 @@
   parent: [ ClothingOuterEVASuitBase, GeigerCounterClothing, BaseCentcommContraband ]
   id: FishClothingOuterHardsuitMarsocJuggernaut
   name: MARSOC armored exoskeleton
-  description: Advanced NanoTrasen technology, this exoskeleton helps maintain mobility during operations equipped with heavy armor. You definitely wouldn't want to meet someone in this.
+  description: Advanced NanoTrasen technology that helps maintain mobility during heavy armor operations. You definitely wouldn't want to meet someone in this.
   suffix: Fish
   components:
   - type: Sprite
@@ -65,11 +65,10 @@
     unequipDelay: 3
   - type: EmitSoundOnWearerMove
     sound:
-      path: /Audio/Mecha/sound_mecha_powerloader_step.ogg
+      collection: FootstepThud
       params:
-        volume: -6
-        pitch: 0.7
-        variation: 0.025
+        volume: -3
+        variation: 0.09
   - type: PressureProtection
     highPressureMultiplier: 0.2
     lowPressureMultiplier: 1000

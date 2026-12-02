@@ -11,7 +11,14 @@
       "name": "icon"
     },
     {
+      "name": "icon-unshaded"
+    },
+    {
       "name": "equipped-HELMET",
+      "directions": 4
+    },
+    {
+      "name": "equipped-HELMET-unshaded",
       "directions": 4
     },
     {
@@ -19,7 +26,15 @@
       "directions": 4
     },
     {
+      "name": "inhand-left-unshaded",
+      "directions": 4
+    },
+    {
       "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-unshaded",
       "directions": 4
     }
   ]
