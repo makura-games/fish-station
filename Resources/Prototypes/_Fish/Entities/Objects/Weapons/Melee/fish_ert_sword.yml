@@ -21,7 +21,7 @@
   - type: Item
     size: Huge
     shape:
-    - 0,0,3,1
+    - 0,0,4,1
     inhandVisuals:
       left:
       - state: inhand-left-off
@@ -53,6 +53,7 @@
   - type: MeleeWeapon
     wideAnimationRotation: -120
     attackRate: 1
+    range: 1.2
     damage:
       types:
         Slash: 30
@@ -69,6 +70,7 @@
         - type: MeleeWeapon
           wideAnimationRotation: -120
           attackRate: 1
+          range: 1.2
           damage:
             types:
               Slash: 30
@@ -84,6 +86,7 @@
           angle: 0
           animation: WeaponArcThrust
           attackRate: 1
+          range: 1.2
           damage:
             types:
               Piercing: 20

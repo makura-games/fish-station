@@ -19,7 +19,7 @@
     damage:
       types:
         Blunt: 10
-        Structural: 50
+        Structural: 30
     soundHit:
       collection: MetalThud
     bluntStaminaDamageFactor: 1.5
@@ -28,7 +28,7 @@
     damage:
       types:
         Blunt: 30
-        Structural: 150
+        Structural: 120
 
   - type: UseDelay
     delay: 5
