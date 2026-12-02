@@ -354,8 +354,17 @@
           reagent: Nocturine
           min: 8
         effectProto: StatusEffectForcedSleeping
-        time: 9
-        delay: 5
+# Fish-start Баф ноктюрина
+        time: 15
+        delay: 2
+      - !type:GenericStatusEffect
+        key: Stutter
+        component: StutteringAccent, SlurredSpeechr
+        type: Add
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectDrowsiness
+        time: 3
+# Fish-end
 
 - type: reagent
   id: MuteToxin
