@@ -40,7 +40,7 @@
     Gold: 300
 
 - type: latheRecipePack
-  id: JanitorAdvancedFish
+  id: FishJanitorAdvanced
   recipes:
   - FishWeaponLauncherHydraCleanade
   - GrenadeCleanade
