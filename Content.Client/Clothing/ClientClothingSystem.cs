@@ -325,7 +325,10 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         }
 
         // Cache the clothing sprite, used later.
-        _spriteQuery.TryComp(equipment, out var clothingSprite);
+        // Fish-start - скрываем спрайт экипированной одежды при спавне/PVS так же, как в ItemSystem.OnEquipped
+        if (_spriteQuery.TryComp(equipment, out var clothingSprite))
+            _sprite.SetVisible((equipment, clothingSprite), false);
+        // Fish-end
 
         var ev = new GetEquipmentVisualsEvent(equipee, slot);
         RaiseLocalEvent(equipment, ev);
