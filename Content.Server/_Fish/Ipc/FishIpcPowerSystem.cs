@@ -206,6 +206,9 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
         if (TerminatingOrDeleted(uid))
             return;
 
+        var before = new BeforeFishIpcChassisPowerChangedEvent(false);
+        RaiseLocalEvent(uid, ref before);
+
         ipc.PowerDown = true;
         Dirty(uid, ipc);
         _ipcRadio.SetRadioEnabled((uid, ipc), false);
@@ -220,6 +223,9 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
     {
         if (TerminatingOrDeleted(uid))
             return;
+
+        var before = new BeforeFishIpcChassisPowerChangedEvent(true);
+        RaiseLocalEvent(uid, ref before);
 
         ipc.PowerDown = false;
         Dirty(uid, ipc);

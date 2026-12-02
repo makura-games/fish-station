@@ -21,18 +21,19 @@ namespace Content.IntegrationTests.Tests._Fish;
 [TestFixture]
 public sealed class DmArenaMatchTests : GameTest
 {
+    public override PoolSettings PoolSettings => new()
+    {
+        Connected = true,
+        DummyTicker = false,
+        Dirty = true,
+    };
+
     [Test]
     public async Task PreloadsAtFourMinutes_AndOpensButtonAtFiveMinutes()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings
-        {
-            Connected = true,
-            DummyTicker = false,
-            Dirty = true,
-        });
-
-        var server = pair.Server;
-        var client = pair.Client;
+        var pair = Pair;
+        var server = Server;
+        var client = Client;
         var cfg = server.ResolveDependency<IConfigurationManager>();
         var ticker = server.System<GameTicker>();
         var arena = server.System<DmArenaMatchSystem>();
@@ -108,7 +109,5 @@ public sealed class DmArenaMatchTests : GameTest
         {
             Assert.That(arena.TryOpenLoadout(session), Is.True);
         });
-
-        await pair.CleanReturnAsync();
     }
 }

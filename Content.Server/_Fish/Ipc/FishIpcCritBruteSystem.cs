@@ -1,6 +1,7 @@
 using Content.Shared._Fish.Ipc;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 
@@ -19,6 +20,19 @@ public sealed partial class FishIpcCritBruteSystem : EntitySystem
     private const float UpdateInterval = 1f;
 
     private float _accumulator;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<FishIpcComponent, MobStateChangedEvent>(OnMobStateChanged);
+    }
+
+    private void OnMobStateChanged(Entity<FishIpcComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState != MobState.Critical)
+            ent.Comp.CritBruteRemainder = 0f;
+    }
 
     public override void Update(float frameTime)
     {

@@ -3,6 +3,7 @@ using Content.Shared._Fish.Ipc.Modules;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.PowerCell;
 using Content.Shared.Power.EntitySystems;
+using Robust.Shared.Timing;
 
 namespace Content.Server._Fish.Ipc.Modules;
 
@@ -14,6 +15,7 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
     [Dependency] private PowerCellSystem _powerCell = default!;
     [Dependency] private SharedBatterySystem _battery = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     [Dependency] private EntityQuery<FishIpcComponent> _ipcQuery = default!;
     [Dependency] private EntityQuery<FishIpcModuleComponent> _moduleQuery = default!;
@@ -23,6 +25,32 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
 
     private const float UpdateInterval = 1f;
     private float _accumulator;
+
+    /// <summary>
+    /// Сбрасывает точку отсчёта пассивного расхода (при переходе в/из Dead).
+    /// </summary>
+    public void ResetPassiveDrainTimer(EntityUid hostUid)
+    {
+        if (TryComp<FishIpcModuleHostComponent>(hostUid, out var host))
+            host.LastPassiveDrainTime = _timing.CurTime;
+    }
+
+    protected override void BeforeModuleStateChange(Entity<FishIpcModuleHostComponent> host)
+    {
+        if (_ipcQuery.TryComp(host.Owner, out var ipc))
+            AccumulatePassiveDrain(host, ipc, _timing.CurTime);
+    }
+
+    /// <summary>
+    /// Фиксирует пассивный расход за время с прошлого замера (до смены состояния модуля/шасси).
+    /// </summary>
+    public void FlushPassiveDrain(EntityUid hostUid)
+    {
+        if (!TryComp<FishIpcModuleHostComponent>(hostUid, out var host) || !_ipcQuery.TryComp(hostUid, out var ipc))
+            return;
+
+        AccumulatePassiveDrain((hostUid, host), ipc, _timing.CurTime);
+    }
 
     public override void Update(float frameTime)
     {
@@ -34,42 +62,26 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
 
         var elapsed = _accumulator;
         _accumulator = 0f;
+        var now = _timing.CurTime;
 
         var query = EntityQueryEnumerator<FishIpcModuleHostComponent, FishIpcComponent>();
         while (query.MoveNext(out var hostUid, out var host, out var ipc))
         {
-            if (TerminatingOrDeleted(hostUid) || ipc.PowerDown || _mobState.IsDead(hostUid))
+            if (TerminatingOrDeleted(hostUid))
+                continue;
+
+            AccumulatePassiveDrain((hostUid, host), ipc, now);
+
+            if (ipc.PowerDown || _mobState.IsDead(hostUid))
                 continue;
 
             // Контейнер мог ещё не инициализироваться на первом тике.
             if (host.ModuleContainer is not { Owner: var owner } || owner != hostUid)
                 continue;
 
-            if (host.ModuleContainer.ContainedEntities.Count == 0)
+            if (host.ModuleContainer.ContainedEntities.Count == 0 && host.PassiveDrainPending <= 0f)
                 continue;
 
-            var chargeFraction = GetHostChargeFraction(hostUid);
-            var drain = 0f;
-            foreach (var moduleUid in host.ModuleContainer.ContainedEntities)
-            {
-                if (!_moduleQuery.TryComp(moduleUid, out var module) || !module.Installed)
-                    continue;
-
-                if (module.PassiveDrainPerSecond <= 0f)
-                    continue;
-
-                // Ниже порога пассивный расход и эффекты модулей останавливаются.
-                if (chargeFraction < module.MinChargeFraction)
-                    continue;
-
-                // Выключенный toggle не должен жрать батарею.
-                if (!IsModuleDrawingPower(moduleUid))
-                    continue;
-
-                drain += module.PassiveDrainPerSecond;
-            }
-
-            host.PassiveDrainPending += drain * elapsed;
             host.PassiveDrainTimer += elapsed;
             if (host.PassiveDrainTimer < 1f)
                 continue;
@@ -80,6 +92,55 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
             if (pending > 0f)
                 _powerCell.TryUseCharge(hostUid, pending);
         }
+    }
+
+    private void AccumulatePassiveDrain(Entity<FishIpcModuleHostComponent> ent, FishIpcComponent ipc, TimeSpan now)
+    {
+        var host = ent.Comp;
+        if (host.LastPassiveDrainTime == TimeSpan.Zero || now <= host.LastPassiveDrainTime)
+        {
+            host.LastPassiveDrainTime = now;
+            return;
+        }
+
+        var dt = (float) (now - host.LastPassiveDrainTime).TotalSeconds;
+        host.LastPassiveDrainTime = now;
+
+        var drain = GetCurrentPassiveDrainRate(ent.Owner, host, ipc);
+        if (drain > 0f)
+            host.PassiveDrainPending += drain * dt;
+    }
+
+    private float GetCurrentPassiveDrainRate(EntityUid hostUid, FishIpcModuleHostComponent host, FishIpcComponent ipc)
+    {
+        if (TerminatingOrDeleted(hostUid) || Paused(hostUid) || ipc.PowerDown || _mobState.IsDead(hostUid))
+            return 0f;
+
+        if (host.ModuleContainer is not { Owner: var owner } || owner != hostUid || host.ModuleContainer.ContainedEntities.Count == 0)
+            return 0f;
+
+        var chargeFraction = GetHostChargeFraction(hostUid);
+        var drain = 0f;
+        foreach (var moduleUid in host.ModuleContainer.ContainedEntities)
+        {
+            if (!_moduleQuery.TryComp(moduleUid, out var module) || !module.Installed)
+                continue;
+
+            if (module.PassiveDrainPerSecond <= 0f)
+                continue;
+
+            // Ниже порога пассивный расход и эффекты модулей останавливаются.
+            if (chargeFraction < module.MinChargeFraction)
+                continue;
+
+            // Выключенный toggle не должен жрать батарею.
+            if (!IsModuleDrawingPower(moduleUid))
+                continue;
+
+            drain += module.PassiveDrainPerSecond;
+        }
+
+        return drain;
     }
 
     /// <summary>

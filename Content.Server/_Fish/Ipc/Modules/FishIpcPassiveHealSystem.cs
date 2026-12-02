@@ -3,6 +3,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Mobs.Systems;
+using Robust.Shared.Timing;
 
 namespace Content.Server._Fish.Ipc.Modules;
 
@@ -15,11 +16,66 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
     [Dependency] private FishIpcModuleSystem _modules = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private IGameTiming _timing = default!;
+
+    [Dependency] private EntityQuery<FishIpcPassiveHealModuleComponent> _healQuery = default!;
+    [Dependency] private EntityQuery<FishIpcModuleComponent> _moduleQuery = default!;
 
     private const float UpdateInterval = 1f;
 
     private readonly DamageSpecifier _toApply = new();
     private float _accumulator;
+
+    /// <summary>
+    /// Обновляет время старта накопления при установке модуля.
+    /// </summary>
+    public void ResetAccumulateTimer(EntityUid moduleUid)
+    {
+        if (_healQuery.TryComp(moduleUid, out var healComp))
+            healComp.LastAccumulateTime = _timing.CurTime;
+    }
+
+    /// <summary>
+    /// Фиксирует накопленное лечение для всех установленных модулей ремонта хоста.
+    /// </summary>
+    public void SyncHostHealTimers(Entity<FishIpcModuleHostComponent> host)
+    {
+        if (host.Comp.ModuleContainer is not { } container)
+            return;
+
+        foreach (var moduleUid in container.ContainedEntities)
+        {
+            if (_healQuery.HasComp(moduleUid))
+                SyncAccumulatedHeal(moduleUid);
+        }
+    }
+
+    /// <summary>
+    /// Обновляет точку отсчёта для всех модулей ремонта хоста (при переходе в/из Dead).
+    /// </summary>
+    public void ResetHostHealTimers(Entity<FishIpcModuleHostComponent> host)
+    {
+        if (host.Comp.ModuleContainer is not { } container)
+            return;
+
+        var now = _timing.CurTime;
+        foreach (var moduleUid in container.ContainedEntities)
+        {
+            if (_healQuery.TryComp(moduleUid, out var healComp))
+                healComp.LastAccumulateTime = now;
+        }
+    }
+
+    /// <summary>
+    /// Фиксирует накопленное лечение за время с прошлого замера (до смены состояния модуля/шасси).
+    /// </summary>
+    public void SyncAccumulatedHeal(EntityUid moduleUid, EntityUid? hostOverride = null, bool checkInstalled = true)
+    {
+        if (!_healQuery.TryComp(moduleUid, out var healComp) || !_moduleQuery.TryComp(moduleUid, out var module))
+            return;
+
+        AccumulateFromLastSample(healComp, module, _timing.CurTime, hostOverride, checkInstalled);
+    }
 
     public override void Update(float frameTime)
     {
@@ -29,13 +85,11 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
         if (_accumulator < UpdateInterval)
             return;
 
-        var elapsed = _accumulator;
         _accumulator = 0f;
-
-        TickHeal(elapsed);
+        TickHeal(_timing.CurTime);
     }
 
-    private void TickHeal(float elapsed)
+    private void TickHeal(TimeSpan now)
     {
         var query = EntityQueryEnumerator<FishIpcPassiveHealModuleComponent, FishIpcModuleComponent>();
         while (query.MoveNext(out _, out var healComp, out var module))
@@ -43,30 +97,53 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
             if (!module.Installed || module.InstalledEntity is not { } host)
                 continue;
 
-            if (!healComp.Enabled)
+            var healedSeconds = AccumulateFromLastSample(healComp, module, now);
+            if (healedSeconds <= 0f)
                 continue;
 
-            if (TerminatingOrDeleted(host) || _mobState.IsDead(host))
-                continue;
-
-            if (!_modules.IsChassisPowered(host))
-                continue;
-
-            if (_damageable.GetTotalDamage(host) <= 0)
-                continue;
-
-            var fraction = _modules.GetHostChargeFraction(host);
-            if (fraction < module.MinChargeFraction)
-                continue;
-
-            Accumulate(healComp, elapsed);
-            healComp.ApplyTimer += elapsed;
+            healComp.ApplyTimer += healedSeconds;
             if (healComp.ApplyTimer < 1f)
                 continue;
 
             healComp.ApplyTimer -= MathF.Floor(healComp.ApplyTimer);
             Flush(healComp, host);
         }
+    }
+
+    private float AccumulateFromLastSample(
+        FishIpcPassiveHealModuleComponent healComp,
+        FishIpcModuleComponent module,
+        TimeSpan now,
+        EntityUid? hostOverride = null,
+        bool checkInstalled = true)
+    {
+        if (healComp.LastAccumulateTime == TimeSpan.Zero || now <= healComp.LastAccumulateTime)
+        {
+            healComp.LastAccumulateTime = now;
+            return 0f;
+        }
+
+        var dt = (float) (now - healComp.LastAccumulateTime).TotalSeconds;
+        healComp.LastAccumulateTime = now;
+
+        var host = hostOverride ?? module.InstalledEntity;
+        if (host is not { } hostUid)
+            return 0f;
+
+        if (checkInstalled && !module.Installed)
+            return 0f;
+
+        if (!healComp.Enabled
+            || TerminatingOrDeleted(hostUid)
+            || Paused(hostUid)
+            || _mobState.IsDead(hostUid)
+            || !_modules.IsChassisPowered(hostUid)
+            || _damageable.GetTotalDamage(hostUid) <= 0
+            || _modules.GetHostChargeFraction(hostUid) < module.MinChargeFraction)
+            return 0f;
+
+        Accumulate(healComp, dt);
+        return dt;
     }
 
     private static void Accumulate(FishIpcPassiveHealModuleComponent healComp, float frameTime)

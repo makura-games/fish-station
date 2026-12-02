@@ -33,4 +33,7 @@ public sealed partial class FishIpcModuleHostComponent : Component
 
     [ViewVariables]
     public float PassiveDrainPending;
+
+    [ViewVariables]
+    public TimeSpan LastPassiveDrainTime;
 }

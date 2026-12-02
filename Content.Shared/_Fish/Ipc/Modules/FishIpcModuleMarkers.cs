@@ -88,6 +88,9 @@ public sealed partial class FishIpcPassiveHealModuleComponent : Component
     /// <summary>Лечение применяется раз в секунду, а не крохами каждый тик.</summary>
     [ViewVariables]
     public float ApplyTimer;
+
+    [ViewVariables]
+    public TimeSpan LastAccumulateTime;
 }
 
 /// <summary>Модуль: выдаёт HUD/зрение на хост при установке.</summary>

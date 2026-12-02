@@ -133,6 +133,9 @@ public sealed partial class FishEmitBuzzWhileDamagedSystem : EntitySystem
                 continue;
             }
 
+            if (Paused(uid))
+                continue;
+
             if (!runFullPass && buzz.CritEmoteMaxDelay >= UpdateInterval)
                 continue;
 

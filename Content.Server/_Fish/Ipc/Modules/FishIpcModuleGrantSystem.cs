@@ -8,6 +8,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Inventory.Events;
+using Content.Shared.Mobs;
 using Content.Shared.Overlays;
 using Content.Shared.Popups;
 
@@ -20,6 +21,7 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
 {
     [Dependency] private FishIpcRadioSystem _radio = default!;
     [Dependency] private FishIpcModuleSystem _modules = default!;
+    [Dependency] private FishIpcPassiveHealSystem _passiveHeal = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -54,7 +56,9 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
         SubscribeLocalEvent<FishIpcModulePowerToggleComponent, FishIpcModuleUninstalledEvent>(OnPowerToggleUninstall);
 
         SubscribeLocalEvent<FishIpcModuleHostComponent, FishIpcModuleToggleActionEvent>(OnModuleToggle);
+        SubscribeLocalEvent<FishIpcModuleHostComponent, BeforeFishIpcChassisPowerChangedEvent>(OnBeforeChassisPower);
         SubscribeLocalEvent<FishIpcModuleHostComponent, FishIpcChassisPowerChangedEvent>(OnChassisPower);
+        SubscribeLocalEvent<FishIpcModuleHostComponent, MobStateChangedEvent>(OnHostMobStateChanged);
 
         SubscribeLocalEvent<FishIpcRadFilterHostComponent, DamageModifyEvent>(OnRadModify);
         SubscribeLocalEvent<FishIpcWireInterfaceHostComponent, ExaminedEvent>(OnWireExamineHost);
@@ -133,6 +137,7 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
 
     private void OnHealInstall(Entity<FishIpcPassiveHealModuleComponent> ent, ref FishIpcModuleInstalledEvent args)
     {
+        _passiveHeal.ResetAccumulateTimer(ent.Owner);
         _actions.AddAction(args.Host, ref ent.Comp.ToggleActionEntity, ent.Comp.ToggleAction);
         if (ent.Comp.ToggleActionEntity is { } action)
             _actions.SetToggled(action, ent.Comp.Enabled);
@@ -140,6 +145,7 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
 
     private void OnHealUninstall(Entity<FishIpcPassiveHealModuleComponent> ent, ref FishIpcModuleUninstalledEvent args)
     {
+        _passiveHeal.SyncAccumulatedHeal(ent.Owner, args.Host, checkInstalled: false);
         _actions.RemoveAction(args.Host, ent.Comp.ToggleActionEntity);
         ent.Comp.ToggleActionEntity = null;
     }
@@ -175,6 +181,8 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
             if (TryComp<FishIpcPassiveHealModuleComponent>(uid, out var heal) &&
                 heal.ToggleActionEntity == action)
             {
+                _modules.FlushPassiveDrain(host.Owner);
+                _passiveHeal.SyncAccumulatedHeal(uid);
                 heal.Enabled = !heal.Enabled;
                 Dirty(uid, heal);
                 _actions.SetToggled(action, heal.Enabled);
@@ -186,6 +194,7 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
             if (TryComp<FishIpcVisionModuleComponent>(uid, out var vision) &&
                 vision.ToggleActionEntity == action)
             {
+                _modules.FlushPassiveDrain(host.Owner);
                 vision.Enabled = !vision.Enabled;
                 Dirty(uid, vision);
                 SyncModuleEffects(uid, host.Owner);
@@ -198,6 +207,7 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
             if (TryComp<FishIpcModulePowerToggleComponent>(uid, out var power) &&
                 power.ToggleActionEntity == action)
             {
+                _modules.FlushPassiveDrain(host.Owner);
                 SetModulePower((uid, power), host.Owner, !power.Enabled);
                 NotifyModuleToggle(host.Owner, uid, power.Enabled);
                 args.Handled = true;
@@ -223,6 +233,21 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
 
         var ev = new FishIpcModulePowerToggledEvent(host, enabled);
         RaiseLocalEvent(module.Owner, ref ev);
+    }
+
+    private void OnBeforeChassisPower(Entity<FishIpcModuleHostComponent> host, ref BeforeFishIpcChassisPowerChangedEvent args)
+    {
+        _modules.FlushPassiveDrain(host.Owner);
+        _passiveHeal.SyncHostHealTimers(host);
+    }
+
+    private void OnHostMobStateChanged(Entity<FishIpcModuleHostComponent> host, ref MobStateChangedEvent args)
+    {
+        if (args.OldMobState != MobState.Dead && args.NewMobState != MobState.Dead)
+            return;
+
+        _modules.ResetPassiveDrainTimer(host.Owner);
+        _passiveHeal.ResetHostHealTimers(host);
     }
 
     private void OnChassisPower(Entity<FishIpcModuleHostComponent> host, ref FishIpcChassisPowerChangedEvent args)
