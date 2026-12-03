@@ -21,14 +21,17 @@ public sealed partial class PlayerCountCondition : EntityTableCondition
     [DataField]
     public int Max = int.MaxValue;
 
-    private static ISharedPlayerManager? _playerManager;
+    // Fish-edit - нельзя кэшировать ISharedPlayerManager в static между серверами в тестах
+    // private static ISharedPlayerManager? _playerManager;
 
     protected override bool EvaluateImplementation(EntityTableSelector root, IEntityManager entMan, IPrototypeManager proto, EntityTableContext ctx)
     {
+        // Fish-start - всегда получаем ISharedPlayerManager текущего инстанса через IoCManager
         // Don't resolve this repeatedly
-        _playerManager ??= IoCManager.Resolve<ISharedPlayerManager>();
+        // _playerManager ??= IoCManager.Resolve<ISharedPlayerManager>();
 
-        var playerCount = _playerManager.PlayerCount;
+        var playerCount = IoCManager.Resolve<ISharedPlayerManager>().PlayerCount;
+        // Fish-end
 
         return playerCount >= Min && playerCount <= Max;
     }

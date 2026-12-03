@@ -1,6 +1,7 @@
 # Кнопка в интерфейсе призрака
 dm-arena-ghost-button = ДМ Арена ({ $count })
 dm-arena-ghost-button-disabled = ДМ Арена (выключена)
+dm-arena-ghost-button-timer = ДМ Арена ({ $time })
 dm-arena-ghost-button-default = ДМ Арена (0)
 
 # Окно выбора снаряжения
@@ -236,7 +237,7 @@ dm-arena-leave-01 = { $user } исчезает, устав убивать.
 
 # Админ-команда
 cmd-dmarena-desc = Включает или выключает ДМ арену.
-cmd-dmarena-help = dmarena [on|off|status]. Без аргументов показывает состояние. Первые 5 минут раунда арена закрыта, on открывает её раньше. При выключении все бойцы возвращаются призраками, а окна выбора закрываются. Отладка: dmarena debug.
+cmd-dmarena-help = dmarena [on|off|status]. Без аргументов показывает состояние. На 4-й минуте арена прогружается, а через 5 минут открывается для игроков; on открывает её раньше. При выключении все бойцы возвращаются призраками, а окна выбора закрываются. Отладка: dmarena debug.
 cmd-dmarena-no-access = Недостаточно прав для этой команды.
 cmd-dmarena-bad-argument = Допустимые значения: on, off, status.
 cmd-dmarena-hint = on, off или status
