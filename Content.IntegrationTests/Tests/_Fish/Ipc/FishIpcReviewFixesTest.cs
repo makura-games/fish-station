@@ -326,13 +326,18 @@ public sealed class FishIpcReviewFixesTest : FishIpcGameTest
         var map = await Pair.CreateTestMap();
         EntityUid ipc = default;
         EntityUid module = default;
-        float pendingOnDeath = 0f;
+        float rate = 0f;
+        double elapsedAfterUnpause = 0d;
+        float pendingBeforeDeath = 0f;
+        float pendingAfterDeath = 0f;
+        float expectedPreDeathDelta = 0f;
 
         await Server.WaitPost(() =>
         {
             DisableDamageVariance();
             ipc = SSpawnAtPosition("MobIpc", map.GridCoords);
             module = InstallModule(ipc, "FishIpcModuleMedHud");
+            rate = SComp<FishIpcModuleComponent>(module).PassiveDrainPerSecond;
         });
 
         await RunSeconds(0.5f);
@@ -347,22 +352,53 @@ public sealed class FishIpcReviewFixesTest : FishIpcGameTest
         await Server.WaitPost(() =>
         {
             Server.System<SharedMapSystem>().SetPaused(map.MapId, false);
+            var host = SComp<FishIpcModuleHostComponent>(ipc);
+            elapsedAfterUnpause = (SGameTiming.CurTime - host.LastPassiveDrainTime!.Value).TotalSeconds;
         });
 
-        await RunSeconds(0.1f);
+        // Гарантируем ненулевой незафиксированный интервал перед смертью независимо от фазы Update.
+        for (var i = 0; i < 2; i++)
+        {
+            await RunTicksSync(5);
+            var ready = false;
+            await Server.WaitPost(() =>
+            {
+                var dtCheck = (SGameTiming.CurTime - SComp<FishIpcModuleHostComponent>(ipc).LastPassiveDrainTime!.Value).TotalSeconds;
+                ready = dtCheck >= 0.05d;
+            });
+            if (ready)
+                break;
+        }
 
         await Server.WaitPost(() =>
         {
+            var host = SComp<FishIpcModuleHostComponent>(ipc);
+            var dt = (float) (SGameTiming.CurTime - host.LastPassiveDrainTime!.Value).TotalSeconds;
+            Assert.That(dt, Is.GreaterThan(0.05f));
+
+            pendingBeforeDeath = host.PassiveDrainPending;
+            expectedPreDeathDelta = rate * dt;
+
             Hurt(ipc, "Blunt", 220);
             Assert.That(SComp<MobStateComponent>(ipc).CurrentState, Is.EqualTo(MobState.Dead));
-            pendingOnDeath = SComp<FishIpcModuleHostComponent>(ipc).PassiveDrainPending;
+
+            pendingAfterDeath = host.PassiveDrainPending;
         });
+
+        await RunSeconds(1.5f);
 
         await Server.WaitAssertion(() =>
         {
-            var rate = SComp<FishIpcModuleComponent>(module).PassiveDrainPerSecond;
-            // За ~0.6 с активности до смерти при паузе 2 с должно накопиться ~0.6*rate, а не ~2.6*rate.
-            Assert.That(pendingOnDeath, Is.GreaterThan(rate * 0.35f).And.LessThan(rate * 1.1f));
+            var host = SComp<FishIpcModuleHostComponent>(ipc);
+            Assert.Multiple(() =>
+            {
+                // Автопауза сдвинула метку на 2 с: интервал после снятия паузы не включает время паузы.
+                Assert.That(elapsedAfterUnpause, Is.LessThan(0.65d));
+                Assert.That(expectedPreDeathDelta, Is.GreaterThan(0f));
+                Assert.That(pendingAfterDeath, Is.EqualTo(pendingBeforeDeath + expectedPreDeathDelta).Within(0.001f));
+                // В Dead пассивный расход не начисляется.
+                Assert.That(host.PassiveDrainPending, Is.EqualTo(pendingAfterDeath).Within(0.001f));
+            });
         });
     }
 

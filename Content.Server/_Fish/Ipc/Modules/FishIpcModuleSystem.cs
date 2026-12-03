@@ -27,7 +27,7 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
     private float _accumulator;
 
     /// <summary>
-    /// Сбрасывает точку отсчёта пассивного расхода (при переходе в/из Dead).
+    /// Сбрасывает точку отсчёта пассивного расхода (при выходе из Dead).
     /// </summary>
     public void ResetPassiveDrainTimer(EntityUid hostUid)
     {
