@@ -231,7 +231,7 @@
     neck: HandheldCamera
     suitstorage: FishERTHammer
   inhand:
-  - WeaponPistolVP78
+  - VP78Box
   - ClothingBackpackDuffelWeaponRifleM52Filled
   storage:
     back:
@@ -264,7 +264,7 @@
     neck: HandheldCamera
     suitstorage: WeaponPulseRifle
   inhand:
-  - WeaponPistolVP78
+  - VP78Box
   - ClothingBackpackDuffelWeaponShotgunCycler
   storage:
     back:
@@ -362,3 +362,9 @@
   components:
   - type: Loadout
     prototypes: [ FishMarsocGearJuggernaut ]
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepThud
+      params:
+        volume: -3
+        variation: 0.1
