@@ -74,7 +74,9 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
         if (!_healQuery.TryComp(moduleUid, out var healComp) || !_moduleQuery.TryComp(moduleUid, out var module))
             return;
 
-        AccumulateFromLastSample(healComp, module, _timing.CurTime, hostOverride, checkInstalled);
+        var healedSeconds = AccumulateFromLastSample(healComp, module, _timing.CurTime, hostOverride, checkInstalled);
+        if (healedSeconds > 0f)
+            healComp.ApplyTimer += healedSeconds;
     }
 
     public override void Update(float frameTime)
@@ -98,11 +100,13 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
                 continue;
 
             var healedSeconds = AccumulateFromLastSample(healComp, module, now);
-            if (healedSeconds <= 0f)
+            if (healedSeconds > 0f)
+                healComp.ApplyTimer += healedSeconds;
+
+            if (healComp.ApplyTimer < 1f)
                 continue;
 
-            healComp.ApplyTimer += healedSeconds;
-            if (healComp.ApplyTimer < 1f)
+            if (TerminatingOrDeleted(host) || Paused(host) || _mobState.IsDead(host) || !_modules.IsChassisPowered(host))
                 continue;
 
             healComp.ApplyTimer -= MathF.Floor(healComp.ApplyTimer);
@@ -117,13 +121,13 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
         EntityUid? hostOverride = null,
         bool checkInstalled = true)
     {
-        if (healComp.LastAccumulateTime == TimeSpan.Zero || now <= healComp.LastAccumulateTime)
+        if (healComp.LastAccumulateTime is not { } lastSample || now <= lastSample)
         {
             healComp.LastAccumulateTime = now;
             return 0f;
         }
 
-        var dt = (float) (now - healComp.LastAccumulateTime).TotalSeconds;
+        var dt = (float) (now - lastSample).TotalSeconds;
         healComp.LastAccumulateTime = now;
 
         var host = hostOverride ?? module.InstalledEntity;

@@ -206,12 +206,6 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         Gui.DmArenaPressed -= DmArenaPressed; // Fish-edit
         Gui.TargetWindow.WarpClicked -= OnWarpClicked;
 
-        // Fish-start - сбрасываем кэш состояния ДМ арены при выгрузке экрана
-        _dmArenaCount = 0;
-        _dmArenaEnabled = false;
-        _dmArenaOpensAt = null;
-        // Fish-end
-
         Gui.Hide();
     }
 

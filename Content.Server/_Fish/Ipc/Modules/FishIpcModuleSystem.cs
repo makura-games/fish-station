@@ -44,12 +44,12 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
     /// <summary>
     /// Фиксирует пассивный расход за время с прошлого замера (до смены состояния модуля/шасси).
     /// </summary>
-    public void FlushPassiveDrain(EntityUid hostUid)
+    public void FlushPassiveDrain(EntityUid hostUid, bool ignoreDead = false)
     {
         if (!TryComp<FishIpcModuleHostComponent>(hostUid, out var host) || !_ipcQuery.TryComp(hostUid, out var ipc))
             return;
 
-        AccumulatePassiveDrain((hostUid, host), ipc, _timing.CurTime);
+        AccumulatePassiveDrain((hostUid, host), ipc, _timing.CurTime, ignoreDead);
     }
 
     public override void Update(float frameTime)
@@ -94,26 +94,34 @@ public sealed partial class FishIpcModuleSystem : SharedFishIpcModuleSystem
         }
     }
 
-    private void AccumulatePassiveDrain(Entity<FishIpcModuleHostComponent> ent, FishIpcComponent ipc, TimeSpan now)
+    private void AccumulatePassiveDrain(
+        Entity<FishIpcModuleHostComponent> ent,
+        FishIpcComponent ipc,
+        TimeSpan now,
+        bool ignoreDead = false)
     {
         var host = ent.Comp;
-        if (host.LastPassiveDrainTime == TimeSpan.Zero || now <= host.LastPassiveDrainTime)
+        if (host.LastPassiveDrainTime is not { } lastSample || now <= lastSample)
         {
             host.LastPassiveDrainTime = now;
             return;
         }
 
-        var dt = (float) (now - host.LastPassiveDrainTime).TotalSeconds;
+        var dt = (float) (now - lastSample).TotalSeconds;
         host.LastPassiveDrainTime = now;
 
-        var drain = GetCurrentPassiveDrainRate(ent.Owner, host, ipc);
+        var drain = GetCurrentPassiveDrainRate(ent.Owner, host, ipc, ignoreDead);
         if (drain > 0f)
             host.PassiveDrainPending += drain * dt;
     }
 
-    private float GetCurrentPassiveDrainRate(EntityUid hostUid, FishIpcModuleHostComponent host, FishIpcComponent ipc)
+    private float GetCurrentPassiveDrainRate(
+        EntityUid hostUid,
+        FishIpcModuleHostComponent host,
+        FishIpcComponent ipc,
+        bool ignoreDead = false)
     {
-        if (TerminatingOrDeleted(hostUid) || Paused(hostUid) || ipc.PowerDown || _mobState.IsDead(hostUid))
+        if (TerminatingOrDeleted(hostUid) || Paused(hostUid) || ipc.PowerDown || (!ignoreDead && _mobState.IsDead(hostUid)))
             return 0f;
 
         if (host.ModuleContainer is not { Owner: var owner } || owner != hostUid || host.ModuleContainer.ContainedEntities.Count == 0)

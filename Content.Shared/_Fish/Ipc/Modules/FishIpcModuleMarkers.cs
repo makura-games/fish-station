@@ -63,7 +63,7 @@ public sealed partial class FishIpcVocalModHostComponent : Component;
 public sealed partial class FishIpcWireInterfaceHostComponent : Component;
 
 /// <summary>Модуль пассивного хила (наноремонт / реактивный).</summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class FishIpcPassiveHealModuleComponent : Component
 {
     [DataField(required: true)]
@@ -89,8 +89,8 @@ public sealed partial class FishIpcPassiveHealModuleComponent : Component
     [ViewVariables]
     public float ApplyTimer;
 
-    [ViewVariables]
-    public TimeSpan LastAccumulateTime;
+    [ViewVariables, AutoPausedField]
+    public TimeSpan? LastAccumulateTime;
 }
 
 /// <summary>Модуль: выдаёт HUD/зрение на хост при установке.</summary>

@@ -246,7 +246,16 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
         if (args.OldMobState != MobState.Dead && args.NewMobState != MobState.Dead)
             return;
 
-        _modules.ResetPassiveDrainTimer(host.Owner);
+        if (args.NewMobState == MobState.Dead && args.OldMobState != MobState.Dead)
+        {
+            // Фиксируем расход за интервал до смерти, пока состояние было живым.
+            _modules.FlushPassiveDrain(host.Owner, ignoreDead: true);
+        }
+        else
+        {
+            _modules.ResetPassiveDrainTimer(host.Owner);
+        }
+
         _passiveHeal.ResetHostHealTimers(host);
     }
 
