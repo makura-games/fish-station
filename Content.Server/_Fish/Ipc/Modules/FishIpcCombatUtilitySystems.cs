@@ -295,6 +295,8 @@ public sealed partial class FishIpcCombatUtilitySystems : EntitySystem
                 _damageable.GetTotalDamage(target) < deadThreshold)
             {
                 _mobState.ChangeMobState(target, MobState.Critical, null, host);
+                // После снятия Dead пороги нужно перепроверить сразу, иначе цель с малым уроном застрянет в Critical до следующего тика урона.
+                _mobThreshold.VerifyThresholds(target, thresholds);
                 failed = false;
             }
         }

@@ -24,7 +24,7 @@ public sealed partial class GhostGui : UIWidget
     public GhostGui()
     {
         RobustXamlLoader.Load(this);
-        InitializeDmArenaTimer(); // Fish-edit: инициализируем зависимости и состояние таймера ДМ арены
+        InitializeDmArenaTimer(); // Fish-edit - инициализируем зависимости и состояние таймера ДМ арены
 
         // Sunrise edit - для красивой панельки призрака
         TargetWindow = new SunriseGhostTargetWindow();
@@ -40,7 +40,7 @@ public sealed partial class GhostGui : UIWidget
         DmArenaButton.OnPressed += _ => DmArenaPressed?.Invoke(); // Fish-edit
     }
 
-    // Fish-start: реализация таймера ДМ арены вынесена в GhostGui.xaml.Fish.cs
+    // Fish-start - реализация таймера ДМ арены вынесена в GhostGui.xaml.Fish.cs
     // public void UpdateDmArena(int playerCount, bool enabled)
     // {
     //     DmArenaButton.Disabled = !enabled;

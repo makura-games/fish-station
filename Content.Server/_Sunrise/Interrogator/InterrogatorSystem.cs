@@ -13,7 +13,7 @@ using Content.Shared.Verbs;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
-using Content.Shared._Fish.Ipc; // Fish-edit: поддержка извлечения всех стартовых имплантов из КПБ
+using Content.Shared._Fish.Ipc; // Fish-edit - поддержка извлечения всех стартовых имплантов из КПБ
 using Content.Shared._Sunrise.Misc;
 using Content.Shared.Xenoarchaeology.Artifact.Components;
 using Content.Shared.Xenoarchaeology.Artifact;
@@ -35,7 +35,7 @@ namespace Content.Server._Sunrise.Interrogator
         [Dependency] private SharedXenoArtifactSystem _xenoArtifactSystem = default!;
         [Dependency] private SharedActionsSystem _actions = default!;
         [Dependency] private EntityQuery<SubdermalImplantComponent> _implantQuery = default!;
-        [Dependency] private EntityQuery<FishIpcComponent> _ipcQuery = default!; // Fish-edit: КПБ для принудительного извлечения стартовых имплантов
+        [Dependency] private EntityQuery<FishIpcComponent> _ipcQuery = default!; // Fish-edit - КПБ для принудительного извлечения стартовых имплантов
 
         public override void Initialize()
         {
@@ -174,7 +174,7 @@ namespace Content.Server._Sunrise.Interrogator
             {
                 // Create a copy of the ContainedEntities list
                 var implants = implantContainer.ContainedEntities.ToList();
-                // Fish-start: из КПБ ImplantExtractor должен вынимать любые стартовые импланты, включая permanent
+                // Fish-start - из КПБ ImplantExtractor должен вынимать любые стартовые импланты, включая permanent
                 var forceExtractIpc = _ipcQuery.HasComp(target);
 
                 foreach (var implant in implants)
