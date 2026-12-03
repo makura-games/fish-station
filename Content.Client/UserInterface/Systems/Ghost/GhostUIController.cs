@@ -127,6 +127,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
 
         Gui.Visible = true;
         UpdateGui();
+        Gui.UpdateDmArena(_dmArenaCount, _dmArenaEnabled, _dmArenaOpensAt); // Fish-edit - сразу обновляем таймер ДМ арены при показе окна
     }
 
     private void OnPlayerDetached()
@@ -204,6 +205,12 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         Gui.ChangeServerPressed -= ChangeServerPressed;
         Gui.DmArenaPressed -= DmArenaPressed; // Fish-edit
         Gui.TargetWindow.WarpClicked -= OnWarpClicked;
+
+        // Fish-start - сбрасываем кэш состояния ДМ арены при выгрузке экрана
+        _dmArenaCount = 0;
+        _dmArenaEnabled = false;
+        _dmArenaOpensAt = null;
+        // Fish-end
 
         Gui.Hide();
     }

@@ -160,6 +160,7 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         Subs.CVar(_cfg, DmArenaConfigVars.DmArenaPlayerOpenDelay, value => _playerOpenAfter = TimeSpan.FromMinutes(Math.Max(0, value)), true);
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundEnding);
+        SubscribeLocalEvent<RoundStartedEvent>(OnRoundStarted);
         SubscribeLocalEvent<DmArenaRuleComponent, RuleLoadedGridsEvent>(OnGridsLoaded);
         SubscribeNetworkEvent<DmArenaJoinRequestEvent>(OnJoinRequest);
         SubscribeNetworkEvent<DmArenaLeaveRequestEvent>(OnLeaveRequest);
@@ -351,6 +352,12 @@ public sealed partial class DmArenaMatchSystem : EntitySystem
         }
 
         _activeEuis.Clear();
+    }
+
+    private void OnRoundStarted(RoundStartedEvent ev)
+    {
+        _nextOpenCheck = TimeSpan.Zero;
+        RefreshOpenState();
     }
 
     private void OnRoundEnding(RoundRestartCleanupEvent ev)

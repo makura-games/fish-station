@@ -25,6 +25,7 @@ public sealed class DmArenaMatchTests : GameTest
     {
         Connected = true,
         DummyTicker = false,
+        Fresh = true,
         Dirty = true,
     };
 
