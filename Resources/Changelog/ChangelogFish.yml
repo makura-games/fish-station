@@ -2078,3 +2078,10 @@
     message: Добавлены плюшевые тулбоксы с шансом спавна в технических шкафчиках.
   id: 214
   url: https://github.com/makura-games/fish-station/pull/635
+- author: RendellDays
+  time: '2026-12-01T20:34:06.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Исправлено отображение спрайта надетых при спавне перчаток при широкой атаке (ПКМ).
+  id: 215
+  url: https://github.com/makura-games/fish-station/pull/716

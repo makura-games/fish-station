@@ -7,7 +7,7 @@ namespace Content.Shared._Fish.Ipc.Modules;
 /// <summary>
 /// Хост слотов модулей шасси КПБ (кап, контейнер, whitelist).
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 [Access(typeof(SharedFishIpcModuleSystem))]
 public sealed partial class FishIpcModuleHostComponent : Component
 {
@@ -33,4 +33,7 @@ public sealed partial class FishIpcModuleHostComponent : Component
 
     [ViewVariables]
     public float PassiveDrainPending;
+
+    [ViewVariables, AutoPausedField]
+    public TimeSpan? LastPassiveDrainTime;
 }

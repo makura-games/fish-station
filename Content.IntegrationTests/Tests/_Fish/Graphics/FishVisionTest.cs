@@ -340,8 +340,8 @@ public sealed class FishVisionTest
 
         async Task CheckTemperature(float expected)
         {
-            // Полный интервал выборки 0,25 с плюс запас на доставку PVS при текущей частоте тиков.
-            await pair.RunTicksSync((int) Math.Ceiling(server.Timing.TickRate * 0.25) + NetworkTicks);
+            // Полный интервал выборки 0,4 с плюс запас на доставку PVS при текущей частоте тиков.
+            await pair.RunTicksSync((int) Math.Ceiling(server.Timing.TickRate * 0.4) + NetworkTicks);
             await server.WaitAssertion(() =>
             {
                 Assert.That(server.EntMan.GetComponent<FishThermalSignatureComponent>(target).Temperature,
@@ -441,8 +441,8 @@ public sealed class FishVisionTest
 
         async Task WaitForSample()
         {
-            // Ждём интервал серверной выборки и доставку компонентного состояния через PVS.
-            await pair.RunTicksSync((int) Math.Ceiling(server.Timing.TickRate * 0.25) + NetworkTicks);
+            // Ждём интервал серверной выборки (0,4 с) и доставку компонентного состояния через PVS.
+            await pair.RunTicksSync((int) Math.Ceiling(server.Timing.TickRate * 0.4) + NetworkTicks);
         }
 
         async Task AssertClientTemperature(float expected)
