@@ -74,3 +74,11 @@
     Bluecrystal: 2
   categories:
     - FishNTMelee
+
+- type: listing
+  id: ERTUplinkFishSuperGrenadeCleanade
+  productEntity: FishSuperGrenadeCleanade
+  cost:
+    Crystallite: 1
+  categories:
+    - NTAmmo
