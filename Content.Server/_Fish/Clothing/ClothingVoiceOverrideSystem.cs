@@ -20,9 +20,9 @@ public sealed partial class ClothingVoiceOverrideSystem : EntitySystem
         SubscribeLocalEvent<InventoryComponent, TransformSpeakerVoiceEvent>(OnTransformSpeakerVoice, before: [typeof(VoiceMaskSystem)]);
     }
 
-    private void OnTransformSpeakerVoice(EntityUid uid, InventoryComponent component, TransformSpeakerVoiceEvent args)
+    private void OnTransformSpeakerVoice(Entity<InventoryComponent> ent, ref TransformSpeakerVoiceEvent args)
     {
-        var slots = _inventory.GetSlotEnumerator(uid, SlotFlags.WITHOUT_POCKET);
+        var slots = _inventory.GetSlotEnumerator(ent.AsNullable(), SlotFlags.WITHOUT_POCKET);
         while (slots.MoveNext(out var slot))
         {
             if (slot.ContainedEntity is not { } item || !_voiceOverrideQuery.TryComp(item, out var voiceOverride))

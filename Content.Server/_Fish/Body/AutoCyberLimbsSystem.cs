@@ -35,7 +35,10 @@ public sealed partial class AutoCyberLimbsSystem : EntitySystem
         foreach (var (slot, limbProto) in ent.Comp.Limbs)
         {
             if (SharedSurgerySystem.GetSlotCategory(slot) is not { } category)
+            {
+                Log.Warning($"Unknown cyberlimb slot '{slot}' for entity {ToPrettyString(ent)} (prototype '{limbProto}').");
                 continue;
+            }
 
             var childCategory = GetChildCategory(category);
             EntityUid? existingLimb = null;
@@ -52,8 +55,14 @@ public sealed partial class AutoCyberLimbsSystem : EntitySystem
                     existingChild = contained;
             }
 
-            if (existingLimb != null && _limb.Amputate((ent, body), existingLimb.Value))
+            if (existingLimb != null)
             {
+                if (!_limb.Amputate((ent, body), existingLimb.Value))
+                {
+                    Log.Warning($"Failed to amputate existing limb {ToPrettyString(existingLimb.Value)} in slot '{slot}' for entity {ToPrettyString(ent)}.");
+                    continue;
+                }
+
                 QueueDel(existingLimb.Value);
                 if (existingChild != null)
                     QueueDel(existingChild.Value);
@@ -63,6 +72,7 @@ public sealed partial class AutoCyberLimbsSystem : EntitySystem
             if (!_organQuery.TryComp(newLimb, out var newOrgan) ||
                 !_limb.AttachLimb((ent, body), slot, (newLimb, newOrgan)))
             {
+                Log.Warning($"Failed to attach cyberlimb '{limbProto}' to slot '{slot}' for entity {ToPrettyString(ent)}.");
                 QueueDel(newLimb);
             }
         }

@@ -4,11 +4,14 @@ using Robust.Shared.Prototypes;
 namespace Content.Shared._Fish.Clothing;
 
 /// <summary>
-/// Overrides the wearer's TTS voice while this clothing item is equipped without changing the speaker's name.
+/// Заменяет TTS голос владельца пока надет данный предмет одежды не изменяя имя говорящего.
 /// </summary>
 [RegisterComponent]
 public sealed partial class ClothingVoiceOverrideComponent : Component
 {
+    /// <summary>
+    /// ID прототипа TTS голоса, который заменяет голос владельца, пока надет данный предмет.
+    /// </summary>
     [DataField(required: true)]
     public ProtoId<TTSVoicePrototype> VoiceId;
 }
