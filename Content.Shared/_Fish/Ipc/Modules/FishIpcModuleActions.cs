@@ -24,5 +24,11 @@ public readonly record struct FishIpcModulePowerToggledEvent(EntityUid Host, boo
 [ByRefEvent]
 public readonly record struct FishIpcChassisPowerChangedEvent(bool Powered);
 
+/// <summary>
+/// Поднимается непосредственно перед изменением питания шасси КПБ, чтобы зафиксировать накопленные таймеры модулей.
+/// </summary>
+[ByRefEvent]
+public readonly record struct BeforeFishIpcChassisPowerChangedEvent(bool NextPowered);
+
 [Serializable, NetSerializable]
 public sealed partial class FishIpcDefibDoAfterEvent : SimpleDoAfterEvent;

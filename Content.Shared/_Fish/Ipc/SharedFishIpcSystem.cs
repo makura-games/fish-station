@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Implants;
 using Content.Shared.Interaction;
 using Content.Shared.Lock;
 using Content.Shared.Movement.Systems;
@@ -40,6 +41,7 @@ public abstract partial class SharedFishIpcSystem : EntitySystem
         SubscribeLocalEvent<FishIpcComponent, ItemSlotInsertAttemptEvent>(OnItemSlotInsertAttempt);
         SubscribeLocalEvent<FishIpcComponent, ItemSlotEjectAttemptEvent>(OnItemSlotEjectAttempt);
         SubscribeLocalEvent<FishIpcComponent, TryingToSleepEvent>(OnTryingToSleep);
+        SubscribeLocalEvent<FishIpcComponent, AddImplantAttemptEvent>(OnAddImplantAttempt);
         // Fish-edit: только сам себе — чужих КПБ без Command/Research/Robotics не открываем
         SubscribeLocalEvent<FishIpcComponent, CheckUserHasLockAccessEvent>(OnCheckLockAccess);
         // Fish-edit: батарея/ключи до ItemSlots/EncryptionKeySystem (тот же гейт, что модули)
@@ -52,6 +54,11 @@ public abstract partial class SharedFishIpcSystem : EntitySystem
     {
         ent.Comp.ChargeState = args.ChargePercent;
         Dirty(ent);
+    }
+
+    private static void OnAddImplantAttempt(Entity<FishIpcComponent> ent, ref AddImplantAttemptEvent args)
+    {
+        args.Cancel();
     }
 
     private void OnRefreshMovespeed(Entity<FishIpcComponent> ent, ref RefreshMovementSpeedModifiersEvent args)

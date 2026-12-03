@@ -23,14 +23,20 @@ public sealed class DmArenaPlayerCountEvent : EntityEventArgs
     public int Count { get; }
 
     /// <summary>
-    /// Включена ли арена. Решает только сервер.
+    /// Включена ли арена для захода. Решает только сервер.
     /// </summary>
     public bool Enabled { get; }
 
-    public DmArenaPlayerCountEvent(int count, bool enabled)
+    /// <summary>
+    /// Время (CurTime), когда кнопка арены откроется для игроков, если идёт обратный отсчёт.
+    /// </summary>
+    public TimeSpan? OpensAt { get; }
+
+    public DmArenaPlayerCountEvent(int count, bool enabled, TimeSpan? opensAt = null)
     {
         Count = count;
         Enabled = enabled;
+        OpensAt = opensAt;
     }
 }
 
