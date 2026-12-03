@@ -451,4 +451,72 @@ public sealed class FishIpcReviewFixesTest : FishIpcGameTest
             Assert.That(Damage(ipc, "Blunt"), Is.LessThan(20f));
         });
     }
+
+    [Test]
+    public async Task PassiveHeal_PreservesPreDeathAccumulation_WithoutHealingDeadHost()
+    {
+        EntityUid ipc = default;
+        EntityUid module = default;
+        var dt = 0f;
+        var applyBeforeDeath = 0f;
+        var accBeforeDeath = 0f;
+        var applyAfterDeath = 0f;
+        var accAfterDeath = 0f;
+        var damageAtDeath = 0f;
+        var bluntRate = 0f;
+
+        await Server.WaitPost(() =>
+        {
+            DisableDamageVariance();
+            ipc = SSpawn("MobIpc");
+            module = InstallModule(ipc, "FishIpcModuleNanoRepair");
+            bluntRate = SComp<FishIpcPassiveHealModuleComponent>(module).HealPerSecond.DamageDict["Blunt"].Float();
+            Hurt(ipc, "Blunt", 20);
+        });
+
+        for (var i = 0; i < 2; i++)
+        {
+            await RunTicksSync(5);
+            var ready = false;
+            await Server.WaitPost(() =>
+            {
+                var dtCheck = (SGameTiming.CurTime - SComp<FishIpcPassiveHealModuleComponent>(module).LastAccumulateTime!.Value).TotalSeconds;
+                ready = dtCheck >= 0.05d;
+            });
+            if (ready)
+                break;
+        }
+
+        await Server.WaitPost(() =>
+        {
+            var healComp = SComp<FishIpcPassiveHealModuleComponent>(module);
+            dt = (float) (SGameTiming.CurTime - healComp.LastAccumulateTime!.Value).TotalSeconds;
+            Assert.That(dt, Is.GreaterThan(0.05f));
+
+            applyBeforeDeath = healComp.ApplyTimer;
+            accBeforeDeath = healComp.Accumulator.GetValueOrDefault("Blunt");
+
+            Hurt(ipc, "Blunt", 200);
+            Assert.That(SComp<MobStateComponent>(ipc).CurrentState, Is.EqualTo(MobState.Dead));
+
+            applyAfterDeath = healComp.ApplyTimer;
+            accAfterDeath = healComp.Accumulator.GetValueOrDefault("Blunt");
+            damageAtDeath = Damage(ipc, "Blunt");
+        });
+
+        await RunSeconds(1.5f);
+
+        await Server.WaitAssertion(() =>
+        {
+            var healComp = SComp<FishIpcPassiveHealModuleComponent>(module);
+            Assert.Multiple(() =>
+            {
+                Assert.That(applyAfterDeath, Is.EqualTo(applyBeforeDeath + dt).Within(0.001f));
+                Assert.That(accAfterDeath, Is.EqualTo(accBeforeDeath + bluntRate * dt).Within(0.001f));
+                // Во время смерти лечение не копится и не применяется.
+                Assert.That(Damage(ipc, "Blunt"), Is.EqualTo(damageAtDeath));
+                Assert.That(healComp.Accumulator.GetValueOrDefault("Blunt"), Is.EqualTo(accAfterDeath).Within(0.001f));
+            });
+        });
+    }
 }

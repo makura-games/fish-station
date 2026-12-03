@@ -38,7 +38,7 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
     /// <summary>
     /// Фиксирует накопленное лечение для всех установленных модулей ремонта хоста.
     /// </summary>
-    public void SyncHostHealTimers(Entity<FishIpcModuleHostComponent> host)
+    public void SyncHostHealTimers(Entity<FishIpcModuleHostComponent> host, bool ignoreDead = false)
     {
         if (host.Comp.ModuleContainer is not { } container)
             return;
@@ -46,7 +46,7 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
         foreach (var moduleUid in container.ContainedEntities)
         {
             if (_healQuery.HasComp(moduleUid))
-                SyncAccumulatedHeal(moduleUid);
+                SyncAccumulatedHeal(moduleUid, ignoreDead: ignoreDead);
         }
     }
 
@@ -69,12 +69,16 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
     /// <summary>
     /// Фиксирует накопленное лечение за время с прошлого замера (до смены состояния модуля/шасси).
     /// </summary>
-    public void SyncAccumulatedHeal(EntityUid moduleUid, EntityUid? hostOverride = null, bool checkInstalled = true)
+    public void SyncAccumulatedHeal(
+        EntityUid moduleUid,
+        EntityUid? hostOverride = null,
+        bool checkInstalled = true,
+        bool ignoreDead = false)
     {
         if (!_healQuery.TryComp(moduleUid, out var healComp) || !_moduleQuery.TryComp(moduleUid, out var module))
             return;
 
-        var healedSeconds = AccumulateFromLastSample(healComp, module, _timing.CurTime, hostOverride, checkInstalled);
+        var healedSeconds = AccumulateFromLastSample(healComp, module, _timing.CurTime, hostOverride, checkInstalled, ignoreDead);
         if (healedSeconds > 0f)
             healComp.ApplyTimer += healedSeconds;
     }
@@ -119,7 +123,8 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
         FishIpcModuleComponent module,
         TimeSpan now,
         EntityUid? hostOverride = null,
-        bool checkInstalled = true)
+        bool checkInstalled = true,
+        bool ignoreDead = false)
     {
         if (healComp.LastAccumulateTime is not { } lastSample || now <= lastSample)
         {
@@ -140,7 +145,7 @@ public sealed partial class FishIpcPassiveHealSystem : EntitySystem
         if (!healComp.Enabled
             || TerminatingOrDeleted(hostUid)
             || Paused(hostUid)
-            || _mobState.IsDead(hostUid)
+            || (!ignoreDead && _mobState.IsDead(hostUid))
             || !_modules.IsChassisPowered(hostUid)
             || _damageable.GetTotalDamage(hostUid) <= 0
             || _modules.GetHostChargeFraction(hostUid) < module.MinChargeFraction)

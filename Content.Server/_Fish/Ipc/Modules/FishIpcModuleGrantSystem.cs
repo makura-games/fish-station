@@ -248,8 +248,9 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
 
         if (args.NewMobState == MobState.Dead && args.OldMobState != MobState.Dead)
         {
-            // Фиксируем расход за интервал до смерти, пока состояние было живым.
+            // Фиксируем расход и накопленное лечение за интервал до смерти, пока состояние было живым.
             _modules.FlushPassiveDrain(host.Owner, ignoreDead: true);
+            _passiveHeal.SyncHostHealTimers(host, ignoreDead: true);
         }
         else
         {
