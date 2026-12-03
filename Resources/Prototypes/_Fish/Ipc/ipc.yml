@@ -249,6 +249,7 @@
     - DoorBumpOpener
     - AnomalyHost
     - Synth
+    - Unimplantable # нельзя вкалывать импланты, но стартовые (ForceImplant) остаются
     - SiliconEmotes # робо-эмоуты (beep/buzz), не человеческие
   - type: FootprintEmitter
   - type: GuideHelp
