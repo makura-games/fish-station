@@ -37,7 +37,7 @@
 - type: entity
   parent: BaseComputerCircuitboard
   id: FishObrNadzorComputerCircuitboard
-  name: DSO surveillance console board
+  name: DSO console board
   suffix: Fish
   components:
   - type: ComputerBoard

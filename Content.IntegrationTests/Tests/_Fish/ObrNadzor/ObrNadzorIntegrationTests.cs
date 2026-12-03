@@ -1,10 +1,13 @@
 using System.Linq;
 using Content.Server._Fish.ObrNadzor;
+using Content.Server.Access.Systems;
 using Content.Server.Power.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._Fish.ObrNadzor;
+using Content.Shared.Access;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
+using Content.Shared.Actions;
 using Content.Shared.AlertLevel;
 using Content.Shared.Electrocution;
 using Content.Shared.Interaction.Components;
@@ -18,6 +21,7 @@ using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station;
+using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -34,6 +38,7 @@ public sealed class ObrNadzorIntegrationTests
     private static readonly ProtoId<RadioChannelPrototype> SecurityChannelId = "Security";
     private static readonly ProtoId<RadioChannelPrototype> CommonChannelId = "Common";
     private static readonly ProtoId<RadioChannelPrototype> SyndicateChannelId = "Syndicate";
+    private static readonly ProtoId<AccessLevelPrototype> CentralCommandAccess = "CentralCommand";
 
     [Test]
     public async Task ConsolePrototypeSpawnsWithComponent()
@@ -63,6 +68,7 @@ public sealed class ObrNadzorIntegrationTests
 
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             Assert.That(comp.BlackoutDuration, Is.EqualTo(TimeSpan.FromSeconds(15)));
+            Assert.That(comp.OversightDelay, Is.EqualTo(TimeSpan.FromSeconds(5)));
             Assert.That(comp.OversightAlertLevel, Is.EqualTo(NadzorLevelId));
             Assert.That(comp.RemoteEntityProto, Is.EqualTo(EyeId));
         });
@@ -74,32 +80,69 @@ public sealed class ObrNadzorIntegrationTests
     [Test]
     public async Task DestroyingConsoleClearsEyeSession()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
+        var actionsSys = server.System<SharedActionsSystem>();
+        var nadzor = server.System<ObrNadzorSystem>();
+        var accessSystem = server.System<AccessSystem>();
+        var stationSys = server.System<StationSystem>();
+
+        var stationMap = await pair.CreateTestMap();
         var console = EntityUid.Invalid;
         var actor = EntityUid.Invalid;
         var eye = EntityUid.Invalid;
+        var releaseAction = EntityUid.Invalid;
+        var selectResult = false;
+        var takeoverResult = false;
 
         await server.WaitPost(() =>
         {
-            console = entMan.Spawn(ConsoleId);
-            actor = entMan.Spawn(EyeId);
-            eye = entMan.Spawn(EyeId);
+            stationSys.InitializeNewStation(
+                new StationConfig { StationPrototype = "StandardNanotrasenStation", StationComponentOverrides = new() },
+                [stationMap.Grid.Owner]);
+
+            entMan.EnsureComponent<NavMapComponent>(stationMap.Grid.Owner);
+            var coords = stationMap.GridCoords;
+
+            var beacon = entMan.SpawnEntity(null, coords);
+            entMan.EnsureComponent<NavMapBeaconComponent>(beacon);
+
+            console = entMan.SpawnEntity(ConsoleId, coords);
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            comp.BlackoutDuration = TimeSpan.Zero;
+
+            actor = entMan.SpawnEntity("MobHuman", coords);
+            GrantCentralCommandAccess(entMan, accessSystem, actor);
+
+            selectResult = nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon));
+            takeoverResult = nadzor.TryStartTakeover((console, comp), actor);
+        });
+
+        await pair.RunTicksSync(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(selectResult, Is.True);
+            Assert.That(takeoverResult, Is.True);
 
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
-            comp.OperatorBody = actor;
-            comp.RemoteEntity = entMan.GetNetEntity(eye);
+            Assert.That(comp.RemoteEntity, Is.Not.Null);
+            Assert.That(entMan.TryGetEntity(comp.RemoteEntity, out var resolvedEye), Is.True);
+            Assert.That(resolvedEye, Is.Not.Null);
+            eye = resolvedEye!.Value;
 
-            entMan.EnsureComponent<RelayInputMoverComponent>(actor);
-            entMan.EnsureComponent<StationAiOverlayComponent>(actor);
+            Assert.That(entMan.HasComponent<RelayInputMoverComponent>(actor), Is.True);
+            Assert.That(entMan.HasComponent<StationAiOverlayComponent>(actor), Is.True);
+            Assert.That(entMan.TryGetComponent<ObrNadzorSessionComponent>(actor, out var session), Is.True);
+            Assert.That(session!.ReleaseAction, Is.Not.Null);
+            releaseAction = session.ReleaseAction!.Value;
 
-            var session = entMan.EnsureComponent<ObrNadzorSessionComponent>(actor);
-            session.Console = console;
+            Assert.That(actionsSys.GetActions(actor).Any(x => x.Owner == releaseAction), Is.True);
+        });
 
-            var marker = entMan.EnsureComponent<ObrNadzorEyeComponent>(eye);
-            marker.Console = console;
-
+        await server.WaitPost(() =>
+        {
             entMan.DeleteEntity(console);
         });
 
@@ -113,6 +156,8 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(entMan.HasComponent<RelayInputMoverComponent>(actor), Is.False);
             Assert.That(entMan.HasComponent<StationAiOverlayComponent>(actor), Is.False);
             Assert.That(entMan.HasComponent<ObrNadzorSessionComponent>(actor), Is.False);
+            Assert.That(entMan.HasComponent<ObrNadzorOperatorComponent>(actor), Is.False);
+            Assert.That(actionsSys.GetActions(actor).Any(x => x.Owner == releaseAction), Is.False);
         });
 
         await server.WaitPost(() => entMan.DeleteEntity(actor));
@@ -128,6 +173,7 @@ public sealed class ObrNadzorIntegrationTests
         var nadzor = server.System<ObrNadzorSystem>();
         var alertLevel = server.System<AlertLevelSystem>();
         var accessReader = server.System<AccessReaderSystem>();
+        var accessSystem = server.System<AccessSystem>();
         var stationSys = server.System<StationSystem>();
 
         var stationMap = await pair.CreateTestMap();
@@ -141,6 +187,12 @@ public sealed class ObrNadzorIntegrationTests
         var apc = EntityUid.Invalid;
         var lockedDoor = EntityUid.Invalid;
         var foreignSource = EntityUid.Invalid;
+
+        var selectResult = false;
+        var takeoverResult = false;
+        var stationAttemptCancelled = true;
+        var foreignAttemptCancelled = false;
+        var releaseResult = false;
 
         await server.WaitPost(() =>
         {
@@ -162,18 +214,36 @@ public sealed class ObrNadzorIntegrationTests
             console = entMan.SpawnEntity(ConsoleId, consoleCoords);
             var consoleComp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             consoleComp.BlackoutDuration = TimeSpan.FromSeconds(0.35);
+            consoleComp.OversightDelay = TimeSpan.FromSeconds(0.25);
 
             actor = entMan.SpawnEntity("MobHuman", consoleCoords);
+            GrantCentralCommandAccess(entMan, accessSystem, actor);
 
             var beaconNet = entMan.GetNetEntity(beacon);
-            Assert.That(nadzor.TrySelectBeacon((console, consoleComp), actor, beaconNet), Is.True);
-            Assert.That(nadzor.TryStartTakeover((console, consoleComp), actor), Is.True);
+            selectResult = nadzor.TrySelectBeacon((console, consoleComp), actor, beaconNet);
+            takeoverResult = nadzor.TryStartTakeover((console, consoleComp), actor);
         });
 
         await pair.RunTicksSync(3);
 
+        await server.WaitPost(() =>
+        {
+            // Проверка фильтрации карты для перехваченного канала (пропускаем карту глаза, отсекаем чужую карту).
+            var secProto = server.ProtoMan.Index(SecurityChannelId);
+            var stationAttempt = new RadioReceiveAttemptEvent(secProto, beacon, actor);
+            entMan.EventBus.RaiseLocalEvent(actor, ref stationAttempt, broadcast: true);
+            stationAttemptCancelled = stationAttempt.Cancelled;
+
+            var foreignAttempt = new RadioReceiveAttemptEvent(secProto, foreignSource, actor);
+            entMan.EventBus.RaiseLocalEvent(actor, ref foreignAttempt, broadcast: true);
+            foreignAttemptCancelled = foreignAttempt.Cancelled;
+        });
+
         await server.WaitAssertion(() =>
         {
+            Assert.That(selectResult, Is.True);
+            Assert.That(takeoverResult, Is.True);
+
             var consoleComp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             Assert.That(consoleComp.RemoteEntity, Is.Not.Null);
             // При старте блэкаута свет отключён, но код Надзор вводится только по окончании блэкаута.
@@ -202,22 +272,25 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(radio.Channels.Contains(CommonChannelId), Is.True);
             Assert.That(radio.Channels.Contains(SyndicateChannelId), Is.False);
 
-            // Проверка фильтрации карты для перехваченного канала (пропускаем карту глаза, отсекаем чужую карту).
-            var secProto = server.ProtoMan.Index(SecurityChannelId);
-            var stationAttempt = new RadioReceiveAttemptEvent(secProto, beacon, actor);
-            entMan.EventBus.RaiseLocalEvent(actor, ref stationAttempt, broadcast: true);
-            Assert.That(stationAttempt.Cancelled, Is.False);
-
-            var foreignAttempt = new RadioReceiveAttemptEvent(secProto, foreignSource, actor);
-            entMan.EventBus.RaiseLocalEvent(actor, ref foreignAttempt, broadcast: true);
-            Assert.That(foreignAttempt.Cancelled, Is.True);
+            Assert.That(stationAttemptCancelled, Is.False);
+            Assert.That(foreignAttemptCancelled, Is.True);
 
             var doorReader = entMan.GetComponent<AccessReaderComponent>(lockedDoor);
             Assert.That(accessReader.IsAllowed(actor, lockedDoor, doorReader), Is.True);
         });
 
-        // После завершения блэкаута — свет возвращён, код Надзор активирован, а Sierra НЕ вводится.
+        // После завершения блэкаута свет возвращён, но код Надзор ещё отсрочен на OversightDelay.
         await pair.RunSeconds(0.45f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.True);
+            Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.False);
+            Assert.That(alertLevel.IsLevelActive(station, "Sierra"), Is.False);
+        });
+
+        // После истечения задержки после блэкаута — код Надзор активирован, а Sierra НЕ вводится.
+        await pair.RunSeconds(0.35f);
 
         await server.WaitAssertion(() =>
         {
@@ -230,13 +303,14 @@ public sealed class ObrNadzorIntegrationTests
         await server.WaitPost(() =>
         {
             var consoleComp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
-            Assert.That(nadzor.TryReleaseSession((console, consoleComp), actor), Is.True);
+            releaseResult = nadzor.TryReleaseSession((console, consoleComp), actor);
         });
 
         await pair.RunTicksSync(3);
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(releaseResult, Is.True);
             Assert.That(entMan.HasComponent<ObrNadzorOperatorComponent>(actor), Is.False);
             Assert.That(entMan.HasComponent<StationAiHeldComponent>(actor), Is.False);
             Assert.That(entMan.HasComponent<IgnoreUIRangeComponent>(actor), Is.False);
@@ -259,6 +333,7 @@ public sealed class ObrNadzorIntegrationTests
         var entMan = server.EntMan;
         var nadzor = server.System<ObrNadzorSystem>();
         var alertLevel = server.System<AlertLevelSystem>();
+        var accessSystem = server.System<AccessSystem>();
         var stationSys = server.System<StationSystem>();
 
         var stationMap = await pair.CreateTestMap();
@@ -269,6 +344,17 @@ public sealed class ObrNadzorIntegrationTests
         var actor = EntityUid.Invalid;
         var beacon = EntityUid.Invalid;
         var apc = EntityUid.Invalid;
+
+        var setLevel1 = false;
+        var select1 = false;
+        var takeover1 = false;
+        var release1 = false;
+        var clearLevel = false;
+        var select2 = false;
+        var takeover2 = false;
+        var release2 = false;
+        var select3 = false;
+        var takeover3 = false;
 
         await server.WaitPost(() =>
         {
@@ -288,25 +374,31 @@ public sealed class ObrNadzorIntegrationTests
             console1 = entMan.SpawnEntity(ConsoleId, consoleCoords);
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
             comp1.BlackoutDuration = TimeSpan.FromSeconds(0.5);
+            comp1.OversightDelay = TimeSpan.FromSeconds(0.25);
 
             console2 = entMan.SpawnEntity(ConsoleId, consoleCoords);
             var comp2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
             comp2.BlackoutDuration = TimeSpan.FromSeconds(0.5);
+            comp2.OversightDelay = TimeSpan.FromSeconds(0.25);
 
             actor = entMan.SpawnEntity("MobHuman", consoleCoords);
+            GrantCentralCommandAccess(entMan, accessSystem, actor);
 
             // 1) При уже активном коде Надзор (FishNadzor) — блэкаут НЕ запускается.
-            Assert.That(alertLevel.TrySetAdditionalLevel(station, "FishNadzor", true, playSound: false, announce: false, force: true), Is.True);
+            setLevel1 = alertLevel.TrySetAdditionalLevel(station, "FishNadzor", true, playSound: false, announce: false, force: true);
 
             var beaconNet = entMan.GetNetEntity(beacon);
-            Assert.That(nadzor.TrySelectBeacon((console1, comp1), actor, beaconNet), Is.True);
-            Assert.That(nadzor.TryStartTakeover((console1, comp1), actor), Is.True);
+            select1 = nadzor.TrySelectBeacon((console1, comp1), actor, beaconNet);
+            takeover1 = nadzor.TryStartTakeover((console1, comp1), actor);
         });
 
         await pair.RunTicksSync(3);
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(setLevel1, Is.True);
+            Assert.That(select1, Is.True);
+            Assert.That(takeover1, Is.True);
             Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.True);
             Assert.That(entMan.HasComponent<ObrNadzorOperatorComponent>(actor), Is.True);
         });
@@ -314,7 +406,7 @@ public sealed class ObrNadzorIntegrationTests
         await server.WaitPost(() =>
         {
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
-            Assert.That(nadzor.TryReleaseSession((console1, comp1), actor), Is.True);
+            release1 = nadzor.TryReleaseSession((console1, comp1), actor);
         });
 
         await pair.RunTicksSync(1);
@@ -324,11 +416,19 @@ public sealed class ObrNadzorIntegrationTests
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
 
             // Снимаем FishNadzor и проверяем пересекающиеся блэкауты от двух консолей.
-            Assert.That(alertLevel.TrySetAdditionalLevel(station, "FishNadzor", false, playSound: false, announce: false, force: true), Is.True);
+            clearLevel = alertLevel.TrySetAdditionalLevel(station, "FishNadzor", false, playSound: false, announce: false, force: true);
 
             var beaconNet = entMan.GetNetEntity(beacon);
-            Assert.That(nadzor.TrySelectBeacon((console1, comp1), actor, beaconNet), Is.True);
-            Assert.That(nadzor.TryStartTakeover((console1, comp1), actor), Is.True);
+            select2 = nadzor.TrySelectBeacon((console1, comp1), actor, beaconNet);
+            takeover2 = nadzor.TryStartTakeover((console1, comp1), actor);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(release1, Is.True);
+            Assert.That(clearLevel, Is.True);
+            Assert.That(select2, Is.True);
+            Assert.That(takeover2, Is.True);
         });
 
         // Прошла половина первого блэкаута (0.3s из 0.5s), снимаем FishNadzor (ещё не активен) и запускаем второй блэкаут на 0.5s.
@@ -337,7 +437,7 @@ public sealed class ObrNadzorIntegrationTests
         await server.WaitPost(() =>
         {
             var comp1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
-            Assert.That(nadzor.TryReleaseSession((console1, comp1), actor), Is.True);
+            release2 = nadzor.TryReleaseSession((console1, comp1), actor);
         });
 
         await pair.RunTicksSync(1);
@@ -346,8 +446,15 @@ public sealed class ObrNadzorIntegrationTests
         {
             var comp2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
             var beaconNet = entMan.GetNetEntity(beacon);
-            Assert.That(nadzor.TrySelectBeacon((console2, comp2), actor, beaconNet), Is.True);
-            Assert.That(nadzor.TryStartTakeover((console2, comp2), actor), Is.True);
+            select3 = nadzor.TrySelectBeacon((console2, comp2), actor, beaconNet);
+            takeover3 = nadzor.TryStartTakeover((console2, comp2), actor);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(release2, Is.True);
+            Assert.That(select3, Is.True);
+            Assert.That(takeover3, Is.True);
         });
 
         // Ещё через 0.3s первый таймер (0.6s > 0.5s) уже бы истёк, но второй ещё активен -> свет выключен, Надзор ещё не введён.
@@ -359,7 +466,16 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.False);
         });
 
-        // После истечения продлённого дедлайна — свет восстанавливается и вводится код Надзор.
+        // После истечения продлённого дедлайна — свет восстанавливается, но Надзор ждёт задержку после блэкаута.
+        await pair.RunSeconds(0.35f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.True);
+            Assert.That(alertLevel.IsLevelActive(station, "FishNadzor"), Is.False);
+        });
+
+        // После истечения задержки после блэкаута — вводится код Надзор.
         await pair.RunSeconds(0.35f);
 
         await server.WaitAssertion(() =>
@@ -379,19 +495,31 @@ public sealed class ObrNadzorIntegrationTests
         var server = pair.Server;
         var entMan = server.EntMan;
         var playerMan = server.PlayerMan;
+        var uiSys = server.System<UserInterfaceSystem>();
         var nadzor = server.System<ObrNadzorSystem>();
         var mobState = server.System<MobStateSystem>();
+        var accessSystem = server.System<AccessSystem>();
         var stationSys = server.System<StationSystem>();
 
         var stationMap = await pair.CreateTestMap();
-        var station = EntityUid.Invalid;
         var console = EntityUid.Invalid;
         var actor = EntityUid.Invalid;
         var beacon = EntityUid.Invalid;
 
+        var select1 = false;
+        EntityUid? opener1 = null;
+        var select2 = false;
+        var takeover2 = false;
+        var select3 = false;
+        var takeover3 = false;
+        var select4 = false;
+        var takeover4 = false;
+        var uiOpenedBeforeRelease = false;
+        var eye4 = EntityUid.Invalid;
+
         await server.WaitPost(() =>
         {
-            station = stationSys.InitializeNewStation(
+            stationSys.InitializeNewStation(
                 new StationConfig { StationPrototype = "StandardNanotrasenStation", StationComponentOverrides = new() },
                 [stationMap.Grid.Owner]);
 
@@ -406,12 +534,13 @@ public sealed class ObrNadzorIntegrationTests
             comp.BlackoutDuration = TimeSpan.Zero;
 
             actor = entMan.SpawnEntity("MobHuman", coords);
+            GrantCentralCommandAccess(entMan, accessSystem, actor);
             var session = playerMan.Sessions.First();
             playerMan.SetAttachedEntity(session, actor);
 
             var beaconNet = entMan.GetNetEntity(beacon);
-            Assert.That(nadzor.TrySelectBeacon((console, comp), actor, beaconNet), Is.True);
-            Assert.That(comp.Opener, Is.EqualTo(actor));
+            select1 = nadzor.TrySelectBeacon((console, comp), actor, beaconNet);
+            opener1 = comp.Opener;
 
             // 1) Отключение игрока до takeover сбрасывает Opener.
             playerMan.SetAttachedEntity(session, null);
@@ -421,6 +550,9 @@ public sealed class ObrNadzorIntegrationTests
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(select1, Is.True);
+            Assert.That(opener1, Is.EqualTo(actor));
+
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             Assert.That(comp.Opener, Is.Null);
             Assert.That(comp.TargetBeacon, Is.Null);
@@ -433,8 +565,8 @@ public sealed class ObrNadzorIntegrationTests
             var session = playerMan.Sessions.First();
             playerMan.SetAttachedEntity(session, actor);
 
-            Assert.That(nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon)), Is.True);
-            Assert.That(nadzor.TryStartTakeover((console, comp), actor), Is.True);
+            select2 = nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon));
+            takeover2 = nadzor.TryStartTakeover((console, comp), actor);
 
             var powerEv = new PowerChangedEvent(false, 0);
             entMan.EventBus.RaiseLocalEvent(console, ref powerEv);
@@ -444,6 +576,9 @@ public sealed class ObrNadzorIntegrationTests
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(select2, Is.True);
+            Assert.That(takeover2, Is.True);
+
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             Assert.That(comp.RemoteEntity, Is.Null);
             Assert.That(comp.OperatorBody, Is.Null);
@@ -454,8 +589,8 @@ public sealed class ObrNadzorIntegrationTests
         await server.WaitPost(() =>
         {
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
-            Assert.That(nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon)), Is.True);
-            Assert.That(nadzor.TryStartTakeover((console, comp), actor), Is.True);
+            select3 = nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon));
+            takeover3 = nadzor.TryStartTakeover((console, comp), actor);
 
             mobState.ChangeMobState(actor, MobState.Dead);
         });
@@ -464,12 +599,219 @@ public sealed class ObrNadzorIntegrationTests
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(select3, Is.True);
+            Assert.That(takeover3, Is.True);
+
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             Assert.That(comp.RemoteEntity, Is.Null);
             Assert.That(comp.OperatorBody, Is.Null);
             Assert.That(entMan.HasComponent<ObrNadzorOperatorComponent>(actor), Is.False);
         });
 
+        // 4) Нажатие кнопки «Снять контроль» в консоли закрывает UI консоли и выкидывает из глаза на станции.
+        await server.WaitPost(() =>
+        {
+            mobState.ChangeMobState(actor, MobState.Alive);
+
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            comp.OversightDelay = TimeSpan.Zero;
+            uiSys.OpenUi(console, ObrNadzorUiKey.Key, actor);
+            select4 = nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon));
+            takeover4 = nadzor.TryStartTakeover((console, comp), actor);
+            uiOpenedBeforeRelease = uiSys.IsUiOpen(console, ObrNadzorUiKey.Key, actor);
+            if (comp.RemoteEntity != null && entMan.TryGetEntity(comp.RemoteEntity, out var resolvedEye))
+                eye4 = resolvedEye.Value;
+
+            uiSys.RaiseUiMessage(console, ObrNadzorUiKey.Key, new ObrNadzorReleaseSessionBuiMsg { Actor = actor });
+        });
+
+        await pair.RunTicksSync(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(select4, Is.True);
+            Assert.That(takeover4, Is.True);
+            Assert.That(uiOpenedBeforeRelease, Is.True);
+
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            Assert.That(uiSys.IsUiOpen(console, ObrNadzorUiKey.Key, actor), Is.False);
+            Assert.That(uiSys.IsUiOpen(console, ObrNadzorUiKey.Key), Is.False);
+            Assert.That(comp.RemoteEntity, Is.Null);
+            Assert.That(comp.OperatorBody, Is.Null);
+            Assert.That(entMan.Deleted(eye4), Is.True);
+            Assert.That(entMan.HasComponent<ObrNadzorOperatorComponent>(actor), Is.False);
+            Assert.That(entMan.HasComponent<ObrNadzorSessionComponent>(actor), Is.False);
+            Assert.That(entMan.HasComponent<StationAiOverlayComponent>(actor), Is.False);
+            Assert.That(entMan.HasComponent<RelayInputMoverComponent>(actor), Is.False);
+        });
+
         await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TakeoverGuardsTripFlagAndActionRelease()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var xformSys = server.System<SharedTransformSystem>();
+        var nadzor = server.System<ObrNadzorSystem>();
+        var accessSystem = server.System<AccessSystem>();
+        var stationSys = server.System<StationSystem>();
+
+        var stationMapA = await pair.CreateTestMap();
+        var stationMapB = await pair.CreateTestMap();
+
+        var console = EntityUid.Invalid;
+        var actor = EntityUid.Invalid;
+        var beacon = EntityUid.Invalid;
+        var apc = EntityUid.Invalid;
+        var staleEye = EntityUid.Invalid;
+
+        var selectInitial = false;
+        var takeoverWithoutAccess = false;
+        var selectAfterRegrant = false;
+        var takeoverStationChanged = false;
+        var selectValid = false;
+        var takeoverValid = false;
+        var actionReleaseHandled = false;
+
+        await server.WaitPost(() =>
+        {
+            stationSys.InitializeNewStation(
+                new StationConfig { StationPrototype = "StandardNanotrasenStation", StationComponentOverrides = new() },
+                [stationMapA.Grid.Owner]);
+            stationSys.InitializeNewStation(
+                new StationConfig { StationPrototype = "StandardNanotrasenStation", StationComponentOverrides = new() },
+                [stationMapB.Grid.Owner]);
+
+            entMan.EnsureComponent<NavMapComponent>(stationMapA.Grid.Owner);
+            entMan.EnsureComponent<NavMapComponent>(stationMapB.Grid.Owner);
+
+            beacon = entMan.SpawnEntity(null, stationMapA.GridCoords);
+            entMan.EnsureComponent<NavMapBeaconComponent>(beacon);
+            apc = entMan.SpawnEntity("APCBasic", stationMapA.GridCoords);
+
+            console = entMan.SpawnEntity(ConsoleId, stationMapA.GridCoords);
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            comp.BlackoutDuration = TimeSpan.FromSeconds(0.35);
+            comp.OversightDelay = TimeSpan.Zero;
+
+            actor = entMan.SpawnEntity("MobHuman", stationMapA.GridCoords);
+            GrantCentralCommandAccess(entMan, accessSystem, actor);
+
+            // 1) Потеря доступа ЦК после выбора маяка блокирует захват.
+            selectInitial = nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon));
+            RevokeCentralCommandAccess(entMan, accessSystem, actor);
+            takeoverWithoutAccess = nadzor.TryStartTakeover((console, comp), actor);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(selectInitial, Is.True);
+            Assert.That(takeoverWithoutAccess, Is.False);
+
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            Assert.That(comp.RemoteEntity, Is.Null);
+            Assert.That(entMan.HasComponent<ObrNadzorSessionComponent>(actor), Is.False);
+            Assert.That(entMan.GetComponent<ApcComponent>(apc).MainBreakerEnabled, Is.True);
+        });
+
+        await server.WaitPost(() =>
+        {
+            // 2) Перенос маяка на другую станцию сбрасывает выбор и блокирует захват.
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            GrantCentralCommandAccess(entMan, accessSystem, actor);
+            selectAfterRegrant = nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon));
+            xformSys.SetCoordinates(beacon, stationMapB.GridCoords);
+            takeoverStationChanged = nadzor.TryStartTakeover((console, comp), actor);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(selectAfterRegrant, Is.True);
+            Assert.That(takeoverStationChanged, Is.False);
+
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            Assert.That(comp.Opener, Is.Null);
+            Assert.That(comp.TargetBeacon, Is.Null);
+            Assert.That(comp.TargetStation, Is.Null);
+            Assert.That(comp.RemoteEntity, Is.Null);
+        });
+
+        await server.WaitPost(() =>
+        {
+            // 3) Возврат маяка на станцию A: блэкаут + перегрузка APC (TripFlag) + сторонний глаз не ломает сессию.
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            xformSys.SetCoordinates(beacon, stationMapA.GridCoords);
+            selectValid = nadzor.TrySelectBeacon((console, comp), actor, entMan.GetNetEntity(beacon));
+            takeoverValid = nadzor.TryStartTakeover((console, comp), actor);
+
+            var apcComp = entMan.GetComponent<ApcComponent>(apc);
+            apcComp.TripFlag = true;
+
+            staleEye = entMan.SpawnEntity(EyeId, stationMapA.GridCoords);
+            var staleMarker = entMan.EnsureComponent<ObrNadzorEyeComponent>(staleEye);
+            staleMarker.Console = console;
+            entMan.DeleteEntity(staleEye);
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(selectValid, Is.True);
+            Assert.That(takeoverValid, Is.True);
+
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            Assert.That(comp.RemoteEntity, Is.Not.Null);
+            Assert.That(entMan.HasComponent<ObrNadzorSessionComponent>(actor), Is.True);
+        });
+
+        // После окончания блэкаута APC с TripFlag остаётся отключённым и сохраняет TripFlag.
+        await pair.RunSeconds(0.45f);
+
+        await server.WaitAssertion(() =>
+        {
+            var apcComp = entMan.GetComponent<ApcComponent>(apc);
+            Assert.That(apcComp.MainBreakerEnabled, Is.False);
+            Assert.That(apcComp.TripFlag, Is.True);
+        });
+
+        // Снятие контроля через событие действия ObrNadzorReleaseSessionEvent.
+        await server.WaitPost(() =>
+        {
+            var ev = new ObrNadzorReleaseSessionEvent { Performer = actor };
+            entMan.EventBus.RaiseLocalEvent(actor, ev, broadcast: true);
+            actionReleaseHandled = ev.Handled;
+        });
+
+        await pair.RunTicksSync(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(actionReleaseHandled, Is.True);
+
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            Assert.That(comp.RemoteEntity, Is.Null);
+            Assert.That(comp.OperatorBody, Is.Null);
+            Assert.That(entMan.HasComponent<ObrNadzorSessionComponent>(actor), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    private static void GrantCentralCommandAccess(IEntityManager entMan, AccessSystem accessSystem, EntityUid actor)
+    {
+        var access = entMan.EnsureComponent<AccessComponent>(actor);
+        accessSystem.TrySetTags(actor, [CentralCommandAccess], access);
+    }
+
+    private static void RevokeCentralCommandAccess(IEntityManager entMan, AccessSystem accessSystem, EntityUid actor)
+    {
+        if (!entMan.TryGetComponent<AccessComponent>(actor, out var access))
+            return;
+
+        accessSystem.TrySetTags(actor, Array.Empty<ProtoId<AccessLevelPrototype>>(), access);
     }
 }

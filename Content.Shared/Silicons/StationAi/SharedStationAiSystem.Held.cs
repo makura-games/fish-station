@@ -153,6 +153,11 @@ public abstract partial class SharedStationAiSystem
 
     private void OnHeldInteraction(Entity<StationAiHeldComponent> ent, ref InteractionAttemptEvent args)
     {
+        // Fish-start: оператор надзора может взаимодействовать со своей консолью (например, чтобы снять контроль через кнопку в UI)
+        if (TryComp<ObrNadzorOperatorComponent>(ent, out var nadzorOp) && args.Target == nadzorOp.Console)
+            return;
+        // Fish-end
+
         // Cancel if it's not us or something with a whitelist, or whitelist is disabled.
         args.Cancelled = (!TryComp(args.Target, out StationAiWhitelistComponent? whitelistComponent)
                           || !whitelistComponent.Enabled)

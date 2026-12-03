@@ -19,6 +19,7 @@ public sealed partial class CommunicationsConsoleMenu
     [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private IPrototypeManager _protoManager = default!;
     private readonly List<(ProtoId<AlertLevelPrototype> Level, CheckBox Control)> _additionalAlertControls = new();
+    private readonly List<(NetEntity Station, string Name)> _cachedAlertStations = new();
     private bool _updatingAdditionalAlertControls;
     // Fish-end
 
@@ -135,14 +136,14 @@ public sealed partial class CommunicationsConsoleMenu
 
             checkBox.OnToggled += args =>
             {
-                if (_updatingAdditionalAlertControls)
+                if (_updatingAdditionalAlertControls) // Fish-edit: пропускаем программное обновление чекбокса
                     return;
 
                 checkBox.Disabled = true;
                 OnAdditionalAlertLevel?.Invoke(alert.Level, args.Pressed);
             };
             AdditionalAlertLevelsContainer.AddChild(checkBox);
-            _additionalAlertControls.Add((alert.Level, checkBox));
+            _additionalAlertControls.Add((alert.Level, checkBox)); // Fish-edit: сохраняем контрол в кэш для точечного обновления
         }
 
         AdditionalAlertLevelsSection.Visible = alerts.Count > 0;
@@ -157,12 +158,13 @@ public sealed partial class CommunicationsConsoleMenu
         bool hasAccess)
     {
         // Fish-start: не пересоздаём список станций, если состав и имена не изменились
-        var sameStations = AlertStationButton.ItemCount == stations.Count;
+        var sameStations = _cachedAlertStations.Count == stations.Count && AlertStationButton.ItemCount == stations.Count;
         if (sameStations)
         {
             for (var i = 0; i < stations.Count; i++)
             {
-                if (AlertStationButton.GetItemMetadata(i) is not NetEntity itemStation || itemStation != stations[i].Station)
+                if (_cachedAlertStations[i].Station != stations[i].Station
+                    || !string.Equals(_cachedAlertStations[i].Name, stations[i].Name, StringComparison.Ordinal))
                 {
                     sameStations = false;
                     break;
@@ -172,9 +174,11 @@ public sealed partial class CommunicationsConsoleMenu
 
         if (!sameStations)
         {
+            _cachedAlertStations.Clear();
             AlertStationButton.Clear();
             foreach (var station in stations)
             {
+                _cachedAlertStations.Add((station.Station, station.Name));
                 AlertStationButton.AddItem(station.Name);
                 AlertStationButton.SetItemMetadata(AlertStationButton.ItemCount - 1, station.Station);
 

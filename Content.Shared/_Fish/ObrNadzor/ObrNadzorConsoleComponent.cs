@@ -18,7 +18,13 @@ public sealed partial class ObrNadzorConsoleComponent : Component
     public TimeSpan BlackoutDuration = TimeSpan.FromSeconds(15);
 
     /// <summary>
-    /// Дополнительный уровень тревоги "Надзор", вводимый по окончании блэкаута при взятии контроля.
+    /// Задержка после окончания блэкаута перед активацией дополнительного кода «Надзор».
+    /// </summary>
+    [DataField]
+    public TimeSpan OversightDelay = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Дополнительный уровень тревоги "Надзор", вводимый с задержкой после окончания блэкаута при взятии контроля.
     /// </summary>
     [DataField]
     public ProtoId<AlertLevelPrototype> OversightAlertLevel = "FishNadzor";

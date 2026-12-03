@@ -27,8 +27,8 @@ public sealed partial class ObrNadzorSystem
         if (!_consoleQuery.TryComp(session.Console, out var console))
             return;
 
-        EndSession((session.Console, console));
-        args.Handled = true;
+        if (TryReleaseSession((session.Console, console), args.Performer))
+            args.Handled = true;
     }
 
     private void OnSessionShutdown(Entity<ObrNadzorSessionComponent> ent, ref ComponentShutdown args)
@@ -69,16 +69,12 @@ public sealed partial class ObrNadzorSystem
         if (!_consoleQuery.TryComp(ent.Comp.Console, out var console))
             return;
 
-        // Глаз уже удаляется — EndSession не должен QueueDel его повторно.
-        if (console.RemoteEntity != null && TryGetEntity(console.RemoteEntity, out var eye) && eye == ent.Owner)
-        {
-            console.RemoteEntity = null;
-            Dirty(ent.Comp.Console, console);
-        }
-
-        // Уже чистимся из EndSession — повторный заход не нужен.
-        if (console.OperatorBody == null && console.RemoteEntity == null)
+        if (console.RemoteEntity == null || !TryGetEntity(console.RemoteEntity, out var eye) || eye != ent.Owner)
             return;
+
+        // Глаз уже удаляется — EndSession не должен QueueDel его повторно.
+        console.RemoteEntity = null;
+        Dirty(ent.Comp.Console, console);
 
         EndSession((ent.Comp.Console, console));
     }
@@ -88,14 +84,21 @@ public sealed partial class ObrNadzorSystem
         if (ent.Comp.RemoteEntity == null)
             return false;
 
-        // Снять контроль: сам оператор, либо другой с доступом ЦК.
-        return actor == ent.Comp.OperatorBody || _access.IsAllowed(actor, ent);
+        // Снять контроль: сам оператор, либо другой с доступом ЦК (без записи в журнал доступа на этапе проверки).
+        return actor == ent.Comp.OperatorBody || HasConsoleAccess(ent, actor);
     }
 
     public bool TryReleaseSession(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
     {
         if (!CanReleaseSession(ent, actor))
             return false;
+
+        if (actor != ent.Comp.OperatorBody
+            && _accessReaderQuery.TryComp(ent.Owner, out var reader)
+            && !_tag.HasTag(actor, PreventAccessLoggingTag))
+        {
+            _access.LogAccess((ent.Owner, reader), actor);
+        }
 
         EndSession(ent);
         return true;
@@ -106,7 +109,8 @@ public sealed partial class ObrNadzorSystem
         EntityUid actor,
         out EntityUid beacon,
         [NotNullWhen(true)] out EntityUid? station,
-        out bool invalidBeacon)
+        out bool invalidBeacon,
+        bool quiet = false)
     {
         beacon = default;
         station = null;
@@ -114,7 +118,8 @@ public sealed partial class ObrNadzorSystem
 
         if (ent.Comp.RemoteEntity != null)
         {
-            _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
             return false;
         }
 
@@ -123,20 +128,48 @@ public sealed partial class ObrNadzorSystem
             && !existingSession.Ending
             && existingSession.LifeStage <= ComponentLifeStage.Running)
         {
-            _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
+            return false;
+        }
+
+        // Не затираем чужой relay, overlay ИИ или активную цель глаза у оператора.
+        if (_relayQuery.HasComp(actor)
+            || _stationAiOverlayQuery.HasComp(actor)
+            || (_eyeQuery.TryComp(actor, out var eyeComp) && eyeComp.Target != null))
+        {
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("obr-nadzor-operator-busy"), actor, actor);
+            return false;
+        }
+
+        if (!HasConsoleAccess(ent, actor))
+        {
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("lock-comp-has-user-access-fail"), ent, actor);
             return false;
         }
 
         if (ent.Comp.Opener != actor || ent.Comp.TargetBeacon is not { } targetBeacon)
         {
-            _popup.PopupEntity(Loc.GetString("obr-nadzor-need-observe"), actor, actor);
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("obr-nadzor-need-observe"), actor, actor);
             return false;
         }
 
         beacon = targetBeacon;
         if (!TryValidateBeacon(ent, beacon, out station))
         {
-            _popup.PopupEntity(Loc.GetString("obr-nadzor-no-station"), actor, actor);
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("obr-nadzor-no-station"), actor, actor);
+            invalidBeacon = true;
+            return false;
+        }
+
+        if (ent.Comp.TargetStation == null || station != ent.Comp.TargetStation)
+        {
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("obr-nadzor-beacon-station-changed"), actor, actor);
             invalidBeacon = true;
             return false;
         }
@@ -157,13 +190,17 @@ public sealed partial class ObrNadzorSystem
             return false;
         }
 
-        // Если код "Надзор" ещё не введён — сразу проигрываем nadzor.ogg и запускаем блэкаут, а сам код "Надзор" (с объявлением) введётся по его окончании.
+        // Если код "Надзор" ещё не введён — сразу проигрываем nadzor.ogg и запускаем блэкаут, а сам код "Надзор" введётся с задержкой после окончания блэкаута.
         if (!_alertLevel.IsLevelActive(station.Value, ent.Comp.OversightAlertLevel))
         {
             if (!_blackoutStates.ContainsKey(station.Value))
                 PlayOversightStartSound(station.Value, ent.Comp.OversightAlertLevel);
 
-            BeginStationBlackout(station.Value, ent.Comp.BlackoutDuration, ent.Comp.OversightAlertLevel);
+            BeginStationBlackout(
+                station.Value,
+                ent.Comp.BlackoutDuration,
+                ent.Comp.OversightAlertLevel,
+                ent.Comp.OversightDelay);
         }
 
         var eye = SpawnAtPosition(ent.Comp.RemoteEntityProto, Transform(beacon).Coordinates);
@@ -232,8 +269,14 @@ public sealed partial class ObrNadzorSystem
         if (remote != null && TryGetEntity(remote, out var eye) && Exists(eye.Value))
             QueueDel(eye.Value);
 
-        // Консоль может уже удаляться — UI только если ещё жива.
+        if (body != null && Exists(body.Value) && !TerminatingOrDeleted(body.Value))
+            _ui.CloseUserUis(body.Value);
+
+        // Консоль может уже удаляться — закрываем окно и обновляем состояние только если ещё жива.
         if (Exists(ent.Owner) && !Terminating(ent.Owner))
+        {
+            _ui.CloseUi(ent.Owner, ObrNadzorUiKey.Key);
             RefreshUiState(ent);
+        }
     }
 }

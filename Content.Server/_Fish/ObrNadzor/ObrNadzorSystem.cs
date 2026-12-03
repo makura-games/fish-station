@@ -1,12 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server.Actions;
+using Content.Server.Administration.Logs;
+using Content.Server.Chat.Managers;
 using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Radio;
 using Content.Shared._Fish.ObrNadzor;
+using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.AlertLevel;
+using Content.Shared.Chat;
+using Content.Shared.Database;
 using Content.Shared.Electrocution;
 using Content.Shared.Eye;
 using Content.Shared.GameTicking;
@@ -15,6 +20,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Mobs;
+using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Overlays;
 using Content.Shared.Pinpointer;
@@ -25,12 +31,14 @@ using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station;
 using Content.Shared.Station.Components;
+using Content.Shared.Tag;
 using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._Fish.ObrNadzor;
 
@@ -38,19 +46,23 @@ public sealed partial class ObrNadzorSystem : EntitySystem
 {
     [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private ActionsSystem _actions = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;
     [Dependency] private AlertLevelSystem _alertLevel = default!;
     [Dependency] private ApcSystem _apc = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private IChatManager _chatManager = default!;
     [Dependency] private SharedEyeSystem _eye = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMoverController _mover = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedStationSystem _station = default!;
+    [Dependency] private TagSystem _tag = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedVirtualItemSystem _virtualItem = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
 
+    [Dependency] private EntityQuery<AccessReaderComponent> _accessReaderQuery = default!;
     [Dependency] private EntityQuery<ActiveRadioComponent> _activeRadioQuery = default!;
     [Dependency] private EntityQuery<ApcComponent> _apcQuery = default!;
     [Dependency] private EntityQuery<EyeComponent> _eyeQuery = default!;
@@ -63,6 +75,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
     [Dependency] private EntityQuery<ObrNadzorConsoleComponent> _consoleQuery = default!;
     [Dependency] private EntityQuery<ObrNadzorOperatorComponent> _operatorQuery = default!;
     [Dependency] private EntityQuery<ObrNadzorSessionComponent> _sessionQuery = default!;
+    [Dependency] private EntityQuery<RelayInputMoverComponent> _relayQuery = default!;
     [Dependency] private EntityQuery<ShowCrewIconsComponent> _crewIconsQuery = default!;
     [Dependency] private EntityQuery<ShowElectrocutionHUDComponent> _electrocutionHudQuery = default!;
     [Dependency] private EntityQuery<ShowHealthBarsComponent> _healthBarsQuery = default!;
@@ -70,9 +83,11 @@ public sealed partial class ObrNadzorSystem : EntitySystem
     [Dependency] private EntityQuery<ShowJobIconsComponent> _jobIconsQuery = default!;
     [Dependency] private EntityQuery<ShowSatiationIconsComponent> _satiationIconsQuery = default!;
     [Dependency] private EntityQuery<StationAiHeldComponent> _stationAiHeldQuery = default!;
+    [Dependency] private EntityQuery<StationAiOverlayComponent> _stationAiOverlayQuery = default!;
     [Dependency] private EntityQuery<StationMemberComponent> _stationMemberQuery = default!;
 
     private static readonly EntProtoId ReleaseAction = "FishActionObrNadzorRelease";
+    private static readonly ProtoId<TagPrototype> PreventAccessLoggingTag = "PreventAccessLogging";
 
     public override void Initialize()
     {
@@ -104,6 +119,12 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         SubscribeLocalEvent<PlayerDetachedEvent>(OnAnyPlayerDetached);
         SubscribeLocalEvent<RadioReceiveAttemptEvent>(OnRadioReceiveAttempt);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        CancelPendingBlackouts();
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
@@ -299,5 +320,16 @@ public sealed partial class ObrNadzorSystem : EntitySystem
             return false;
 
         return ent.Comp.StationWhitelist.Contains(meta.EntityPrototype.ID);
+    }
+
+    private bool HasConsoleAccess(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        if (!_accessReaderQuery.TryComp(ent.Owner, out var reader) || !reader.Enabled)
+            return true;
+
+        var accessSources = _access.FindPotentialAccessItems(actor);
+        var access = _access.FindAccessTags(actor, accessSources);
+        _access.FindStationRecordKeys(actor, out var stationKeys, accessSources);
+        return _access.IsAllowed(access, stationKeys, ent.Owner, reader);
     }
 }

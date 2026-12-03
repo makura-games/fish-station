@@ -35,13 +35,22 @@ public sealed partial class ObrNadzorSystem
         Entity<ObrNadzorConsoleComponent> ent,
         EntityUid actor,
         EntityUid beacon,
-        [NotNullWhen(true)] out EntityUid? station)
+        [NotNullWhen(true)] out EntityUid? station,
+        bool quiet = false)
     {
         station = null;
 
         if (ent.Comp.RemoteEntity != null)
         {
-            _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
+            return false;
+        }
+
+        if (!HasConsoleAccess(ent, actor))
+        {
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("lock-comp-has-user-access-fail"), ent, actor);
             return false;
         }
 

@@ -1,6 +1,6 @@
 - type: entity
   id: FishActionObrNadzorRelease
-  name: End remote control
+  name: end remote control
   description: Leave the surveillance eye and return to your body view at the console.
   suffix: Fish
   components:
