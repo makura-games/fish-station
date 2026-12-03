@@ -1663,20 +1663,7 @@ public sealed class CentCommSupplyTest
         });
         await client.WaitPost(() =>
             client.ResolveDependency<ILocalizationManager>().SetCulture(CultureInfo.GetCultureInfo("ru-RU")));
-        var clientOptions = client.ClientOptions!;
-        var observerOptions = new RobustIntegrationTest.ClientIntegrationOptions
-        {
-            ContentAssemblies = clientOptions.ContentAssemblies,
-            ContentStart = clientOptions.ContentStart,
-            LoadTestAssembly = clientOptions.LoadTestAssembly,
-            Options = clientOptions.Options,
-            BeforeStart = clientOptions.BeforeStart,
-        };
-        foreach (var (cvar, value) in clientOptions.CVarOverrides)
-            observerOptions.CVarOverrides.Add(cvar, value);
-
-        using var observer = new RobustIntegrationTest.ClientIntegrationInstance(observerOptions);
-        await observer.Connect(server);
+        using var observer = await ConnectObserverAsync(client.ClientOptions!, server);
 
         // 20 тиков достаточно для доставки состояния и сообщений между сервером и двумя клиентами.
         const int NetworkSyncTicks = 20;
@@ -1879,6 +1866,51 @@ public sealed class CentCommSupplyTest
         await observer.WaitPost(() => observer.ResolveDependency<IClientNetManager>().ClientDisconnect("Test finished"));
         await RunTicks(10);
         await pair.CleanReturnAsync();
+    }
+
+    private static async Task<RobustIntegrationTest.ClientIntegrationInstance> ConnectObserverAsync(
+        RobustIntegrationTest.ClientIntegrationOptions clientOptions,
+        RobustIntegrationTest.ServerIntegrationInstance server)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var observerOptions = new RobustIntegrationTest.ClientIntegrationOptions
+            {
+                ContentAssemblies = clientOptions.ContentAssemblies,
+                ContentStart = clientOptions.ContentStart,
+                LoadTestAssembly = clientOptions.LoadTestAssembly,
+                Options = clientOptions.Options,
+                BeforeStart = clientOptions.BeforeStart,
+            };
+            foreach (var (cvar, value) in clientOptions.CVarOverrides)
+                observerOptions.CVarOverrides.Add(cvar, value);
+
+            var candidate = new RobustIntegrationTest.ClientIntegrationInstance(observerOptions);
+            try
+            {
+                await candidate.Connect(server);
+                return candidate;
+            }
+            catch (Exception ex) when (attempt < 2 && IsPrototypeVariantFreezeRace(ex))
+            {
+                candidate.Dispose();
+            }
+        }
+    }
+
+    private static bool IsPrototypeVariantFreezeRace(Exception ex)
+    {
+        for (var current = ex; current != null; current = current.InnerException)
+        {
+            if (current is AggregateException agg && agg.InnerExceptions.Any(IsPrototypeVariantFreezeRace))
+                return true;
+
+            if (current is ArgumentNullException &&
+                (current.StackTrace?.Contains("PrototypeManager", StringComparison.Ordinal) ?? false))
+                return true;
+        }
+
+        return false;
     }
 
     [Test]

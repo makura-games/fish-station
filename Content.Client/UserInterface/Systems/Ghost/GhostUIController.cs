@@ -127,6 +127,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
 
         Gui.Visible = true;
         UpdateGui();
+        Gui.UpdateDmArena(_dmArenaCount, _dmArenaEnabled, _dmArenaOpensAt); // Fish-edit - сразу обновляем таймер ДМ арены при показе окна
     }
 
     private void OnPlayerDetached()
@@ -189,7 +190,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         Gui.TargetWindow.OnWarpToRandomClicked += OnWarpToRandomClicked;
 
         UpdateGui();
-        Gui.UpdateDmArena(_dmArenaCount, _dmArenaEnabled); // Fish-edit
+        Gui.UpdateDmArena(_dmArenaCount, _dmArenaEnabled, _dmArenaOpensAt); // Fish-edit - передаём время открытия арены для обратного отсчёта на кнопке
     }
 
     public void UnloadGui()
@@ -208,10 +209,11 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         Gui.Hide();
     }
 
-    // Fish-start
+    // Fish-start - состояние и обработчик счётчика ДМ арены с временем открытия
     // Состояние хранится, чтобы применить его после пересоздания GUI
     private int _dmArenaCount;
     private bool _dmArenaEnabled;
+    private TimeSpan? _dmArenaOpensAt;
 
     private void DmArenaPressed()
     {
@@ -222,7 +224,9 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
     {
         _dmArenaCount = ev.Count;
         _dmArenaEnabled = ev.Enabled;
-        Gui?.UpdateDmArena(ev.Count, ev.Enabled);
+        _dmArenaOpensAt = ev.OpensAt;
+        // Gui?.UpdateDmArena(ev.Count, ev.Enabled);
+        Gui?.UpdateDmArena(ev.Count, ev.Enabled, ev.OpensAt);
     }
     // Fish-end
 

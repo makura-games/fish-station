@@ -29,6 +29,11 @@ public abstract partial class GameRuleSystem<T> where T : IComponent
         var query = QueryAllRules();
         while (query.MoveNext(out var uid, out _, out var gameRule))
         {
+            // Fish-start - уже завершённые правила не должны отменять старт раунда при fallback
+            if (HasComp<EndedGameRuleComponent>(uid))
+                continue;
+            // Fish-end
+
             if (gameRule.CancelPresetOnTooFewPlayers &&
                 gameRule.MinCommandStaff > 0 &&
                 !HasEnoughCommandCandidates(args, gameRule.MinCommandStaff))

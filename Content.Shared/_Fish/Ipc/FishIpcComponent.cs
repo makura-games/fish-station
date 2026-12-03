@@ -7,7 +7,7 @@ namespace Content.Shared._Fish.Ipc;
 /// <summary>
 /// Маркер шасси КПБ (Paradise Machine / IPC) с параметрами энергосистемы.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class FishIpcComponent : Component
 {
     /// <summary>
@@ -85,4 +85,10 @@ public sealed partial class FishIpcComponent : Component
     /// </summary>
     [ViewVariables]
     public bool SuppressDamageBuzz;
+
+    /// <summary>
+    /// Время последнего замера crit-brute (сдвигается при паузе карты).
+    /// </summary>
+    [ViewVariables, AutoPausedField]
+    public TimeSpan? LastCritBruteTime;
 }
