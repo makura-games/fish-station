@@ -308,7 +308,7 @@
 
 - type: randomHumanoidSettings
   id: FishMarsocLight
-  parent: EventHumanoidERTSunrise
+  parent: FishEventHumanoidERT
   speciesBlacklist:
   - Diona
   - Vox

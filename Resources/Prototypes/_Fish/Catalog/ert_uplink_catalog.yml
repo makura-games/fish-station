@@ -14,6 +14,20 @@
         tags:
           - CBURN
 
+- type: listing
+  id: FishERTUplinkHardsuitERTSecurity
+  productEntity: FishClothingOuterHardsuitERTSecurity
+  icon: { sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertsecurity.rsi, state: icon }
+  cost:
+    Crystallite: 10
+  categories:
+    - NTEquipment
+  conditions:
+    - !type:StoreWhitelistCondition
+      whitelist:
+        tags:
+          - ERTRed
+          - ERTGamma
 # region Ближний бой
 - type: listing
   id: FishERTUplinkHammer
