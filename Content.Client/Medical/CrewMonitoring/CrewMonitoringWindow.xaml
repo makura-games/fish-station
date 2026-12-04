@@ -39,6 +39,11 @@
 
         <!-- Footer -->
         <BoxContainer Orientation="Vertical">
+            <!-- Fish-start - переключатель игнорирования неизвестных датчиков при формировании тревоги -->
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="10 2 5 0">
+                <CheckBox Name="IgnoreUnknownSensorsToggle" Text="{Loc crew-monitoring-ignore-unknown-sensors}" HorizontalAlignment="Center" />
+            </BoxContainer>
+            <!-- Fish-end -->
             <PanelContainer StyleClasses="LowDivider" />
             <BoxContainer Orientation="Horizontal" Margin="10 2 5 0" VerticalAlignment="Bottom">
                 <Label Text="{Loc crew-monitoring-ui-flavor-left-label}" StyleClasses="WindowFooterText" />

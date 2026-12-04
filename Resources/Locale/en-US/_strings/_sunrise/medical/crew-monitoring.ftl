@@ -5,3 +5,6 @@ crew-monitoring-ui-no-sensors-label = Server found, no matching sensors
 
 item-toggle-deactivate-alert = Deactivate alert
 item-toggle-activate-alert = Activate alert
+
+# Fish-edit
+crew-monitoring-ignore-unknown-sensors = Ignore unknown sensors

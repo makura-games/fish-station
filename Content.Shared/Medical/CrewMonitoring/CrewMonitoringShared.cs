@@ -15,14 +15,24 @@ public sealed class CrewMonitoringState : BoundUserInterfaceState
     public List<SuitSensorStatus> Sensors;
     public bool CorpseAlertEnabled;
 
-    public CrewMonitoringState(List<SuitSensorStatus> sensors, bool corpseAlertEnabled = false)
+    // Fish-edit - игнорирование неизвестных датчиков при формировании тревоги
+    public bool IgnoreUnknownSensorsEnabled;
+
+    public CrewMonitoringState(List<SuitSensorStatus> sensors, bool corpseAlertEnabled = false, bool ignoreUnknownSensorsEnabled = false)
     {
         Sensors = sensors;
         CorpseAlertEnabled = corpseAlertEnabled;
+        IgnoreUnknownSensorsEnabled = ignoreUnknownSensorsEnabled;
     }
 }
 
 [Serializable, NetSerializable]
 public sealed class CrewMonitoringToggleCorpseAlertMessage : BoundUserInterfaceMessage
+{
+}
+
+// Fish-edit - переключение игнорирования неизвестных датчиков при формировании тревоги
+[Serializable, NetSerializable]
+public sealed class CrewMonitoringToggleIgnoreUnknownSensorsMessage : BoundUserInterfaceMessage
 {
 }

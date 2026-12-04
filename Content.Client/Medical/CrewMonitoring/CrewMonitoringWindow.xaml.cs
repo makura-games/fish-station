@@ -41,8 +41,25 @@ public sealed partial class CrewMonitoringWindow : FancyWindow
         _spriteSystem = _entManager.System<SpriteSystem>();
 
         NavMap.TrackedEntitySelectedAction += SetTrackedEntityFromNavMap;
+        // Fish-start - переключатель игнорирования неизвестных датчиков при формировании тревоги
+        IgnoreUnknownSensorsToggle.OnToggled += OnIgnoreUnknownSensorsTogglePressed;
+        UpdateIgnoreUnknownSensorsToggle(false);
     }
 
+
+    public event Action? OnIgnoreUnknownSensorsPressed;
+
+    public void UpdateIgnoreUnknownSensorsToggle(bool enabled)
+    {
+        IgnoreUnknownSensorsToggle.Pressed = enabled;
+    }
+
+    private void OnIgnoreUnknownSensorsTogglePressed(BaseButton.ButtonToggledEventArgs args)
+    {
+        IgnoreUnknownSensorsToggle.Pressed = args.Pressed;
+        OnIgnoreUnknownSensorsPressed?.Invoke();
+    }
+   // Fish-end
     public void Set(string stationName, EntityUid? mapUid)
     {
         _blipTexture = _spriteSystem.Frame0(new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/NavMap/beveled_circle.png")));

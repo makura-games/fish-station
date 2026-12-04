@@ -15,6 +15,16 @@ public sealed partial class CrewMonitoringCorpseAlertComponent : Component
     [DataField]
     public bool DoCorpseAlert = false;
 
+    // Fish-start - игнорирование неизвестных датчиков при формировании сигнала тревоги
+    /// <summary>
+    ///     Whether unknown sensors should be ignored when forming the corpse alarm signal.
+    ///     Unknown sensors remain visible in the monitor; only the alarm triggered by them is disabled.
+    ///     Known sensors are processed as usual.
+    /// </summary>
+    [DataField]
+    public bool IgnoreUnknownSensors = false;
+    // Fish-end
+
     /// <summary>
     ///     Определяет, отображается ли verb для переключения оповещения.
     /// </summary>

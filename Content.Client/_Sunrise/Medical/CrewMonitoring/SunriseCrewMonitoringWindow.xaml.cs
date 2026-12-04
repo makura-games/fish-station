@@ -54,6 +54,10 @@ public sealed partial class SunriseCrewMonitoringWindow : FancyWindow
 
         CorpseAlertToggle.OnToggled += OnCorpseAlertTogglePressed;
         UpdateCorpseAlertToggle(false);
+        // Fish-start - переключатель игнорирования неизвестных датчиков при формировании тревоги
+        IgnoreUnknownSensorsToggle.OnToggled += OnIgnoreUnknownSensorsTogglePressed;
+        UpdateIgnoreUnknownSensorsToggle(false);
+        // Fish-end
     }
 
     public void Set(string stationName, EntityUid? mapUid)
@@ -476,6 +480,19 @@ public sealed partial class SunriseCrewMonitoringWindow : FancyWindow
         CorpseAlertToggle.Disabled = true;
         _boundUserInterface?.SendMessage(new CrewMonitoringToggleCorpseAlertMessage());
     }
+
+    // Fish-start - переключатель игнорирования неизвестных датчиков при формировании тревоги
+    public void UpdateIgnoreUnknownSensorsToggle(bool enabled)
+    {
+        IgnoreUnknownSensorsToggle.Pressed = enabled;
+    }
+
+    private void OnIgnoreUnknownSensorsTogglePressed(BaseButton.ButtonToggledEventArgs args)
+    {
+        IgnoreUnknownSensorsToggle.Pressed = args.Pressed;
+        _boundUserInterface?.SendMessage(new CrewMonitoringToggleIgnoreUnknownSensorsMessage());
+    }
+    // Fish-end
 
     protected override void Dispose(bool disposing)
     {

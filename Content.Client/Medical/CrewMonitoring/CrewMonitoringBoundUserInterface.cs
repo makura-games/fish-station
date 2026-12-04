@@ -31,6 +31,12 @@ public sealed class CrewMonitoringBoundUserInterface : BoundUserInterface
 
         _menu = this.CreateWindow<CrewMonitoringWindow>();
         _menu.Set(stationName, gridUid);
+        // Fish-start - переключатель игнорирования неизвестных датчиков при формировании тревоги
+        _menu.OnIgnoreUnknownSensorsPressed += () =>
+        {
+            SendMessage(new CrewMonitoringToggleIgnoreUnknownSensorsMessage());
+        };
+        // Fish-end
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
@@ -42,6 +48,7 @@ public sealed class CrewMonitoringBoundUserInterface : BoundUserInterface
             case CrewMonitoringState st:
                 EntMan.TryGetComponent<TransformComponent>(Owner, out var xform);
                 _menu?.ShowSensors(st.Sensors, Owner, xform?.Coordinates);
+                _menu?.UpdateIgnoreUnknownSensorsToggle(st.IgnoreUnknownSensorsEnabled); // Fish-edit - игнорирование неизвестных датчиков
                 break;
         }
     }
