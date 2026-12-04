@@ -1,0 +1,17 @@
+- type: entity
+  parent: [ ClothingUniformBase, BaseCentcommContraband ]
+  id: FishClothingUniformJumpsuitMarsoc
+  name: MARSOC operative uniform
+  description: Tactical jumpsuit of the NanoTrasen "MARSOC" unit, reinforced for combat operations. Looks strict and imposing.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/marsoc_suit.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/marsoc_suit.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Slash: 0.95
+  - type: StaminaResistance
+    damageCoefficient: 0.95
