@@ -75,8 +75,8 @@ public sealed partial class CrewMonitoringConsoleSystem
             if (sensor.IsAlive && !isCritical)
                 continue;
 
-            // Fish-edit - при включённой настройке неизвестные датчики не вызывают тревогу; фильтр только для проверки тревоги
-            if (alert.IgnoreUnknownSensors && IsUnknownSensor(sensor))
+            // Fish-edit - при включённой настройке неизвестные датчики не вызывают тревогу
+            if (ShouldSkipUnknownSensorForAlert(sensor, alert))
                 continue;
 
             if (!TryGetEntity(sensor.OwnerUid, out var ownerUid))

@@ -5,5 +5,4 @@ crew-monitoring-ui-no-sensors-label = Сервер найден, подходя�
 item-toggle-deactivate-alert = Деактивировать тревогу
 item-toggle-activate-alert = Активировать тревогу
 
-# Fish-edit
-crew-monitoring-ignore-unknown-sensors = Игнорировать неизвестные датчики
+

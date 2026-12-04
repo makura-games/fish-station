@@ -32,11 +32,12 @@ public sealed class CrewMonitoringBoundUserInterface : BoundUserInterface
         _menu = this.CreateWindow<CrewMonitoringWindow>();
         _menu.Set(stationName, gridUid);
 
-        // Fish-edit - переключатель игнорирования неизвестных датчиков; передаётся выбранное состояние
+        // Fish-start - переключатель игнорирования неизвестных датчиков; передаётся выбранное состояние
         _menu.OnIgnoreUnknownSensorsPressed += pressed =>
         {
             SendMessage(new CrewMonitoringToggleIgnoreUnknownSensorsMessage(pressed));
         };
+        // Fish-end
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

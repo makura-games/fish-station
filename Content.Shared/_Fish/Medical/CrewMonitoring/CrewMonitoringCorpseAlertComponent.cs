@@ -9,6 +9,5 @@ public sealed partial class CrewMonitoringCorpseAlertComponent
     ///     Unknown sensors remain visible in the monitor; only the alarm triggered by them is disabled.
     ///     Known sensors are processed as usual.
     /// </summary>
-    [DataField]
     public bool IgnoreUnknownSensors = false;
 }

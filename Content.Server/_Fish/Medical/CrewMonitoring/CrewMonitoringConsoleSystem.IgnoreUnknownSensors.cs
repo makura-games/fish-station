@@ -46,5 +46,14 @@ public sealed partial class CrewMonitoringConsoleSystem
 
         return false;
     }
+
+    /// <summary>
+    /// Determines whether a sensor should be skipped during the corpse alarm check
+    /// due to the "ignore unknown sensors" setting on this console's alert component.
+    /// </summary>
+    private bool ShouldSkipUnknownSensorForAlert(SuitSensorStatus sensor, CrewMonitoringCorpseAlertComponent alert)
+    {
+        return alert.IgnoreUnknownSensors && IsUnknownSensor(sensor);
+    }
 }
 // Fish-end
