@@ -30,9 +30,3 @@ public sealed class CrewMonitoringState : BoundUserInterfaceState
 public sealed class CrewMonitoringToggleCorpseAlertMessage : BoundUserInterfaceMessage
 {
 }
-
-// Fish-edit - переключение игнорирования неизвестных датчиков при формировании тревоги
-[Serializable, NetSerializable]
-public sealed class CrewMonitoringToggleIgnoreUnknownSensorsMessage : BoundUserInterfaceMessage
-{
-}

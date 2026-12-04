@@ -54,10 +54,10 @@ public sealed partial class SunriseCrewMonitoringWindow : FancyWindow
 
         CorpseAlertToggle.OnToggled += OnCorpseAlertTogglePressed;
         UpdateCorpseAlertToggle(false);
-        // Fish-start - переключатель игнорирования неизвестных датчиков при формировании тревоги
+
+        // Fish-edit - переключатель игнорирования неизвестных датчиков; передаётся выбранное состояние
         IgnoreUnknownSensorsToggle.OnToggled += OnIgnoreUnknownSensorsTogglePressed;
         UpdateIgnoreUnknownSensorsToggle(false);
-        // Fish-end
     }
 
     public void Set(string stationName, EntityUid? mapUid)
@@ -489,8 +489,9 @@ public sealed partial class SunriseCrewMonitoringWindow : FancyWindow
 
     private void OnIgnoreUnknownSensorsTogglePressed(BaseButton.ButtonToggledEventArgs args)
     {
+        // Отправляем явно выбранное состояние флажка, а не команду инверсии.
         IgnoreUnknownSensorsToggle.Pressed = args.Pressed;
-        _boundUserInterface?.SendMessage(new CrewMonitoringToggleIgnoreUnknownSensorsMessage());
+        _boundUserInterface?.SendMessage(new CrewMonitoringToggleIgnoreUnknownSensorsMessage(args.Pressed));
     }
     // Fish-end
 
