@@ -35,7 +35,10 @@
   - Predator
   - Resomi
   - Kitsune
-  parent: EventHumanoidERTSunrise
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidERTSunrise
+  parent: FishEventHumanoidERT
+  # Fish-end
   randomizeName: false
   components:
     - type: GhostRole
@@ -540,7 +543,10 @@
 
 - type: randomHumanoidSettings
   id: CBURNAgentEVA
-  parent: EventHumanoidERTSunrise
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidERTSunrise
+  parent: FishEventHumanoidERT
+  # Fish-end
   speciesBlacklist:
   - Diona
   - Vox

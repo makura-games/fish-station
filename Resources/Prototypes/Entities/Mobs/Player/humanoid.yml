@@ -47,7 +47,10 @@
 
 - type: randomHumanoidSettings
   id: DeathSquad
-  parent: EventHumanoidDeathSquadSunrise # Sunrise-edit
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidDeathSquadSunrise # Sunrise-edit
+  parent: FishEventHumanoidDeathSquad
+  # Fish-end
   speciesBlacklist: # Sunrise-edit
   - Diona
   - Vox
@@ -105,7 +108,10 @@
 
 - type: randomHumanoidSettings
   id: ERTLeader
-  parent: EventHumanoidERTSunrise # Sunrise-edit
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidERTSunrise # Sunrise-edit
+  parent: FishEventHumanoidERT
+  # Fish-end
   speciesBlacklist: # Sunrise-edit
   - Diona
   - Vox
@@ -816,7 +822,10 @@
 
 - type: randomHumanoidSettings
   id: CBURNAgent
-  parent: EventHumanoidERTSunrise # Sunrise-edit
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidERTSunrise # Sunrise-edit
+  parent: FishEventHumanoidERT
+  # Fish-end
   speciesBlacklist: # Sunrise-edit
   - Diona
   - Vox

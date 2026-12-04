@@ -47,7 +47,10 @@
 
 - type: randomHumanoidSettings
   id: TSFMarine
-  parent: EventHumanoidMindShielded
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidMindShielded
+  parent: FishEventHumanoidMindShielded
+  # Fish-end
   speciesBlacklist:
   - Diona
   - Vox
