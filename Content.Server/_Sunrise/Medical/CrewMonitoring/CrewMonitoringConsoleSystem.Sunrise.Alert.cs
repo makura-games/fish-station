@@ -24,6 +24,7 @@ public sealed partial class CrewMonitoringConsoleSystem
     {
         SubscribeLocalEvent<CrewMonitoringConsoleComponent, MapInitEvent>(OnAlertMapInit);
         SubscribeLocalEvent<CrewMonitoringCorpseAlertComponent, CrewMonitoringToggleCorpseAlertMessage>(OnToggleCorpseAlert);
+        InitializeIgnoreUnknownSensors(); // Fish-edit - подписка дополнения
         SubscribeLocalEvent<CrewMonitoringCorpseAlertComponent, GetVerbsEvent<InteractionVerb>>(AddToggleVerb);
     }
 
@@ -40,7 +41,7 @@ public sealed partial class CrewMonitoringConsoleSystem
 
             alert.NextCorpseAlertTime = curTime + TimeSpan.FromSeconds(alert.CorpseAlertTime);
 
-            if (!HasCorpsesOutsideMorgue(console))
+            if (!HasCorpsesOutsideMorgue(console, alert)) // Fish-edit - учёт настройки игнорирования неизвестных датчиков
                 continue;
 
             TryPlayCorpseAlertSound(uid, alert);
@@ -64,7 +65,7 @@ public sealed partial class CrewMonitoringConsoleSystem
         EnsureComp<CrewMonitoringCorpseAlertComponent>(uid);
     }
 
-    private bool HasCorpsesOutsideMorgue(CrewMonitoringConsoleComponent component)
+    private bool HasCorpsesOutsideMorgue(CrewMonitoringConsoleComponent component, CrewMonitoringCorpseAlertComponent alert)
     {
         foreach (var sensor in component.ConnectedSensors.Values)
         {
@@ -72,6 +73,10 @@ public sealed partial class CrewMonitoringConsoleSystem
             var isCritical = damagePercentage.HasValue && damagePercentage.Value >= CriticalDamagePercentage;
 
             if (sensor.IsAlive && !isCritical)
+                continue;
+
+            // Fish-edit - при включённой настройке неизвестные датчики не вызывают тревогу
+            if (ShouldSkipUnknownSensorForAlert(sensor, alert))
                 continue;
 
             if (!TryGetEntity(sensor.OwnerUid, out var ownerUid))
