@@ -16,6 +16,8 @@ namespace Content.IntegrationTests.Tests._Fish.Store;
 [TestFixture]
 public sealed class FishTreasureCoinStoreTest : GameTest
 {
+    private const string DeterministicTestListingId = "UplinkPiratePickaxe";
+
     private static readonly (string ProtoId, double UnitPrice)[] Coins =
     [
         ("TreasureCoinIron", 75),
@@ -37,7 +39,13 @@ public sealed class FishTreasureCoinStoreTest : GameTest
         var stackSys = server.System<StackSystem>();
         var pricingSys = server.System<PricingSystem>();
 
-        await server.WaitAssertion(() =>
+        var coinResults = new List<(string ProtoId, double UnitPrice, EntityUid FirstUid, bool Merged, int Transferred)>();
+        var crossTypeMerged = true;
+        EntityUid d2 = default;
+        EntityUid datadisk = default;
+        EntityUid cpu = default;
+
+        await server.WaitPost(() =>
         {
             var coords = testMap.GridCoords;
 
@@ -45,36 +53,44 @@ public sealed class FishTreasureCoinStoreTest : GameTest
             {
                 var first = SEntMan.SpawnEntity(protoId, coords);
                 var second = SEntMan.SpawnEntity(protoId, coords);
-
-                Assert.That(SEntMan.TryGetComponent(first, out StackComponent firstStack), Is.True, $"{protoId} must have StackComponent");
-                Assert.That(stackSys.GetMaxCount(firstStack), Is.EqualTo(int.MaxValue), $"{protoId} stack limit should be int.MaxValue");
-
                 var merged = stackSys.TryMergeStacks(second, first, out var transferred);
-                Assert.That(merged, Is.True, $"{protoId} should merge with itself");
-                Assert.That(transferred, Is.EqualTo(1));
-                Assert.That(firstStack.Count, Is.EqualTo(2));
-                Assert.That(pricingSys.GetPrice(first), Is.EqualTo(unitPrice * 2));
+                coinResults.Add((protoId, unitPrice, first, merged, transferred));
             }
 
             var gold = SEntMan.SpawnEntity("TreasureCoinGold", coords);
             var silver = SEntMan.SpawnEntity("TreasureCoinSilver", coords);
-            Assert.That(stackSys.TryMergeStacks(gold, silver, out _), Is.False, "Different coin types must not stack together");
+            crossTypeMerged = stackSys.TryMergeStacks(gold, silver, out _);
 
-            var d2 = SEntMan.SpawnEntity("d2Dice", coords);
+            d2 = SEntMan.SpawnEntity("d2Dice", coords);
+            datadisk = SEntMan.SpawnEntity("TreasureDatadiskEncrypted", coords);
+            cpu = SEntMan.SpawnEntity("TreasureCPUSupercharged", coords);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            foreach (var (protoId, unitPrice, firstUid, merged, transferred) in coinResults)
+            {
+                Assert.That(SEntMan.TryGetComponent(firstUid, out StackComponent firstStack), Is.True, $"{protoId} must have StackComponent");
+                Assert.That(stackSys.GetMaxCount(firstStack), Is.EqualTo(int.MaxValue), $"{protoId} stack limit should be int.MaxValue");
+                Assert.That(merged, Is.True, $"{protoId} should merge with itself");
+                Assert.That(transferred, Is.EqualTo(1));
+                Assert.That(firstStack.Count, Is.EqualTo(2));
+                Assert.That(pricingSys.GetPrice(firstUid), Is.EqualTo(unitPrice * 2));
+            }
+
+            Assert.That(crossTypeMerged, Is.False, "Different coin types must not stack together");
             Assert.That(SEntMan.HasComponent<CurrencyComponent>(d2), Is.False, "d2Dice must not become store currency");
 
-            var datadisk = SEntMan.SpawnEntity("TreasureDatadiskEncrypted", coords);
             Assert.That(SEntMan.HasComponent<StackComponent>(datadisk), Is.False);
             Assert.That(pricingSys.GetPrice(datadisk), Is.EqualTo(500));
 
-            var cpu = SEntMan.SpawnEntity("TreasureCPUSupercharged", coords);
             Assert.That(SEntMan.HasComponent<StackComponent>(cpu), Is.False);
             Assert.That(pricingSys.GetPrice(cpu), Is.EqualTo(750));
         });
     }
 
     [Test]
-    public async Task BlackMarketWithdrawReturnsExactDepositedCoins()
+    public async Task BlackMarketWithdrawReturnsDepositedCoinsInLifoOrder()
     {
         var pair = Pair;
         var server = pair.Server;
@@ -86,13 +102,19 @@ public sealed class FishTreasureCoinStoreTest : GameTest
         var storeSys = server.System<StoreSystem>();
         var handsSys = server.System<HandsSystem>();
 
-        await server.WaitAssertion(() =>
+        EntityUid buyer = default;
+        EntityUid console = default;
+        StoreComponent store = default!;
+        var addedGold = false;
+        var addedSilver = false;
+        FixedPoint2 balanceAfterDeposits = FixedPoint2.Zero;
+
+        await server.WaitPost(() =>
         {
             var coords = testMap.GridCoords;
-            var buyer = SEntMan.SpawnEntity("MobHuman", coords);
-            var console = SEntMan.SpawnEntity("ComputerPirateUplink", coords);
-
-            Assert.That(SEntMan.TryGetComponent(console, out StoreComponent store), Is.True);
+            buyer = SEntMan.SpawnEntity("MobHuman", coords);
+            console = SEntMan.SpawnEntity("ComputerPirateUplink", coords);
+            store = SEntMan.GetComponent<StoreComponent>(console);
 
             var goldStack = SEntMan.SpawnEntity("TreasureCoinGold", coords);
             stackSys.SetCount((goldStack, null), 3);
@@ -100,68 +122,126 @@ public sealed class FishTreasureCoinStoreTest : GameTest
             var silverStack = SEntMan.SpawnEntity("TreasureCoinSilver", coords);
             stackSys.SetCount((silverStack, null), 2);
 
-            Assert.That(storeSys.TryAddCurrency((goldStack, null), (console, store)), Is.True);
-            Assert.That(storeSys.TryAddCurrency((silverStack, null), (console, store)), Is.True);
-            Assert.That(store.Balance["Doubloon"], Is.EqualTo(FixedPoint2.New(5)));
+            addedGold = storeSys.TryAddCurrency((goldStack, null), (console, store));
+            addedSilver = storeSys.TryAddCurrency((silverStack, null), (console, store));
+            balanceAfterDeposits = store.Balance.GetValueOrDefault("Doubloon");
+        });
 
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(addedGold, Is.True);
+            Assert.That(addedSilver, Is.True);
+            Assert.That(balanceAfterDeposits, Is.EqualTo(FixedPoint2.New(5)));
+        });
+
+        EntityUid withdrawnSilver = default;
+        await server.WaitPost(() =>
+        {
             // Выводим 2 — должны вернуться именно 2 серебряные монеты (последний депозит), а не Doubloon1.
             SEntMan.EventBus.RaiseLocalEvent(console, new StoreRequestWithdrawMessage("Doubloon", 2) { Actor = buyer });
+            withdrawnSilver = handsSys.EnumerateHeld(buyer).FirstOrDefault();
+            if (withdrawnSilver != default)
+                handsSys.TryDrop(buyer, withdrawnSilver);
+        });
 
-            var withdrawnSilver = handsSys.EnumerateHeld(buyer).FirstOrDefault();
+        await server.WaitAssertion(() =>
+        {
             Assert.That(withdrawnSilver, Is.Not.EqualTo(default(EntityUid)));
             Assert.That(SEntMan.GetComponent<MetaDataComponent>(withdrawnSilver).EntityPrototype?.ID, Is.EqualTo("TreasureCoinSilver"));
             Assert.That(stackSys.GetCount(withdrawnSilver), Is.EqualTo(2));
-            handsSys.TryDrop(buyer, withdrawnSilver);
+        });
 
+        EntityUid withdrawnGold = default;
+        FixedPoint2 balanceAfterAllWithdraws = FixedPoint2.New(-1);
+        await server.WaitPost(() =>
+        {
             // Выводим оставшиеся 3 — должны вернуться именно 3 золотые монеты.
             SEntMan.EventBus.RaiseLocalEvent(console, new StoreRequestWithdrawMessage("Doubloon", 3) { Actor = buyer });
+            withdrawnGold = handsSys.EnumerateHeld(buyer).FirstOrDefault();
+            balanceAfterAllWithdraws = store.Balance.GetValueOrDefault("Doubloon");
+        });
 
-            var withdrawnGold = handsSys.EnumerateHeld(buyer).FirstOrDefault();
+        await server.WaitAssertion(() =>
+        {
             Assert.That(withdrawnGold, Is.Not.EqualTo(default(EntityUid)));
             Assert.That(SEntMan.GetComponent<MetaDataComponent>(withdrawnGold).EntityPrototype?.ID, Is.EqualTo("TreasureCoinGold"));
             Assert.That(stackSys.GetCount(withdrawnGold), Is.EqualTo(3));
-            Assert.That(store.Balance["Doubloon"], Is.EqualTo(FixedPoint2.Zero));
-            handsSys.TryDrop(buyer, withdrawnGold);
+            Assert.That(balanceAfterAllWithdraws, Is.EqualTo(FixedPoint2.Zero));
+        });
+    }
 
-            // Проверяем покупку и последующий вывод остатка: 2 железные монеты + 2 дублона -> покупка за 1..2 ДБ -> вывод остатка.
+    [Test]
+    public async Task BlackMarketSpendConsumesDepositsFifoAndWithdrawsRemainder()
+    {
+        var pair = Pair;
+        var server = pair.Server;
+
+        var testMap = await pair.CreateTestMap();
+        await server.WaitIdleAsync();
+
+        var stackSys = server.System<StackSystem>();
+        var storeSys = server.System<StoreSystem>();
+        var handsSys = server.System<HandsSystem>();
+
+        var addedIron = false;
+        var addedDoubloon = false;
+        var listingFound = false;
+        FixedPoint2 balanceAfterBuy = FixedPoint2.Zero;
+        FixedPoint2 balanceAfterWithdraw = FixedPoint2.New(-1);
+        var newlySpawnedCurrencies = new List<EntityUid>();
+
+        await server.WaitPost(() =>
+        {
+            var coords = testMap.GridCoords;
+            var buyer = SEntMan.SpawnEntity("MobHuman", coords);
+            var console = SEntMan.SpawnEntity("ComputerPirateUplink", coords);
+            var store = SEntMan.GetComponent<StoreComponent>(console);
+
             var ironStack = SEntMan.SpawnEntity("TreasureCoinIron", coords);
             stackSys.SetCount((ironStack, null), 2);
+
             var doubloonStack = SEntMan.SpawnEntity("Doubloon1", coords);
             stackSys.SetCount((doubloonStack, null), 2);
 
-            Assert.That(storeSys.TryAddCurrency((ironStack, null), (console, store)), Is.True);
-            Assert.That(storeSys.TryAddCurrency((doubloonStack, null), (console, store)), Is.True);
-            Assert.That(store.Balance["Doubloon"], Is.EqualTo(FixedPoint2.New(4)));
+            addedIron = storeSys.TryAddCurrency((ironStack, null), (console, store));
+            addedDoubloon = storeSys.TryAddCurrency((doubloonStack, null), (console, store));
 
-            var cheapListing = store.FullListingsCatalog.First(x =>
-                x.Cost.TryGetValue("Doubloon", out var cost) &&
-                cost >= FixedPoint2.New(1) &&
-                cost <= FixedPoint2.New(2) &&
-                (x.Conditions == null || x.Conditions.Count == 0));
+            var listing = store.FullListingsCatalog.FirstOrDefault(x => x.ID == DeterministicTestListingId);
+            listingFound = listing != null;
 
-            var listingCost = cheapListing.Cost["Doubloon"].Int();
-            SEntMan.EventBus.RaiseLocalEvent(console, new StoreBuyListingMessage(cheapListing.ID, null) { Actor = buyer });
-
-            var remaining = 4 - listingCost;
-            Assert.That(store.Balance["Doubloon"], Is.EqualTo(FixedPoint2.New(remaining)));
+            SEntMan.EventBus.RaiseLocalEvent(console, new StoreBuyListingMessage(DeterministicTestListingId, null) { Actor = buyer });
+            balanceAfterBuy = store.Balance.GetValueOrDefault("Doubloon");
 
             foreach (var held in handsSys.EnumerateHeld(buyer).ToArray())
             {
                 handsSys.TryDrop(buyer, held);
             }
 
-            // Удалим возможные дублоны под ногами на карте, чтобы проверить только свежий вывод.
             var beforeEntities = GetCurrencyEntities();
+            SEntMan.EventBus.RaiseLocalEvent(console, new StoreRequestWithdrawMessage("Doubloon", 3) { Actor = buyer });
+            balanceAfterWithdraw = store.Balance.GetValueOrDefault("Doubloon");
 
-            SEntMan.EventBus.RaiseLocalEvent(console, new StoreRequestWithdrawMessage("Doubloon", remaining) { Actor = buyer });
-
-            var newlySpawnedCurrencies = GetCurrencyEntities()
+            newlySpawnedCurrencies = GetCurrencyEntities()
                 .Where(uid => !beforeEntities.Contains(uid))
                 .ToList();
+        });
 
-            var totalWithdrawn = newlySpawnedCurrencies.Sum(uid => stackSys.GetCount(uid));
-            Assert.That(totalWithdrawn, Is.EqualTo(remaining));
-            Assert.That(store.Balance["Doubloon"], Is.EqualTo(FixedPoint2.Zero));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(addedIron, Is.True);
+            Assert.That(addedDoubloon, Is.True);
+            Assert.That(listingFound, Is.True, $"Expected deterministic listing '{DeterministicTestListingId}' to exist in PirateUplink catalog");
+            Assert.That(balanceAfterBuy, Is.EqualTo(FixedPoint2.New(3)));
+            Assert.That(balanceAfterWithdraw, Is.EqualTo(FixedPoint2.Zero));
+
+            var byProto = newlySpawnedCurrencies
+                .GroupBy(uid => SEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID ?? string.Empty)
+                .ToDictionary(g => g.Key, g => g.Sum(uid => stackSys.GetCount(uid)));
+
+            // При покупке за 1 ДБ списывается 1 железная монета (FIFO), а вывод остатка (3 ДБ) возвращает 2 Doubloon1 и 1 TreasureCoinIron.
+            Assert.That(byProto.GetValueOrDefault("Doubloon1"), Is.EqualTo(2));
+            Assert.That(byProto.GetValueOrDefault("TreasureCoinIron"), Is.EqualTo(1));
+            Assert.That(byProto.Count, Is.EqualTo(2));
         });
     }
 
