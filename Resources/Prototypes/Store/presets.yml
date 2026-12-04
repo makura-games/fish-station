@@ -18,7 +18,7 @@
     - UplinkJob
     - UplinkPointless
     - UplinkObjective
-    - UplinkLootBoxes # Sunrise-Edit
+#    - UplinkLootBoxes # Sunrise-Edit
     - UplinkMechs #Sunrise-added
     - UplinkShuttle #Sunrise-added
     currencyWhitelist:
