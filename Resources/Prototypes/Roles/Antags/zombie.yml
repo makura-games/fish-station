@@ -1,11 +1,17 @@
 - type: antag
   id: InitialInfected
+  # Fish-edit: правила роли хранятся в русской локализации.
+  rules: fish-antag-rules-zombie
   name: roles-antag-initial-infected-name
   antagonist: true
   setPreference: true
   playTimeTracker: AntagInitialInfected # Sunrise-Edit
   objective: roles-antag-initial-infected-objective
   guides: [ Zombies ]
+  tags:
+  - OnStation
+  - Roundstart
+  - Midround # Breakout event
   requirements:
   - !type:OverallPlaytimeRequirement
     time: 1h
@@ -53,6 +59,8 @@
 
 - type: antag
   id: Zombie
+  # Fish-edit: правила роли хранятся в русской локализации.
+  rules: fish-antag-rules-zombie
   name: roles-antag-zombie-name
   antagonist: true
   setPreference: false
@@ -60,3 +68,6 @@
   objective: roles-antag-zombie-objective
   guides: [ Zombies ]
   storytellerStress: 0.2 # Sunrise-Edit
+  tags:
+  - OnStation
+  - Converted

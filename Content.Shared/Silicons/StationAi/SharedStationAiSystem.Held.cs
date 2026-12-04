@@ -1,3 +1,4 @@
+using Content.Shared._Fish.ObrNadzor; // Fish-edit: сохраняем личность оператора надзора
 using Content.Shared.Actions.Events;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction.Events;
@@ -9,6 +10,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Content.Shared.Silicons.StationAi;
 
+// Interaction handlers between the AI's held entity (its player-controlled entity within the frame) and the world.
 public abstract partial class SharedStationAiSystem
 {
     /*
@@ -32,6 +34,11 @@ public abstract partial class SharedStationAiSystem
     {
         if (args.Handled)
             return;
+
+        // Fish-start: оператор надзора сохраняет собственную личность при удалённом управлении
+        if (HasComp<ObrNadzorOperatorComponent>(ent))
+            return;
+        // Fish-end
 
         args.Title = $"{Name(args.Target)} ({Loc.GetString("job-name-station-ai")})";
         args.Handled = true;
@@ -115,7 +122,7 @@ public abstract partial class SharedStationAiSystem
             return;
 
         ev.Event.User = ev.Actor;
-        RaiseLocalEvent(target.Value, (object) ev.Event);
+        RaiseLocalEvent(target.Value, (object)ev.Event);
     }
 
     private void OnMessageAttempt(Entity<StationAiWhitelistComponent> ent, ref BoundUserInterfaceMessageAttempt ev)
@@ -146,6 +153,11 @@ public abstract partial class SharedStationAiSystem
 
     private void OnHeldInteraction(Entity<StationAiHeldComponent> ent, ref InteractionAttemptEvent args)
     {
+        // Fish-start: оператор надзора может взаимодействовать со своей консолью (например, чтобы снять контроль через кнопку в UI)
+        if (TryComp<ObrNadzorOperatorComponent>(ent, out var nadzorOp) && args.Target == nadzorOp.Console)
+            return;
+        // Fish-end
+
         // Cancel if it's not us or something with a whitelist, or whitelist is disabled.
         args.Cancelled = (!TryComp(args.Target, out StationAiWhitelistComponent? whitelistComponent)
                           || !whitelistComponent.Enabled)
@@ -195,12 +207,12 @@ public abstract partial class SharedStationAiSystem
 
     private void ShowDeviceNotRespondingPopup(EntityUid toEntity)
     {
-        _popup.PopupClient(Loc.GetString("ai-device-not-responding"), toEntity, PopupType.MediumCaution);
+        _popup.PopupEntity(Loc.GetString("ai-device-not-responding"), toEntity, toEntity, PopupType.MediumCaution);
     }
 
     private void ShowDeviceNoAccessPopup(EntityUid toEntity)
     {
-        _popup.PopupClient(Loc.GetString("ai-device-no-access"), toEntity, PopupType.MediumCaution);
+        _popup.PopupEntity(Loc.GetString("ai-device-no-access"), toEntity, toEntity, PopupType.MediumCaution);
     }
 }
 
@@ -220,11 +232,25 @@ public sealed class StationAiRadialMessage : BoundUserInterfaceMessage
 /// </summary>
 public sealed class StationAiRadial : BaseStationAiAction
 {
+    /// <summary>
+    /// The sprite to use as the icon for this menu item.
+    /// </summary>
     public SpriteSpecifier? Sprite;
 
+    /// <summary>
+    /// The string to display when the item is selected.
+    /// </summary>
     public string? Tooltip;
 
+    /// <summary>
+    /// The event type to raise when this action is selected.
+    /// </summary>
     public BaseStationAiAction Event = default!;
+
+    /// <summary>
+    /// The relative order to show this item in the menu.
+    /// </summary>
+    public int? Order;
 }
 
 /// <summary>
@@ -234,20 +260,26 @@ public sealed class StationAiRadial : BaseStationAiAction
 [Serializable, NetSerializable]
 public abstract class BaseStationAiAction
 {
-    [field:NonSerialized]
+    [field: NonSerialized]
     public EntityUid User { get; set; }
 }
 
-// No idea if there's a better way to do this.
 /// <summary>
 /// Grab actions possible for an AI on the target entity.
 /// </summary>
 [ByRefEvent]
 public record struct GetStationAiRadialEvent()
 {
+    /// <summary>
+    /// The actions this interaction supports.
+    /// Handlers should add their own actions here.
+    /// </summary>
     public List<StationAiRadial> Actions = new();
 }
 
+/// <summary>
+/// Interface keys for the radial AI menu.
+/// </summary>
 [Serializable, NetSerializable]
 public enum AiUi : byte
 {

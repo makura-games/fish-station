@@ -46,20 +46,36 @@ public sealed partial class MeteorSwarmSystem : GameRuleSystem<MeteorSwarmCompon
 
         var stations = _station.GetStations();
 
-        var validStations = new List<EntityUid>();
+        var validStations = new List<(EntityUid Station, EntityUid Grid)>(); // Fish-Edit
 
         foreach (var entityUid in stations)
         {
-            if (HasComp<StationMeteorSwarmTargetComponent>(entityUid))
-                validStations.Add(entityUid);
+            // Fish-start: не выбираем ЦК целью метеоритного события.
+            if (IsOnCentcomm(entityUid))
+                continue;
+            // Fish-end
+
+            if (!HasComp<StationMeteorSwarmTargetComponent>(entityUid))
+                continue;
+
+            // Fish-start: исключаем станции без грида и с крупнейшим гридом на карте ЦК до случайного выбора.
+            if (_station.GetLargestGrid(entityUid) is not { } targetGrid || IsOnCentcomm(targetGrid))
+                continue;
+            // Fish-end
+
+            validStations.Add((entityUid, targetGrid));
         }
 
         if (validStations.Count == 0)
+        {
+            // Fish-start: без пригодных целей метеоритное событие завершается, а не ждёт бесконечно.
+            component.WaveCounter = 0;
+            ForceEndSelf(uid, gameRule);
+            // Fish-end
             return;
+        }
 
-        var station = RobustRandom.Pick(validStations); // Sunrise-Edit
-        if (_station.GetLargestGrid(station) is not { } grid)
-            return;
+        var (_, grid) = RobustRandom.Pick(validStations); // Fish-Edit
 
         var mapId = Transform(grid).MapID;
         var playableArea = _physics.GetWorldAABB(grid);
@@ -69,14 +85,23 @@ public sealed partial class MeteorSwarmSystem : GameRuleSystem<MeteorSwarmCompon
 
         var center = playableArea.Center;
 
+        IRobustRandom random;
+        if (component.NonDirectional)
+        {
+            random = RobustRandom;
+        }
+        else
+        {
+            random = new RobustRandom();
+            random.SetSeed(uid.Id);
+        }
+
         var meteorsToSpawn = component.MeteorsPerWave.Next(RobustRandom);
         for (var i = 0; i < meteorsToSpawn; i++)
         {
             var spawnProto = RobustRandom.Pick(component.Meteors);
 
-            var angle = component.NonDirectional
-                ? RobustRandom.NextAngle()
-                : new Random(uid.Id).NextAngle();
+            var angle = random.NextAngle();
 
             var offset = angle.RotateVec(new Vector2((maximumDistance - minimumDistance) * RobustRandom.NextFloat() + minimumDistance, 0));
 

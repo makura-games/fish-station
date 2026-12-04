@@ -1,10 +1,15 @@
 - type: antag
   id: Dragon
+  # Fish-edit: правила роли хранятся в русской локализации.
+  rules: fish-antag-rules-cosmic-dragon
   name: roles-antag-dragon-name
   antagonist: true
   playTimeTracker: AntagDragon # Sunrise-Edit
   objective: roles-antag-dragon-objective
   storytellerStress: 5.0 # Sunrise-Edit
+  tags:
+  - OffStation
+  - Midround
 
 - type: antagSpecifier
   parent: RestrictedAntag

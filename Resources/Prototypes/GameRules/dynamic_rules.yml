@@ -26,12 +26,19 @@
           - !type:HasBudgetCondition
           - !type:MaxRuleOccurenceCondition
           - !type:PlayerCountCondition
-            min: 20
+            # Fish-start - порог игроков для Nukeops должен соответствовать minPlayers в roundstart.yml
+            # min: 20
+            min: 50
+            # Fish-end
         - id: Revolutionary
           weight: 5
           conditions:
           - !type:HasBudgetCondition
           - !type:MaxRuleOccurenceCondition
+          # Fish-start - не выбирать революцию ниже minPlayers (45) из roundstart.yml
+          - !type:PlayerCountCondition
+            min: 45
+          # Fish-end
         - id: Zombie
           weight: 5
           conditions:
@@ -73,6 +80,15 @@
           - !type:PlayerCountCondition
             min: 30
         # Sunrise-End
+        - id: Changeling
+          prob: 0.25
+          conditions:
+          - !type:HasBudgetCondition
+          - !type:MaxRuleOccurenceCondition
+          # Fish-start - не тратить бюджет на Changeling ниже minPlayers (20) из roundstart.yml
+          - !type:PlayerCountCondition
+            min: 20
+          # Fish-end
       # Midround rules
       - !type:GroupSelector
         conditions:

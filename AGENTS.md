@@ -60,10 +60,22 @@ ss14-audio-system-core - слишком продвинуто, не нужно в
 
 ## Язык комментариев и словарь
 
-- Поясняющую часть inline-комментариев, комментариев у `using` и reason-фраз у `Sunrise-Edit`, `Sunrise edit start/end`, `Sunrise added start/end` писать по-русски.
+- Поясняющую часть inline-комментариев, комментариев у `using` и reason-фраз у маркеров `Sunrise edit`, `Sunrise added`, `Sunrise edit start/end`, `Sunrise added start/end` писать по-русски.
 - Английские идентификаторы, имена типов, API, loc-key, canonical markers и названия C#-символов не переводить.
 - В prose-описаниях рядом с кодом для `Sponsor*` использовать термин **«спонсор»**.
 - `donor` и `donator` считать нежелательной терминологией для новых комментариев, reason-фраз и поясняющих описаний.
+
+## Строгие правила Fish-комментариев
+
+Существует ровно 2 типа Fish-комментариев:
+1. Для отдельных строк: `// Fish-edit` (или `# Fish-edit`)
+2. Для блоков: обёртка `// Fish-start` и `// Fish-end` (или `# Fish-start` и `# Fish-end`)
+
+Запрещены любые другие вариации (например, `FIsh edit`, `Fish add`, `Fish edit start`, `Fish-Edit start`, `Fish added` и т.д.). Пояснение пишется через двоеточие или дефис после маркера на русском языке.
+
+## Правило именования прототипов Fish
+
+- Все новые прототипы Fish должны иметь суффикс `Fish` (`suffix: Fish` или локализованный `.suffix = Fish`) и называться начиная с префикса `Fish` в идентификаторе (`id: Fish...`, например `FishClothingOuterArmorSpecOps`, `FishClothingOuterHardsuitCentcomBlack`).
 
 ## RIDER MCP
 
