@@ -102,6 +102,14 @@ namespace Content.Server.Communications
                 }
                 // Sunrise-End
 
+                // Fish-start: пропускаем накопление и обновление UI, если консоль ни у кого не открыта
+                if (!_uiSystem.IsUiOpen(uid, CommunicationsConsoleUiKey.Key))
+                {
+                    comp.UIUpdateAccumulator = 0f;
+                    continue;
+                }
+                // Fish-end
+
                 comp.UIUpdateAccumulator += frameTime;
 
                 if (comp.UIUpdateAccumulator < UIUpdateInterval)
@@ -109,8 +117,11 @@ namespace Content.Server.Communications
 
                 comp.UIUpdateAccumulator -= UIUpdateInterval;
 
-                if (_uiSystem.IsUiOpen(uid, CommunicationsConsoleUiKey.Key))
-                    UpdateCommsConsoleInterface(uid, comp);
+                // Fish-start: не вызываем IsUiOpen повторно после проверки выше
+                // if (_uiSystem.IsUiOpen(uid, CommunicationsConsoleUiKey.Key))
+                //     UpdateCommsConsoleInterface(uid, comp);
+                UpdateCommsConsoleInterface(uid, comp);
+                // Fish-end
             }
 
             base.Update(frameTime);
@@ -120,7 +131,9 @@ namespace Content.Server.Communications
         {
             entity.Comp.AnnouncementCooldownRemaining = entity.Comp.InitialDelay;
             EnsureAlertStation(entity); // Sunrise-Edit
-            UpdateCommsConsoleInterface(entity.Owner, entity.Comp);
+            // Fish-start: не обновляем BUI на MapInit — состояние отправляется при открытии окна через BoundUIOpenedEvent
+            // UpdateCommsConsoleInterface(entity.Owner, entity.Comp);
+            // Fish-end
         }
 
         /// <summary>
@@ -131,6 +144,10 @@ namespace Content.Server.Communications
             var query = EntityQueryEnumerator<CommunicationsConsoleComponent>();
             while (query.MoveNext(out var uid, out var comp))
             {
+                // Fish-start: обновляем только открытые консоли
+                if (!_uiSystem.IsUiOpen(uid, CommunicationsConsoleUiKey.Key))
+                    continue;
+                // Fish-end
                 UpdateCommsConsoleInterface(uid, comp);
             }
         }
@@ -144,6 +161,10 @@ namespace Content.Server.Communications
             var query = EntityQueryEnumerator<CommunicationsConsoleComponent>();
             while (query.MoveNext(out var uid, out var comp))
             {
+                // Fish-start: не вычисляем станцию и не обновляем закрытые консоли
+                if (!_uiSystem.IsUiOpen(uid, CommunicationsConsoleUiKey.Key))
+                    continue;
+                // Fish-end
                 var entStation = ResolveAlertStation((uid, comp)); // Sunrise-Edit
                 if (args.Station == entStation)
                     UpdateCommsConsoleInterface(uid, comp);
@@ -158,6 +179,10 @@ namespace Content.Server.Communications
             var query = EntityQueryEnumerator<CommunicationsConsoleComponent>();
             while (query.MoveNext(out var uid, out var comp))
             {
+                // Fish-start: обновляем только открытые консоли
+                if (!_uiSystem.IsUiOpen(uid, CommunicationsConsoleUiKey.Key))
+                    continue;
+                // Fish-end
                 UpdateCommsConsoleInterface(uid, comp);
             }
         }
@@ -167,6 +192,10 @@ namespace Content.Server.Communications
         /// </summary>
         public void UpdateCommsConsoleInterface(EntityUid uid, CommunicationsConsoleComponent comp)
         {
+            // Fish-start: не собираем BUI state и не рассылаем сетью состояние закрытой консоли
+            if (!_uiSystem.IsUiOpen(uid, CommunicationsConsoleUiKey.Key))
+                return;
+            // Fish-end
             // Sunrise added start - расчёт доступных основных и дополнительных кодов тревоги для целевой станции
             var stationUid = ResolveAlertStation((uid, comp));
             List<ProtoId<AlertLevelPrototype>>? levels = null;
