@@ -46,13 +46,13 @@ public sealed class FishTreasureCoinStoreTest : GameTest
                 var first = SEntMan.SpawnEntity(protoId, coords);
                 var second = SEntMan.SpawnEntity(protoId, coords);
 
-                Assert.That(SEntMan.TryGetComponent(first, out StackComponent? firstStack), Is.True, $"{protoId} must have StackComponent");
-                Assert.That(stackSys.GetMaxCount(firstStack!), Is.EqualTo(int.MaxValue), $"{protoId} stack limit should be int.MaxValue");
+                Assert.That(SEntMan.TryGetComponent(first, out StackComponent firstStack), Is.True, $"{protoId} must have StackComponent");
+                Assert.That(stackSys.GetMaxCount(firstStack), Is.EqualTo(int.MaxValue), $"{protoId} stack limit should be int.MaxValue");
 
                 var merged = stackSys.TryMergeStacks(second, first, out var transferred);
                 Assert.That(merged, Is.True, $"{protoId} should merge with itself");
                 Assert.That(transferred, Is.EqualTo(1));
-                Assert.That(firstStack!.Count, Is.EqualTo(2));
+                Assert.That(firstStack.Count, Is.EqualTo(2));
                 Assert.That(pricingSys.GetPrice(first), Is.EqualTo(unitPrice * 2));
             }
 
@@ -92,7 +92,7 @@ public sealed class FishTreasureCoinStoreTest : GameTest
             var buyer = SEntMan.SpawnEntity("MobHuman", coords);
             var console = SEntMan.SpawnEntity("ComputerPirateUplink", coords);
 
-            Assert.That(SEntMan.TryGetComponent(console, out StoreComponent? store), Is.True);
+            Assert.That(SEntMan.TryGetComponent(console, out StoreComponent store), Is.True);
 
             var goldStack = SEntMan.SpawnEntity("TreasureCoinGold", coords);
             stackSys.SetCount((goldStack, null), 3);
@@ -100,7 +100,7 @@ public sealed class FishTreasureCoinStoreTest : GameTest
             var silverStack = SEntMan.SpawnEntity("TreasureCoinSilver", coords);
             stackSys.SetCount((silverStack, null), 2);
 
-            Assert.That(storeSys.TryAddCurrency((goldStack, null), (console, store!)), Is.True);
+            Assert.That(storeSys.TryAddCurrency((goldStack, null), (console, store)), Is.True);
             Assert.That(storeSys.TryAddCurrency((silverStack, null), (console, store)), Is.True);
             Assert.That(store.Balance["Doubloon"], Is.EqualTo(FixedPoint2.New(5)));
 
