@@ -180,6 +180,8 @@ public abstract partial class SharedStoreSystem : EntitySystem
         if (!TryAddCurrency(value, store, store.Comp))
             return false;
 
+        OnCurrencyDeposited(store.Owner, store.Comp, currency.Owner, currency.Comp, stack); // Fish-edit - запоминаем прототип внесённой валюты для вывода
+
         // Avoid having the currency accidentally be re-used. E.g., if multiple clients try to use the currency in the
         // same tick
         currency.Comp.Price.Clear();
@@ -223,6 +225,8 @@ public abstract partial class SharedStoreSystem : EntitySystem
     {
         ToggleUi(args.Performer, ent.Owner, ent.Comp);
     }
+
+    protected virtual void OnCurrencyDeposited(EntityUid storeUid, StoreComponent store, EntityUid currencyUid, CurrencyComponent currency, StackComponent? stack) { } // Fish-edit - хук записи внесённой валюты
 }
 
 [ByRefEvent]

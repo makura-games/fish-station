@@ -169,8 +169,13 @@
   components:
   - type: Sprite
     state: coinIron_1
-  - type: StaticPrice
+  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
+  - type: StackPrice
     price: 75
+  - type: Stack
+    stackType: FishTreasureCoinIron
+    count: 1
+  # Fish-end
   # Sunrise-Start
   - type: Currency
     price:
@@ -178,41 +183,62 @@
   # Sunrise-End
   - type: Tag # Sunrise-added
     tags:
+    - Dice # Fish-edit - сохраняем тег Dice от BaseCoin
     - Coin #
 
 - type: entity
-  parent: BaseCoin
+  parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
   id: TreasureCoinSilver
   components:
   - type: Sprite
     state: coinSilver_1
-  - type: StaticPrice
+  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
+  - type: StackPrice
     price: 125
+  - type: Stack
+    stackType: FishTreasureCoinSilver
+    count: 1
+  # Fish-end
 
 - type: entity
-  parent: BaseCoin
+  parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
   id: TreasureCoinGold
   components:
   - type: Sprite
     state: coinGold_1
-  - type: StaticPrice
+  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
+  - type: StackPrice
     price: 175
+  - type: Stack
+    stackType: FishTreasureCoinGold
+    count: 1
+  # Fish-end
 
 - type: entity
-  parent: BaseCoin
+  parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
   id: TreasureCoinAdamantine
   components:
   - type: Sprite
     state: coinAdamantine_1
-  - type: StaticPrice
+  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
+  - type: StackPrice
     price: 250
+  - type: Stack
+    stackType: FishTreasureCoinAdamantine
+    count: 1
+  # Fish-end
 
 - type: entity
-  parent: BaseCoin
+  parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
   id: TreasureCoinDiamond
   components:
   - type: Sprite
     state: coinDiamond_1
-  - type: StaticPrice
+  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
+  - type: StackPrice
     price: 500
+  - type: Stack
+    stackType: FishTreasureCoinDiamond
+    count: 1
+  # Fish-end
 

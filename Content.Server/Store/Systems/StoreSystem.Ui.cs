@@ -116,6 +116,7 @@ public sealed partial class StoreSystem
         foreach (var (currency, amount) in cost)
         {
             component.Balance[currency] -= amount;
+            ConsumeDepositedCurrencyOnSpend(uid, component, currency); // Fish-edit - корректируем историю депозитов после траты
 
             component.BalanceSpent.TryAdd(currency, FixedPoint2.Zero);
 
@@ -290,16 +291,25 @@ public sealed partial class StoreSystem
         FixedPoint2 amountRemaining = msg.Amount;
         var coordinates = Transform(buyer).Coordinates;
 
-        var sortedCashValues = proto.Cash.Keys.OrderByDescending(x => x).ToList();
-        foreach (var value in sortedCashValues)
+        // Fish-start - выводим сначала реально внесённые монеты/предметы валюты
+        amountRemaining = WithdrawDepositedCurrency(uid, buyer, msg.Currency, amountRemaining, coordinates);
+        if (amountRemaining > FixedPoint2.Zero)
         {
-            var cashId = proto.Cash[value];
-            var amountToSpawn = (int) MathF.Floor((float) (amountRemaining / value));
-            var ents = _stack.SpawnMultipleAtPosition(cashId, amountToSpawn, coordinates);
-            if (ents.FirstOrDefault() is {} ent)
-                _hands.PickupOrDrop(buyer, ent);
-            amountRemaining -= value * amountToSpawn;
+            var sortedCashValues = proto.Cash.Keys.OrderByDescending(x => x).ToList();
+            foreach (var value in sortedCashValues)
+            {
+                var cashId = proto.Cash[value];
+                var amountToSpawn = (int) MathF.Floor((float) (amountRemaining / value));
+                if (amountToSpawn <= 0)
+                    continue;
+
+                var ents = _stack.SpawnMultipleAtPosition(cashId, amountToSpawn, coordinates);
+                if (ents.FirstOrDefault() is {} ent)
+                    _hands.PickupOrDrop(buyer, ent);
+                amountRemaining -= value * amountToSpawn;
+            }
         }
+        // Fish-end
 
         component.Balance[msg.Currency] -= msg.Amount;
         UpdateUserInterface(buyer, uid, component);
