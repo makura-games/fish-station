@@ -1,3 +1,4 @@
+using Content.Shared._Fish.ObrNadzor; // Fish-edit: сохраняем личность оператора надзора
 using Content.Shared.Actions.Events;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction.Events;
@@ -33,6 +34,11 @@ public abstract partial class SharedStationAiSystem
     {
         if (args.Handled)
             return;
+
+        // Fish-start: оператор надзора сохраняет собственную личность при удалённом управлении
+        if (HasComp<ObrNadzorOperatorComponent>(ent))
+            return;
+        // Fish-end
 
         args.Title = $"{Name(args.Target)} ({Loc.GetString("job-name-station-ai")})";
         args.Handled = true;
@@ -147,6 +153,11 @@ public abstract partial class SharedStationAiSystem
 
     private void OnHeldInteraction(Entity<StationAiHeldComponent> ent, ref InteractionAttemptEvent args)
     {
+        // Fish-start: оператор надзора может взаимодействовать со своей консолью (например, чтобы снять контроль через кнопку в UI)
+        if (TryComp<ObrNadzorOperatorComponent>(ent, out var nadzorOp) && args.Target == nadzorOp.Console)
+            return;
+        // Fish-end
+
         // Cancel if it's not us or something with a whitelist, or whitelist is disabled.
         args.Cancelled = (!TryComp(args.Target, out StationAiWhitelistComponent? whitelistComponent)
                           || !whitelistComponent.Enabled)

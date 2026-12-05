@@ -1,6 +1,7 @@
 # Кнопка в интерфейсе призрака
 dm-arena-ghost-button = DM Arena ({ $count })
 dm-arena-ghost-button-disabled = DM Arena (disabled)
+dm-arena-ghost-button-timer = DM Arena ({ $time })
 dm-arena-ghost-button-default = DM Arena (0)
 
 # Окно выбора снаряжения
@@ -236,7 +237,7 @@ dm-arena-leave-01 = { $user } vanishes, tired of the killing.
 
 # Админ-команда
 cmd-dmarena-desc = Enables or disables the DM arena.
-cmd-dmarena-help = dmarena [on|off|status]. Shows the current state when called without arguments. The arena is closed for the first 5 minutes of a round, on opens it earlier. Disabling returns every fighter as a ghost and closes the loadout windows. Debug tools: dmarena debug.
+cmd-dmarena-help = dmarena [on|off|status]. Shows the current state when called without arguments. The arena preloads at 4 minutes and opens to players at 5 minutes, on opens it earlier. Disabling returns every fighter as a ghost and closes the loadout windows. Debug tools: dmarena debug.
 cmd-dmarena-no-access = You do not have permission to use this command.
 cmd-dmarena-bad-argument = Valid values: on, off, status.
 cmd-dmarena-hint = on, off or status

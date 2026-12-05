@@ -237,6 +237,7 @@ public abstract partial class SharedFishIpcModuleSystem : EntitySystem
         if (module.Comp.Installed)
             return;
 
+        BeforeModuleStateChange(host);
         module.Comp.InstalledEntity = host.Owner;
         Dirty(module);
         var ev = new FishIpcModuleInstalledEvent(host.Owner);
@@ -248,10 +249,15 @@ public abstract partial class SharedFishIpcModuleSystem : EntitySystem
         if (!module.Comp.Installed)
             return;
 
+        BeforeModuleStateChange(host);
         var hostUid = module.Comp.InstalledEntity ?? host.Owner;
         module.Comp.InstalledEntity = null;
         Dirty(module);
         var ev = new FishIpcModuleUninstalledEvent(hostUid);
         RaiseLocalEvent(module.Owner, ref ev);
+    }
+
+    protected virtual void BeforeModuleStateChange(Entity<FishIpcModuleHostComponent> host)
+    {
     }
 }
