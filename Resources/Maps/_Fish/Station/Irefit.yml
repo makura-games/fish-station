@@ -216426,7 +216426,7 @@ entities:
     - type: Transform
       parent: 2
       pos: -88.5,66.5
-- proto: ShuttleGunAutocannon
+- proto: FishShuttleGunSquallNoMag
   entities:
   - uid: 46268
     components:
