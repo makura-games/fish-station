@@ -1,4 +1,4 @@
-﻿- type: entityTable
+- type: entityTable
   id: FishFillQuarterMasterHardsuit
   table: !type:AllSelector
     children:

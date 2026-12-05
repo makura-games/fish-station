@@ -1,5 +1,5 @@
 - type: entity
-  parent: ClothingOuterHardsuitBase
+  parent: [ClothingOuterHardsuitBase, BaseCommandContraband]
   id: FishClothingOuterHardsuitQuartermaster
   name: quartermaster hardsuit
   description: A reinforced hardsuit customized for the quartermaster's cargo operations.
@@ -9,7 +9,7 @@
   - type: Clothing
     sprite: _Fish/Clothing/OuterClothing/Hardsuits/quartermaster.rsi
   - type: PressureProtection
-    highPressureMultiplier: 0.7
+    highPressureMultiplier: 0.5
     lowPressureMultiplier: 1000
   - type: TemperatureProtection
     coefficient: 0.009
