@@ -1830,7 +1830,7 @@
     blacklist:
       tags:
       - ERTRed
-      - BlueShield # Fish-edit: у Синего Щита отдельный лот с ценой 16 BC
+      - BlueShield # Fish-edit: у Синего Щита отдельный лот с ценой 16 C
 
 - type: listing
   id: ERTUplinkEnergyDomeGeneratorBackpackNT
@@ -1843,7 +1843,7 @@
   conditions:
   - !type:ListingLimitedStockCondition
     stock: 1
-  # Fish-start - у Синего Щита отдельный лот с ценой 16 BC
+  # Fish-start - у Синего Щита отдельный лот с ценой 16 C
   - !type:StoreWhitelistCondition
     blacklist:
       tags:

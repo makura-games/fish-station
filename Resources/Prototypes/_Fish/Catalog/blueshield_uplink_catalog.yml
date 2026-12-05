@@ -1054,7 +1054,7 @@
   productEntity: AutoMenderBruteFilled
   icon: { sprite: _Starlight/Objects/Specific/Medical/medical.rsi, state: mender }
   cost:
-    Crystallite: 6
+    Crystallite: 7
   categories:
     - NTMedicine
   conditions:
@@ -1070,7 +1070,7 @@
   productEntity: AutoMenderBurnFilled
   icon: { sprite: _Starlight/Objects/Specific/Medical/medical.rsi, state: mender }
   cost:
-    Crystallite: 6
+    Crystallite: 7
   categories:
     - NTMedicine
   conditions:
@@ -1167,7 +1167,7 @@
   productEntity: ClothingEyesGlassesThermalSec
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: thermals }
   cost:
-    Bluecrystal: 16
+    Crystallite: 16
   categories:
     - NTEquipment
   conditions:
@@ -1183,7 +1183,7 @@
   productEntity: EnergyDomeGeneratorBackpackNT
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_back }
   cost:
-    Bluecrystal: 16
+    Crystallite: 16
   categories:
     - NTEquipment
   conditions:

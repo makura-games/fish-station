@@ -54,11 +54,11 @@ public sealed class FishBlueShieldUplinkTests : GameTest
             Assert.That(available["FishERTUplinkWeaponSubMachineGunWt550b"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(7)));
             Assert.That(available["FishERTUplinkWeaponSubMachineGunDrozdMk2BlueShield"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(7)));
             Assert.That(available["FishERTUplinkWeaponGunLaserCarbineAutomaticBlueShield"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(11)));
-            Assert.That(available["FishERTUplinkAutoMenderBruteFilledBlueShield"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(6)));
-            Assert.That(available["FishERTUplinkAutoMenderBurnFilledBlueShield"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(6)));
+            Assert.That(available["FishERTUplinkAutoMenderBruteFilledBlueShield"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(7)));
+            Assert.That(available["FishERTUplinkAutoMenderBurnFilledBlueShield"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(7)));
             Assert.That(available["FishERTUplinkPortableRechargerBlueShield"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
-            Assert.That(available["FishBlueShieldUplinkThermalSec"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(16)));
-            Assert.That(available["FishBlueShieldUplinkEnergyDomeBackpackNT"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(16)));
+            Assert.That(available["FishBlueShieldUplinkThermalSec"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(16)));
+            Assert.That(available["FishBlueShieldUplinkEnergyDomeBackpackNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(16)));
             Assert.That(available["FishBlueShieldUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
             Assert.That(available["FishBlueShieldUplinkSword"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
             Assert.That(available.ContainsKey("ERTUplinkClothingEyesGlassesThermalSec"), Is.False);
