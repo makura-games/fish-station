@@ -206,12 +206,12 @@
   cost:
     Telecrystal: 20
   categories:
-  - UplinkLootBoxes
+  - UplinkLootBoxes # Fish-edit
   conditions:
   - !type:StoreWhitelistCondition
     whitelist:
       tags:
-      - SyndieAgentUplink
+      - SyndieAgentUplink # Fish-edit
   - !type:BuyerWhitelistCondition
     blacklist:
       components:
