@@ -72,8 +72,13 @@ public abstract partial class SharedResearchSystem : EntitySystem
         if (!component.SupportedDisciplines.Contains(tech.Discipline))
             return false;
 
+        // Fish-start: дисциплина может исчезнуть после перезагрузки
+        /*
         if (tech.Tier > disciplineTiers[tech.Discipline])
+        */
+        if (!disciplineTiers.TryGetValue(tech.Discipline, out var tier) || tech.Tier > tier)
             return false;
+        // Fish-end
 
         if (component.UnlockedTechnologies.Contains(tech.ID))
             return false;
@@ -92,7 +97,13 @@ public abstract partial class SharedResearchSystem : EntitySystem
         var tiers = new Dictionary<string, int>();
         foreach (var discipline in component.SupportedDisciplines)
         {
+            // Fish-start: пропускаем удалённые дисциплины при обновлении базы
+            /*
             tiers.Add(discipline, GetHighestDisciplineTier(component, discipline));
+            */
+            if (ProtoMan.TryIndex(discipline, out var prototype))
+                tiers.Add(discipline, GetHighestDisciplineTier(component, prototype));
+            // Fish-end
         }
 
         return tiers;
@@ -110,9 +121,14 @@ public abstract partial class SharedResearchSystem : EntitySystem
         var allUnlocked = new List<TechnologyPrototype>();
         foreach (var recipe in component.UnlockedTechnologies)
         {
+            // Fish-start: пропускаем устаревшие записи базы
+            /*
             var proto = ProtoMan.Index<TechnologyPrototype>(recipe);
             if (proto.Discipline != techDiscipline.ID)
+            */
+            if (!ProtoMan.TryIndex(recipe, out var proto) || proto.Discipline != techDiscipline.ID)
                 continue;
+            // Fish-end
             allUnlocked.Add(proto);
         }
 

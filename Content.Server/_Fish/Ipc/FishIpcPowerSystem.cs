@@ -6,6 +6,7 @@ using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell;
 using Content.Shared.PowerCell.Components;
@@ -30,8 +31,14 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
     [Dependency] private FishIpcRadioSystem _ipcRadio = default!;
     [Dependency] private IGameTiming _timing = default!;
 
+    [Dependency] private EntityQuery<MindContainerComponent> _mindQuery = default!;
+    [Dependency] private EntityQuery<PowerCellSlotComponent> _slotQuery = default!;
+
+    private const float UpdateInterval = 1f;
+
     /// <summary>Следующее предупреждение о критическом заряде по каждому КПБ.</summary>
     private readonly Dictionary<EntityUid, TimeSpan> _nextWarn = new();
+    private float _accumulator;
 
     public override void Initialize()
     {
@@ -39,6 +46,7 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
 
         SubscribeLocalEvent<FishIpcComponent, PowerCellSlotEmptyEvent>(OnPowerCellEmpty);
         SubscribeLocalEvent<FishIpcComponent, EntInsertedIntoContainerMessage>(OnCellInserted);
+        SubscribeLocalEvent<FishIpcComponent, ChargeChangedEvent>(OnChargeChanged);
         SubscribeLocalEvent<FishIpcComponent, ComponentShutdown>(OnShutdown);
         // Подписываемся без before/after, чтобы не переводить SuicideEvent в ordered-режим для всех мобов.
         SubscribeLocalEvent<FishIpcComponent, SuicideEvent>(OnSuicide);
@@ -73,6 +81,14 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
     {
         base.Update(frameTime);
 
+        _accumulator += frameTime;
+        if (_accumulator < UpdateInterval)
+            return;
+
+        var elapsed = _accumulator;
+        _accumulator = 0f;
+
+        var now = _timing.CurTime;
         var query = EntityQueryEnumerator<FishIpcComponent, PowerCellSlotComponent>();
         while (query.MoveNext(out var uid, out var ipc, out var slot))
         {
@@ -82,7 +98,7 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
 
             // Мёртвые и SSD не тратят заряд, но индикатор всё равно читает ту же ячейку, что и осмотр.
             var skipDrain = _mobState.IsDead(uid)
-                || (TryComp<MindContainerComponent>(uid, out var mind) && !mind.HasMind);
+                || (_mindQuery.TryComp(uid, out var mind) && !mind.HasMind);
 
             if (!_powerCell.TryGetBatteryFromSlot((uid, slot), out var batteryEnt))
             {
@@ -95,7 +111,7 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
 
             if (!skipDrain && !ipc.PowerDown)
             {
-                ipc.ChassisDrainTimer += frameTime;
+                ipc.ChassisDrainTimer += elapsed;
                 if (ipc.ChassisDrainTimer >= 1f)
                 {
                     var seconds = MathF.Floor(ipc.ChassisDrainTimer);
@@ -105,18 +121,13 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
             }
 
             var level = _battery.GetChargeLevel(batteryEnt.Value.AsNullable());
-            var chargePercent = (short) MathF.Round(level * 10f);
-            if (chargePercent == 0 && level > 0.001f)
-                chargePercent = 1;
-
-            UpdateChargeState(uid, ipc, chargePercent);
+            UpdateChargeState(uid, ipc, ComputeChargeState(level));
 
             if (skipDrain)
                 continue;
 
             if (level <= ipc.ChargeThresholdCritical && level > 0f)
             {
-                var now = _timing.CurTime;
                 if (!_nextWarn.TryGetValue(uid, out var next) || now >= next)
                 {
                     _nextWarn[uid] = now + TimeSpan.FromSeconds(20);
@@ -128,6 +139,17 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
                 }
             }
         }
+    }
+
+    private void OnChargeChanged(Entity<FishIpcComponent> ent, ref ChargeChangedEvent args)
+    {
+        if (TerminatingOrDeleted(ent.Owner) || !ent.Comp.BatteryPowered)
+            return;
+
+        var level = args.MaxCharge > 0f
+            ? Math.Clamp(args.CurrentCharge / args.MaxCharge, 0f, 1f)
+            : 0f;
+        UpdateChargeState(ent.Owner, ent.Comp, ComputeChargeState(level));
     }
 
     private void OnPowerCellEmpty(Entity<FishIpcComponent> ent, ref PowerCellSlotEmptyEvent args)
@@ -143,14 +165,23 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
         if (TerminatingOrDeleted(ent.Owner))
             return;
 
-        if (!TryComp<PowerCellSlotComponent>(ent.Owner, out var slot) || args.Container.ID != slot.CellSlotId)
+        if (!_slotQuery.TryComp(ent.Owner, out var slot) || args.Container.ID != slot.CellSlotId)
             return;
 
         if (_powerCell.TryGetBatteryFromSlot((ent.Owner, slot), out var battery))
         {
             var level = _battery.GetChargeLevel(battery.Value.AsNullable());
-            UpdateChargeState(ent.Owner, ent.Comp, (short) MathF.Round(level * 10f));
+            UpdateChargeState(ent.Owner, ent.Comp, ComputeChargeState(level));
         }
+    }
+
+    private static short ComputeChargeState(float level)
+    {
+        var chargePercent = (short) MathF.Round(level * 10f);
+        if (chargePercent == 0 && level > 0.001f)
+            chargePercent = 1;
+
+        return chargePercent;
     }
 
     private void UpdateChargeState(EntityUid uid, FishIpcComponent ipc, short chargePercent)
@@ -175,6 +206,9 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
         if (TerminatingOrDeleted(uid))
             return;
 
+        var before = new BeforeFishIpcChassisPowerChangedEvent(false);
+        RaiseLocalEvent(uid, ref before);
+
         ipc.PowerDown = true;
         Dirty(uid, ipc);
         _ipcRadio.SetRadioEnabled((uid, ipc), false);
@@ -189,6 +223,9 @@ public sealed partial class FishIpcPowerSystem : SharedFishIpcSystem
     {
         if (TerminatingOrDeleted(uid))
             return;
+
+        var before = new BeforeFishIpcChassisPowerChangedEvent(true);
+        RaiseLocalEvent(uid, ref before);
 
         ipc.PowerDown = false;
         Dirty(uid, ipc);
