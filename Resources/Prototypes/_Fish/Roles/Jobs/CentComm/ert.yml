@@ -31,6 +31,7 @@
     - HoloprojectorField
     - WeaponAdvancedTaser
     - BluespaceArtilleryDesignator
+    - WelderMini
     belt:
     - Handcuffs
     - Handcuffs
@@ -70,6 +71,7 @@
     - HoloprojectorField
     - WeaponAdvancedTaser
     - BluespaceArtilleryDesignator
+    - WelderMini
     belt:
     - Handcuffs
     - Handcuffs
@@ -110,6 +112,7 @@
     - WeaponAdvancedTaser
     - DoorRemoteOmni
     - BluespaceArtilleryDesignator
+    - WelderMini
     belt:
     - Handcuffs
     - Handcuffs
@@ -136,23 +139,23 @@
     id: ERTSecurityPDA
     ears: ClothingHeadsetAltERT
     belt: ClothingBeltSecurityFilled
-    pocket1: SecurityWhistle
-    pocket2: WeaponMiniEnergyGun
-  inhand:
-  - BoxZiptie
+    suitstorage: WeaponEnergyGunPistol
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: SecurityWhistle
   storage:
     back:
     - BoxErtBaseKit
-    - CrowbarRed
-    - TelescopicShield
+    - BoxZiptie
     - TelescopicShield
     - ExShrapnelGrenade
-    - SmokeGrenade
-    - SmokeGrenade
     - EmpGrenade
     - CableDetStack
     - BoxDetonator
     - MedkitCombatFilled
+    - WelderMini
+    belt:
+    - SmokeGrenade
+    - SmokeGrenade
 
 - type: startingGear
   id: FishERTSecurityGearRed
@@ -168,24 +171,23 @@
     ears: ClothingHeadsetAltERT
     gloves: ClothingHandsPowerGlovesUplinkNTERTRed
     belt: ClothingBeltMilitaryWebbingERT
+    suitstorage: WeaponPistolVP78
     pocket1: DoubleEmergencyOxygenTankFilled
     pocket2: PouchAmmoFilledPistol40
-  inhand:
-  - WeaponPistolVP78
-  - BoxZiptie
   storage:
     back:
     - BoxErtBaseKit
-    - CrowbarRed
-    - TelescopicShield
-    - TelescopicShield
+    - BoxZiptie
+    - CableDetStack
+    - BoxDetonator
+    - WelderMini
+    belt:
     - ExShrapnelGrenade
     - SmokeGrenade
     - SmokeGrenade
     - EmpGrenade
-    - CableDetStack
-    - BoxDetonator
     - MedkitCombatFilled
+    - TelescopicShield
 
 - type: startingGear
   id: FishERTSecurityGearGamma
@@ -201,24 +203,23 @@
     ears: ClothingHeadsetAltERT
     gloves: ClothingHandsPowerGlovesUplinkNTERTGamma
     belt: ClothingBeltMilitaryWebbingERT
+    suitstorage: WeaponRevolverSpearhead
     pocket1: DoubleEmergencyOxygenTankFilled
-    pocket2: SpeedLoaderMagnumSP
-  inhand:
-  - WeaponRevolverSpearhead
-  - BoxZiptie
+    pocket2: FishPouchAmmoPistolSpeedLoaderMagnum
   storage:
     back:
     - BoxErtBaseKit
-    - CrowbarRed
-    - TelescopicShield
-    - TelescopicShield
+    - BoxZiptie
+    - CableDetStack
+    - BoxDetonator
+    - WelderMini
+    belt:
     - ExShrapnelGrenade
     - SmokeGrenade
     - SmokeGrenade
     - EmpGrenade
-    - CableDetStack
-    - BoxDetonator
     - MedkitCombatFilled
+    - TelescopicShield
 
 # Chaplain
 - type: startingGear
@@ -241,7 +242,6 @@
   storage:
     back:
     - BoxErtBaseKit
-    - CrowbarRed
     - Bible
     - SpeedLoaderMagnumSP
     - FlippoLighterSunriseBlack
@@ -249,6 +249,7 @@
     - WeaponRevolverSpearhead
     - BoxShotgunHoly
     - DrinkHolyWaterFull
+    - WelderMini
 
 - type: startingGear
   id: FishERTChaplainGearRed
@@ -275,7 +276,6 @@
   storage:
     back:
     - BoxErtBaseKit
-    - CrowbarRed
     - Bible
     - SpeedLoaderMagnumSP
     - FlippoLighterSunriseBlack
@@ -283,6 +283,7 @@
     - WeaponRevolverSpearhead
     - BoxShotgunHoly
     - DrinkHolyWaterFull
+    - WelderMini
 
 # Engineer
 - type: startingGear
@@ -300,25 +301,24 @@
     id: ERTEngineerPDA
     ears: ClothingHeadsetAltERT
     belt: ClothingBeltChiefEngineerFilled
+    suitstorage: CyberGrenadeThrowerAtmos
     pocket1: DoubleEmergencyOxygenTankFilled
-    pocket2: PouchMaterial
-  inhand:
-  - RCD
+    pocket2: FishPouchMaterialFilled
   storage:
     back:
     - BoxErtBaseKit
     - RCDAmmo
     - RCDAmmo
-    - CableApcStack
-    - SheetPlasteel
-    - PartRodMetal
     - PowerCellNanoTrasen
-    - CableMVStack
+    - PowerCellHigh
+    - FishCableBoxFilled
     - BoxDetonator
     - CableDetStack
     - MiningDrillDiamond
-    - CyberGrenadeThrowerAtmos
-    - CableHVStack
+    - FishCrateTechBoards
+    - FishMicroManipulatorStockPartStack
+    belt:
+    - RCD
 
 - type: startingGear
   id: FishERTEngineerGearRed
@@ -340,24 +340,22 @@
     ears: ClothingHeadsetAltERT
     gloves: ClothingHandsPowerGlovesUplinkNTERTGamma
     belt: ClothingBeltChiefEngineerFilled
+    suitstorage: CyberGrenadeThrowerAtmos
     pocket1: DoubleEmergencyOxygenTankFilled
-    pocket2: PouchMaterial
-  inhand:
-  - RCDRecharging
+    pocket2: FishPouchMaterialFilled
   storage:
     back:
     - BoxErtBaseKit
-    - CableApcStack
-    - SheetPlasteel
-    - PartRodMetal
     - PowerCellNanoTrasen
-    - PowerCellNanoTrasen
-    - CableMVStack
+    - PowerCellHigh
     - BoxDetonator
     - CableDetStack
     - MiningDrillDiamond
-    - CyberGrenadeThrowerAtmos
-    - CableHVStack
+    - FishCableBoxFilled
+    - FishCrateTechBoards
+    - FishMicroManipulatorStockPartStack
+    belt:
+    - RCDRecharging
 
 # Medical
 - type: startingGear
@@ -389,6 +387,7 @@
     - CheapRollerBedSpawnFolded
     - BodyBagFolded
     - ClothingHandsGlovesNitrile
+    - WelderMini
 
 - type: startingGear
   id: FishERTMedicalGearRed
@@ -424,6 +423,7 @@
     - CheapRollerBedSpawnFolded
     - BodyBagFolded
     - ClothingHandsGlovesNitrile
+    - WelderMini
 
 # Janitor
 - type: startingGear
@@ -450,7 +450,7 @@
     - BoxErtBaseKit
     - LightReplacer
     - BoxCleanerGrenades
-    - CrowbarRed
+    - WelderMini
 
 - type: startingGear
   id: FishERTJanitorGearRed
@@ -482,4 +482,4 @@
     - BoxErtBaseKit
     - LightReplacer
     - BoxCleanerGrenades
-    - CrowbarRed
+    - WelderMini

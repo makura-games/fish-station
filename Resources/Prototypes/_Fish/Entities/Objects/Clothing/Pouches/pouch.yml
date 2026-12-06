@@ -1,4 +1,3 @@
-# Базовые варианты носятся в карманах; доступ в медицинские пояса даёт только тег FishPouchMedical у отдельных вариантов.
 - type: entity
   parent: [BaseClothingBeltSounds, ClothingBeltStorageBase, ContentsExplosionResistanceBase]
   id: FishPouchMedical
@@ -148,3 +147,30 @@
         - id: ChemistryBottleEpinephrine
         - id: ChemistryBottleEphedrine
         - id: ChemistryBottleOmnizine
+
+- type: entity
+  parent: PouchMaterial
+  id: FishPouchMaterialFilled
+  suffix: Fish, Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: SheetPlasteel
+        - id: PartRodMetal
+        - id: SheetPlasma
+
+- type: entity
+  parent: PouchAmmoPistol
+  id: FishPouchAmmoPistolSpeedLoaderMagnum
+  suffix: Fish, Filled, .45 magnum
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: SpeedLoaderMagnumSP
+        - id: SpeedLoaderMagnumSP
+        - id: SpeedLoaderMagnumIncendiary
+        - id: SpeedLoaderMagnumUranium
