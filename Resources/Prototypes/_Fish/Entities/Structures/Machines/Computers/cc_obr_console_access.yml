@@ -47,7 +47,7 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: CommunicationsConsole
-    allowedAlertLevels: [Green, Blue, Violet, Yellow, Red, Gamma, DeltaNuke, Sierra, Epsilon]
+    allowedAlertLevels: [Green, Blue, Violet, Yellow, Red, FishNadzor, Gamma, DeltaNuke, Sierra, Epsilon]
   - type: AccessReader
     access: [["FishSpecOpsOfficer"]]
     breakOnAccessBreaker: false
