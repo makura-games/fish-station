@@ -22,7 +22,7 @@
     clothingPrototype: ClothingHeadHelmetVoidParamedFish
 
 - type: entity
-  parent: ClothingOuterHardsuitDeathsquad
+  parent: [ ClothingOuterHardsuitDeathsquad, HardsuitSlotAmpulaCombat ]
   id: ClothingOuterHardsuitDeathsquadFish
   suffix: Fish
   components:
@@ -44,6 +44,9 @@
         Poison: 0.1
         Cellular: 0.1
         Shock: 0.1
+        Bloodloss: 0.2
+  - type: ClothingSlowOnDamageModifier
+    modifier: 0.9
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitDeathsquadFish
 

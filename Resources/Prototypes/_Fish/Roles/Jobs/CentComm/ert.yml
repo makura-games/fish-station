@@ -6,7 +6,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTLeader
     back: ClothingBackpackERTLeader
-    shoes: ClothingShoesBootsMagSec
+    shoes: ClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTNewLeader
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMedic
@@ -46,7 +46,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTLeader
     back: ClothingModsuitERTLeader
-    shoes: ClothingShoesBootsMagERT
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
     head: ClothingHeadHatERTLeaderBeret
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMedic
@@ -85,7 +85,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTLeader
     back: ClothingModsuitERTLeader
-    shoes: ClothingShoesBootsMagERT
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
     head: ClothingHeadHatERTLeaderBeret
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMedic
@@ -126,7 +126,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTSecurity
     back: ClothingBackpackERTSecurity
-    shoes: ClothingShoesBootsMagSec
+    shoes: ClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTNewSecurity
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErt
@@ -159,7 +159,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTSecurity
     back: ClothingModsuitERTSecurity
-    shoes: ClothingShoesBootsMagERT
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
     head: ClothingHeadHatBeretSecurity
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErt
@@ -192,7 +192,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTSecurity
     back: ClothingModsuitERTSecurity
-    shoes: ClothingShoesBootsMagERT
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
     head: ClothingHeadHatBeretSecurity
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErt
@@ -226,7 +226,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTChaplain
     back: ClothingBackpackERTChaplain
-    shoes: ClothingShoesBootsMagSec
+    shoes: ClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTNewChaplain
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMedic
@@ -261,7 +261,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTChaplain
     back: ClothingModsuitERTChaplain
-    shoes: ClothingShoesBootsMagSec
+    shoes: ClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTChaplain
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMedic
@@ -290,7 +290,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTEngineer
     back: ClothingBackpackERTEngineer
-    shoes: ClothingShoesBootsMag
+    shoes: ClothingShoesBootsMagAtmos
     head: ClothingHeadEVAHelmetERTNewEngineer
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMech
@@ -331,7 +331,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTEngineer
     back: ClothingModsuitERTEngineer
-    shoes: ClothingShoesBootsMagERT
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
     head: ClothingHeadHatBeretEngineering
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMech
@@ -365,7 +365,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTMedic
     back: ClothingBackpackERTMedical
-    shoes: ClothingShoesBootsMagSec
+    shoes: ClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTNewMedic
     mask: ClothingMaskGasERT
     neck: HandheldCamera
@@ -373,27 +373,22 @@
     outerClothing: ClothingOuterArmorAmberNewMed
     id: ERTMedicPDA
     ears: ClothingHeadsetAltERT
-    belt: ClothingBeltMedicalFilled
+    belt: ClothingBeltMedicalSpecial
+    suitstorage: LauncherSyringeAuto
     pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: FishPouchMedicalNanotrasenFilled
     gloves: ClothingHandsPowerGlovesUplinkNTERTAmber
-  inhand:
-  - LauncherSyringeAuto
-  - AdvancedDefibrillatorCompact
   storage:
     back:
     - BoxErtBaseKit
-    - AdvancedJetInjector
-    - JugPunctTranex
-    - JugPyraDerma
-    - JugDexPlusSaline
-    - JugTrico
-    - BeakerSmallArith
     - MedkitCombatFilled
-    - ChemistryBottleOmnizine
-    - CrowbarRed
-    - PowerCellHigh
-    - MedipenCaseERTMedic
-    - FishPouchMedicalNanotrasen
+    - MedipenCaseERTMedicFilled
+    - SpaceMedipen
+    - SpaceMedipen
+    - AdvancedDefibrillatorCompact
+    - CheapRollerBedSpawnFolded
+    - BodyBagFolded
+    - ClothingHandsGlovesNitrile
 
 - type: startingGear
   id: FishERTMedicalGearRed
@@ -406,7 +401,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTMedic
     back: ClothingModsuitERTMedical
-    shoes: ClothingShoesBootsMagERT
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
     head: ClothingHeadHatCapCMO
     neck: HandheldCamera
     mask: ClothingMaskGasERT
@@ -414,25 +409,21 @@
     id: ERTMedicPDA
     ears: ClothingHeadsetAltERT
     belt: ClothingBeltMedicalElite
+    suitstorage: LauncherSyringeAuto
     pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: FishPouchMedicalBluespaceFilled
     gloves: ClothingHandsPowerGlovesUplinkNTERTGamma
-  inhand:
-  - LauncherSyringeAuto
-  - AdvancedDefibrillator
   storage:
     back:
     - BoxErtBaseKit
-    - JugPunctTranex
-    - JugPyraDerma
-    - JugDexPlusSaline
-    - JugTrico
-    - BeakerSmallArith
-    - DefibrillatorCompact
+    - AdvancedDefibrillator
     - MedkitCombatFilled
-    - ChemistryBottleOmnizine
-    - CrowbarRed
-    - MedipenCaseERTMedic
-    - FishPouchMedicalBluespace
+    - MedipenCaseERTMedicFilled
+    - SpaceMedipen
+    - SpaceMedipen
+    - CheapRollerBedSpawnFolded
+    - BodyBagFolded
+    - ClothingHandsGlovesNitrile
 
 # Janitor
 - type: startingGear
@@ -472,7 +463,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTJanitor
     back: ClothingModsuitERTJanitor
-    shoes: ClothingShoesBootsMagERT
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
     head: ClothingHeadHatBeretRND
     mask: ClothingMaskGasERT
     neck: HandheldCamera

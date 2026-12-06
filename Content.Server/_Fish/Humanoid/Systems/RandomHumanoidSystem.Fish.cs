@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Content.Shared._Fish.Humanoid;
 using Content.Shared._Sunrise.Humanoid;
 using Content.Shared._Sunrise.TTS;
@@ -16,6 +16,7 @@ namespace Content.Server.Humanoid.Systems;
 public sealed partial class RandomHumanoidSystem
 {
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private MarkingManager _marking = default!;
 
     /// <summary>
     /// Применяет <see cref="FishRandomHumanoidRestrictions"/> к уже случайному профилю:
@@ -31,17 +32,21 @@ public sealed partial class RandomHumanoidSystem
             return profile;
         }
 
+        var markingData = _marking.GetMarkingData(profile.Species);
         var markings = new Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>();
-        foreach (var (organ, layers) in profile.Appearance.Markings)
+        foreach (var (organ, organData) in markingData)
         {
-            var allowedLayers = new Dictionary<HumanoidVisualLayers, List<Marking>>();
-            foreach (var (layer, layerMarkings) in layers)
+            var randomLayers = profile.Appearance.Markings.GetValueOrDefault(organ);
+            var layers = new Dictionary<HumanoidVisualLayers, List<Marking>>();
+            foreach (var layer in organData.Layers)
             {
-                if (restrictions.MarkingLayers.Contains(layer))
-                    allowedLayers[layer] = layerMarkings.Select(marking => marking.DeepClone()).ToList();
+                layers[layer] = restrictions.MarkingLayers.Contains(layer) &&
+                                randomLayers?.TryGetValue(layer, out var layerMarkings) == true
+                    ? layerMarkings.Select(marking => marking.DeepClone()).ToList()
+                    : new List<Marking>();
             }
 
-            markings[organ] = allowedLayers;
+            markings[organ] = layers;
         }
 
         // EnsureValid возвращает обязательные маркинги расы, если они были удалены вместе с остальными.
@@ -49,6 +54,20 @@ public sealed partial class RandomHumanoidSystem
             profile.Appearance.WithMarkings(markings),
             profile.Species,
             profile.Sex);
+
+        foreach (var (organ, organData) in markingData)
+        {
+            if (!appearance.Markings.TryGetValue(organ, out var layers))
+            {
+                layers = new Dictionary<HumanoidVisualLayers, List<Marking>>();
+                appearance.Markings[organ] = layers;
+            }
+
+            foreach (var layer in organData.Layers)
+            {
+                layers.TryAdd(layer, new List<Marking>());
+            }
+        }
 
         profile = profile
             .WithCharacterAppearance(appearance)

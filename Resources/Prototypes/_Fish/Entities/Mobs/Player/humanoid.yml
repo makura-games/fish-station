@@ -3,6 +3,9 @@
   id: RandomHumanoidSpawnerDeathSquadFish
   suffix: Fish, 200BC 200C
   components:
+  - type: Sprite
+    sprite: Markers/jobs.rsi
+    state: ertleader
   - type: RandomHumanoidSpawner
     settings: DeathSquadFish
 

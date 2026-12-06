@@ -3,7 +3,9 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitDeathSquad
     back: ClothingDeathSquadronBackpackFish
+    head: ClothingHeadHatERTLeaderBeret
     mask: ClothingMaskGasDeathSquadFish
+    neck: ClothingNeckMantleERTLeader
     eyes: FishClothingEyesHudErtMedic
     ears: ClothingHeadsetAltDeathSquad
     gloves: ClothingHandsGlovesDeathSquadFish
@@ -11,8 +13,9 @@
     shoes: ClothingShoesBootsMagDeathSquadFish
     id: DeathsquadPDA
     pocket1: PouchAmmoLarge
-    pocket2: DoubleEmergencyOxygenTankFilled
+    pocket2: FishSmallBluespaceAirTankLiquidFilled
     belt: ClothingBeltMedicalElite
+    suitstorage: WeaponANNIHILATOR
   storage:
     back:
     - WeaponPulsePistol
@@ -23,13 +26,14 @@
     - ToolDebug
     - WelderExperimental
     - EnergySword
-    - EnergyShield
+    - SunriseEnergyShield
     - SpeedLoaderMagnumAP
     - SpeedLoaderMagnumAP
     - BoxErtBaseKit
+    - ToyFigurineDeathsquad
 
 - type: startingGear
   id: DeathSquadGearFishBudget
   parent: DeathSquadGearFish
   equipment:
-    gloves: ClothingHandsPowerGlovesUplinkNTERTDeathSquadFish
+    gloves: ClothingHandsGlovesDeathSquadBudgetFish

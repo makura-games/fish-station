@@ -48,6 +48,11 @@
   components:
   - type: Sprite
     sprite: _Fish/Objects/Clothing/Pouches/medical_nanotrasen.rsi
+  - type: Storage
+    whitelist:
+      tags:
+      - Bottle
+      - CentrifugeCompatible
   - type: Tag
     tags:
     - WhitelistChameleon # сохраняем тег одежды при переопределении списка тегов
