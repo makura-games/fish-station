@@ -1,0 +1,89 @@
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: TRAUMAUnifrom1
+  name: Защитный костюм подразделения TRAUMA
+  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform1.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform1.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: TRAUMAUnifrom2
+  name: Защитный костюм подразделения TRAUMA
+  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform2.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform2.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: TRAUMAUnifrom3
+  name: Защитный костюм подразделения TRAUMA
+  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform3.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform3.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: TRAUMAucm1AA
+  name: Защитный костюм гражданского типа производства Oboronovich INC.
+  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Uniforms/Jumpskirt/ucm1.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Uniforms/Jumpskirt/ucm1.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: TRAUMAucm2AA
+  name: Защитный костюм гражданского типа производства Oboronovich INC.
+  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Uniforms/Jumpskirt/ucm2.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Uniforms/Jumpskirt/ucm2.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9

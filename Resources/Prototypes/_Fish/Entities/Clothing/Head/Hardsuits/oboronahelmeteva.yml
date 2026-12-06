@@ -1,0 +1,124 @@
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: trauma-hardhelmet-1
+  name: Шлем скафандра спец. подразделения TRAUMA Отряд-1
+  description: Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/hhelm1.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+  # Sunrise added end
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: trauma-hardhelmet-2
+  name: Шлем скафандра спец. подразделения TRAUMA Отряд-2
+  description: Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/hhelm2.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+  # Sunrise added end
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: trauma-hardhelmet-3
+  name: Шлем скафандра спец. подразделения TRAUMA Отряд-3
+  description: Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/hhelm3.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+  # Sunrise added end
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: trauma-civhardhelmet-1
+  name: Шлем скафандра продвинутого медицинского
+  description: Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/chh1.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+  # Sunrise added end
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: trauma-civhardhelmet-2
+  name: Шлем скафандра базового медицинского
+  description: Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/chh2.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+  # Sunrise added end
+  - type: Tag
+    tags:
+    - WhitelistChameleon

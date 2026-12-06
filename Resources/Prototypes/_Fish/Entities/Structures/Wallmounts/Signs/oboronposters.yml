@@ -1,0 +1,49 @@
+- type: entity
+  abstract: true
+  parent: BaseSignWeak
+  id: TRAUMAposterbase
+  components:
+  - type: Sprite
+    sprite: _Fish/Structures/Wallmounts/posters-trauma.rsi
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 5
+      behaviors:
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          PosterBroken:
+            min: 1
+            max: 1
+        offset: 0
+  - type: Construction
+    graph: PosterGraph
+    node: start
+
+- type: entity
+  parent: TRAUMAposterbase
+  id: civ-poster1
+  name: "Отдел MDRG Корпорации Ooboronovich INC - забота о людях и здоровье!"
+  description: "Главной целью корпорации является сохранить жизнь пользователя и того, кого он спасает."
+  components:
+  - type: Sprite
+    state: civ-poster1
+
+- type: entity
+  parent: TRAUMAposterbase
+  id: civ-poster2
+  name: "Причастность MDRG к технологиям Cybersun"
+  description: "Oboronovich INC - все права защищены."
+  components:
+  - type: Sprite
+    state: civ-poster2
+
+- type: entity
+  parent: TRAUMAposterbase
+  id: civ-poster3
+  name: "Причастность MDRG к поставкам продукции лицам Syndicate"
+  description: "Oboronovich INC - все права защищены."
+  components:
+  - type: Sprite
+    state: civ-poster3

@@ -1,0 +1,11 @@
+- type: entity
+  parent: ClothingHandsBase
+  id: TRAUMAGloves1
+  name: Защитные медицинские перчатки подраздерелния TRAUMA
+  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Hands/Gloves/perchi1.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Hands/Gloves/perchi1.rsi
+  - type: Insulated
