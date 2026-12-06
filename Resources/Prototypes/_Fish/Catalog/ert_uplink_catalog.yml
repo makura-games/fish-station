@@ -20,7 +20,7 @@
   productEntity: FishERTHammer
   icon: { sprite: _Fish/Objects/Weapons/Melee/fish_ert_hammer.rsi, state: icon }
   cost:
-    Bluecrystal: 20
+    Bluecrystal: 25
   categories:
     - FishNTMelee
   conditions:
@@ -34,7 +34,7 @@
   productEntity: FishERTSword
   icon: { sprite: _Fish/Objects/Weapons/Melee/fish_ert_sword.rsi, state: icon }
   cost:
-    Bluecrystal: 20
+    Bluecrystal: 25
   categories:
     - FishNTMelee
   conditions:
@@ -58,6 +58,24 @@
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: truncheon }
   cost:
     Bluecrystal: 2
+  categories:
+    - FishNTMelee
+
+- type: listing
+  id: FishERTUplinkSpearUranium
+  productEntity: SpearUranium
+  icon: { sprite: Objects/Weapons/Melee/uranium_spear.rsi, state: spear }
+  cost:
+    Bluecrystal: 2
+  categories:
+    - FishNTMelee
+
+- type: listing
+  id: FishERTUplinkTacticalAxe
+  productEntity: TacticalAxe
+  icon: { sprite: _Sunrise/Objects/Weapons/Melee/tactical_axe.rsi, state: icon }
+  cost:
+    Bluecrystal: 3
   categories:
     - FishNTMelee
 

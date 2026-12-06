@@ -147,17 +147,25 @@ public sealed partial class FishStoreRandomDiscountSystem : EntitySystem
         return modifiers;
     }
 
-    private static bool TryGetDiscountBounds(
+    internal static bool TryGetDiscountBounds(
         FixedPoint2 originalCost,
         FishStoreRandomDiscountComponent comp,
         out int minDiscount,
         out int maxDiscount)
     {
         var costDouble = originalCost.Double();
-        // Скидку округляем вниз; гарантируем минимум 1 кристалл скидки и максимум не выше MaxDiscountFraction.
-        minDiscount = Math.Max(1, (int) Math.Floor(Math.Round(costDouble * comp.MinDiscountFraction, 6)));
-        maxDiscount = (int) Math.Floor(Math.Round(costDouble * comp.MaxDiscountFraction, 6));
+        var maxAllowedDiscount = (int) Math.Floor(costDouble) - 1;
+        if (maxAllowedDiscount < 1)
+        {
+            minDiscount = 0;
+            maxDiscount = 0;
+            return false;
+        }
 
-        return maxDiscount >= minDiscount && maxDiscount < (int) Math.Floor(costDouble);
+        // Скидку округляем вверх и ограничиваем границы так, чтобы цена оставалась не ниже 1 кристалла.
+        minDiscount = Math.Clamp((int) Math.Ceiling(Math.Round(costDouble * comp.MinDiscountFraction, 6)), 1, maxAllowedDiscount);
+        maxDiscount = Math.Clamp((int) Math.Ceiling(Math.Round(costDouble * comp.MaxDiscountFraction, 6)), minDiscount, maxAllowedDiscount);
+
+        return maxDiscount >= minDiscount;
     }
 }

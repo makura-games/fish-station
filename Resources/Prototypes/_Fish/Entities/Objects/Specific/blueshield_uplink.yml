@@ -46,7 +46,7 @@
       NTMedicine: 1
       NTEngineering: 1
       NTEquipment: 1
-      NTAmmo: 2
+      NTAmmo: 3
     minDiscountFraction: 0.2
     maxDiscountFraction: 0.4
     minOriginalCost: 2

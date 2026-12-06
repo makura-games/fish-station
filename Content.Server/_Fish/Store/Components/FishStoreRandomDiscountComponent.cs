@@ -22,7 +22,7 @@ public sealed partial class FishStoreRandomDiscountComponent : Component
         ["NTMedicine"] = 1,
         ["NTEngineering"] = 1,
         ["NTEquipment"] = 1,
-        ["NTAmmo"] = 2,
+        ["NTAmmo"] = 3,
     };
 
     /// <summary>
