@@ -243,13 +243,6 @@
   maxStress: 100
 
 - type: storytellerMetadata
-  id: DiseaseSpawn
-  threatType: MinorCalm
-  threatCost: 25
-  minStationStrength: 25
-  maxStress: 80
-
-- type: storytellerMetadata
   id: AnomalySpawn
   threatType: MinorCalm
   threatCost: 15
@@ -433,6 +426,15 @@
   minStationStrength: 15
   maxStress: 75
 
+# Fish-start - болезнь переведена в MajorCalm (ограничение maxOccurrences: 1 в events.yml)
+- type: storytellerMetadata
+  id: DiseaseSpawn
+  threatType: MajorCalm
+  threatCost: 25
+  minStationStrength: 25
+  maxStress: 80
+# Fish-end
+
 
 # =============================================================================
 # 🟣 MINOR ANTAGONISTS / THREATS
@@ -443,21 +445,21 @@
   threatType: MinorAntag
   threatCost: 30
   minStationStrength: 5
-  maxStress: 100
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
 
 - type: storytellerMetadata
   id: KingRatMigrationHighPop
   threatType: MinorAntag
   threatCost: 60
   minStationStrength: 15
-  maxStress: 80
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
 
 - type: storytellerMetadata
   id: RevenantSpawn
   threatType: MinorAntag
   threatCost: 40
   minStationStrength: 10
-  maxStress: 80
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
 
 # Fish-edit: снижены weightModifier у мелких антагов и враждебных шаттлов
 - type: storytellerMetadata
@@ -465,7 +467,7 @@
   threatType: MinorAntag
   threatCost: 40
   minStationStrength: 0
-  maxStress: 90
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
   weightModifier: 1.2
 
 - type: storytellerMetadata
@@ -473,7 +475,7 @@
   threatType: MinorAntag
   threatCost: 40
   minStationStrength: 0
-  maxStress: 90
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
   weightModifier: 1.2
 
 - type: storytellerMetadata
@@ -481,14 +483,14 @@
   threatType: MinorAntag
   threatCost: 60
   minStationStrength: 10
-  maxStress: 80
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
   weightModifier: 1.0
 
 - type: storytellerMetadata
   id: Fugitive
   threatType: MinorAntag
   threatCost: 30
-  maxStress: 80
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
   minStationStrength: 0
   weightModifier: 2.0
 
@@ -497,7 +499,7 @@
   threatType: MinorAntag
   threatCost: 60
   minStationStrength: 15
-  maxStress: 70
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
 
 - type: storytellerMetadata
   id: UnknownShuttleInstigator
@@ -515,6 +517,23 @@
   maxStress: 75
   weightModifier: 1.0
 
+# Fish-start - перевод AbductorsSpawn и NinjaSpawn в MinorAntag
+- type: storytellerMetadata
+  id: AbductorsSpawn
+  threatType: MinorAntag
+  threatCost: 100
+  minStationStrength: 15
+  maxStress: 75
+  weightModifier: 1.5
+
+- type: storytellerMetadata
+  id: NinjaSpawn
+  threatType: MinorAntag
+  threatCost: 100
+  minStationStrength: 15
+  maxStress: 75
+# Fish-end
+
 # =============================================================================
 # 🔴 MAJOR ANTAGONISTS (только midround-варианты; roundstart-дубли убраны)
 # Fish-start - скорректированы стоимости крупных антагонистов
@@ -525,13 +544,6 @@
   threatType: MajorAntag
   threatCost: 125
   minStationStrength: 20
-  maxStress: 75
-
-- type: storytellerMetadata
-  id: NinjaSpawn
-  threatType: MajorAntag
-  threatCost: 100
-  minStationStrength: 15
   maxStress: 75
 
 - type: storytellerMetadata
@@ -547,7 +559,7 @@
   threatType: MajorAntag
   threatCost: 125
   minStationStrength: 15
-  maxStress: 80
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
 
 - type: storytellerMetadata
   id: WizardSpawn
@@ -557,27 +569,19 @@
   maxStress: 75
 
 - type: storytellerMetadata
-  id: AbductorsSpawn
-  threatType: MajorAntag
-  threatCost: 75
-  minStationStrength: 15
-  maxStress: 80
-  weightModifier: 1.5
-
-- type: storytellerMetadata
   id: SleeperAgents
   threatType: MajorAntag
   threatCost: 100
   minStationStrength: 20
-  maxStress: 80
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
   weightModifier: 1.5
 
 - type: storytellerMetadata
   id: Nukeops
   threatType: MajorAntag
-  threatCost: 200
+  threatCost: 225 # Fish-edit: увеличена стоимость до 225
   minStationStrength: 30
-  maxStress: 85
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
   weightModifier: 1.0
 
 - type: storytellerMetadata
@@ -594,7 +598,7 @@
   threatType: MajorAntag
   threatCost: 200
   minStationStrength: 25
-  maxStress: 85
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
   weightModifier: 1.0 # Fish-edit: нормализован итоговый вес до 10.0
 
 - type: storytellerMetadata
@@ -618,7 +622,7 @@
   threatType: MajorAntag
   threatCost: 125
   minStationStrength: 20
-  maxStress: 80
+  maxStress: 75 # Fish-edit: единый порог стресса антагов
   weightModifier: 1.0
 
 - type: storytellerMetadata
