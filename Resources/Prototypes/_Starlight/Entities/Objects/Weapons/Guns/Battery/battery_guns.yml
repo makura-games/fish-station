@@ -338,6 +338,7 @@
     shotsPerBurst: 5
     availableModes:
       - Burst
+      - FullAuto
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: MagazineVisuals

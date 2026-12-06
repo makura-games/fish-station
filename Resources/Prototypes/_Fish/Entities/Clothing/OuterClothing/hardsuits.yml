@@ -22,7 +22,7 @@
     clothingPrototype: ClothingHeadHelmetVoidParamedFish
 
 - type: entity
-  parent: [ ClothingOuterHardsuitDeathsquad, HardsuitSlotAmpulaCombat ]
+  parent: [ HardsuitSlotAmpulaCombat, ClothingOuterHardsuitDeathsquad ]
   id: ClothingOuterHardsuitDeathsquadFish
   suffix: Fish
   components:

@@ -35,7 +35,7 @@
       - TacticalAxe
 
 - type: entity
-  parent: [ ClothingShoesMilitaryBase, ClothingShoesBootsMagERT ]
+  parent: [ ClothingShoesBootsMagERT, ClothingShoesMilitaryBase ] # первый родитель приоритетен: цена и вид берутся от ERT-ботинок, а не от Clothing
   id: FishClothingShoesBootsMagERTTacticalAxe
   suffix: Fish, Filled, Tactical axe
   components:
