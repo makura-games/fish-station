@@ -6,7 +6,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTLeader
     back: ClothingBackpackERTLeader
-    shoes: ClothingShoesBootsMagCombatTacticalAxe
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTNewLeader
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMedic
@@ -126,7 +126,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTSecurity
     back: ClothingBackpackERTSecurity
-    shoes: ClothingShoesBootsMagCombatTacticalAxe
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTNewSecurity
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErt
@@ -226,7 +226,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTChaplain
     back: ClothingBackpackERTChaplain
-    shoes: ClothingShoesBootsMagCombatTacticalAxe
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTNewChaplain
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMedic
@@ -261,7 +261,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTChaplain
     back: ClothingModsuitERTChaplain
-    shoes: ClothingShoesBootsMagCombatTacticalAxe
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTChaplain
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErtMedic
@@ -365,7 +365,7 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTMedic
     back: ClothingBackpackERTMedical
-    shoes: ClothingShoesBootsMagCombatTacticalAxe
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
     head: ClothingHeadEVAHelmetERTNewMedic
     mask: ClothingMaskGasERT
     neck: HandheldCamera
@@ -373,7 +373,7 @@
     outerClothing: ClothingOuterArmorAmberNewMed
     id: ERTMedicPDA
     ears: ClothingHeadsetAltERT
-    belt: ClothingBeltMedicalSpecial
+    belt: FishClothingBeltMedicalSpecial
     suitstorage: LauncherSyringeAuto
     pocket1: DoubleEmergencyOxygenTankFilled
     pocket2: FishPouchMedicalNanotrasenFilled
@@ -382,7 +382,7 @@
     back:
     - BoxErtBaseKit
     - MedkitCombatFilled
-    - MedipenCaseERTMedicFilled
+    - FishMedipenCaseERTMedicFilled
     - SpaceMedipen
     - SpaceMedipen
     - AdvancedDefibrillatorCompact
@@ -418,7 +418,7 @@
     - BoxErtBaseKit
     - AdvancedDefibrillator
     - MedkitCombatFilled
-    - MedipenCaseERTMedicFilled
+    - FishMedipenCaseERTMedicFilled
     - SpaceMedipen
     - SpaceMedipen
     - CheapRollerBedSpawnFolded

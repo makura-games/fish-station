@@ -37,14 +37,14 @@
 - type: entity
   parent: [ ClothingShoesMilitaryBase, ClothingShoesBootsMagERT ]
   id: FishClothingShoesBootsMagERTTacticalAxe
-  suffix: Fish
+  suffix: Fish, Filled, Tactical axe
   components:
   - type: Sprite
     sprite: Clothing/Shoes/Boots/magboots-ert.rsi
   - type: Clothing
     sprite: Clothing/Shoes/Boots/magboots-ert.rsi
   - type: ClothingSpeedModifier
-    requireActivated: true  # Fish-edit: замедление работает только на включённых ботинках
+    requireActivated: true # замедление работает только на включённых ботинках
   - type: ContainerFill
     containers:
       item:
