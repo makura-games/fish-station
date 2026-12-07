@@ -1820,7 +1820,7 @@
   productEntity: ClothingEyesGlassesThermalSec
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: thermals }
   cost:
-    Crystallite: 16 # Fish-edit - повышаем стоимость до уровня Синего Щита
+    Crystallite: 14 # Fish-edit - понижаем стоимость до 14 C
   categories:
     - NTEquipment
   conditions:
@@ -1830,20 +1830,20 @@
     blacklist:
       tags:
       - ERTRed
-      - BlueShield # Fish-edit - у Синего Щита отдельный лот с ценой 16 C
+      - BlueShield # Fish-edit - у Синего Щита отдельный лот с ценой 14 C
 
 - type: listing
   id: ERTUplinkEnergyDomeGeneratorBackpackNT
   productEntity: EnergyDomeGeneratorBackpackNT
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_back }
   cost:
-    Crystallite: 16 # Fish-edit - повышаем стоимость до уровня Синего Щита
+    Crystallite: 14 # Fish-edit - понижаем стоимость до 14 C
   categories:
     - NTEquipment
   conditions:
   - !type:ListingLimitedStockCondition
     stock: 1
-  # Fish-start - у Синего Щита отдельный лот с ценой 16 C
+  # Fish-start - у Синего Щита отдельный лот с ценой 14 C
   - !type:StoreWhitelistCondition
     blacklist:
       tags:
@@ -1855,7 +1855,7 @@
   productEntity: EnergyDomeGeneratorPersonalNT
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_belt }
   cost:
-    Crystallite: 20 # Fish-edit - повышаем стоимость до 20 C
+    Crystallite: 14 # Fish-edit - понижаем стоимость до 14 C
   categories:
     - NTEquipment
   conditions:

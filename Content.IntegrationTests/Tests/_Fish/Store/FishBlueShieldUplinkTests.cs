@@ -5,9 +5,11 @@ using Content.Server._Fish.Store.Components;
 using Content.Server._Fish.Store.Systems;
 using Content.Server.Store.Systems;
 using Content.Shared.FixedPoint;
+using Content.Shared.PowerCell;
 using Content.Shared.Store;
 using Content.Shared.Store.Components;
 using Content.Shared.StoreDiscount.Components;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 
@@ -18,7 +20,10 @@ public sealed class FishBlueShieldUplinkTests : GameTest
 {
     private static readonly EntProtoId BlueShieldUplinkId = "FishUplinkNTERTBlueShield";
     private static readonly EntProtoId ErtUplinkId = "UplinkNTERTAmber";
+    private static readonly EntProtoId ErtRedUplinkId = "UplinkNTERTRed";
+    private static readonly EntProtoId ErtCburnUplinkId = "ClothingHandsPowerGlovesUplinkNTERTCBURN";
     private static readonly EntProtoId ErtGammaUplinkId = "UplinkNTERTGamma";
+    private static readonly EntProtoId ErtEpsilonUplinkId = "UplinkNTERTEpsilon";
     private static readonly EntProtoId SyndicateUplinkId = "BaseUplinkRadio20TC";
     private static readonly ProtoId<StoreCategoryPrototype> DiscountedCategory = "DiscountedItems";
     private static readonly ProtoId<CurrencyPrototype> Bluecrystal = "Bluecrystal";
@@ -60,8 +65,13 @@ public sealed class FishBlueShieldUplinkTests : GameTest
             Assert.That(available["FishERTUplinkAutoMenderBruteFilledBlueShield"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(7)));
             Assert.That(available["FishERTUplinkAutoMenderBurnFilledBlueShield"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(7)));
             Assert.That(available["FishERTUplinkPortableRechargerBlueShield"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
-            Assert.That(available["FishBlueShieldUplinkThermalSec"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(16)));
-            Assert.That(available["FishBlueShieldUplinkEnergyDomeBackpackNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(16)));
+            Assert.That(available["FishBlueShieldUplinkThermalSec"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
+            Assert.That(available["FishBlueShieldUplinkEnergyDomeBackpackNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
+            Assert.That(available["FishERTUplinkPouchMedicalNanotrasen"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(2)));
+            Assert.That(available["FishERTUplinkPouchMedicalNanotrasen"].Categories, Does.Contain("NTMedicine"));
+            Assert.That(available["FishERTUplinkPortableRechargerBlueShield"].IsCostModified, Is.False);
+            Assert.That(available["FishBlueShieldUplinkThermalSec"].IsCostModified, Is.False);
+            Assert.That(available["FishBlueShieldUplinkEnergyDomeBackpackNT"].IsCostModified, Is.False);
             Assert.That(available["FishBlueShieldUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
             Assert.That(available["FishBlueShieldUplinkSword"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
             Assert.That(available["FishERTUplinkSpearUranium"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(2)));
@@ -92,7 +102,7 @@ public sealed class FishBlueShieldUplinkTests : GameTest
                 {
                     Assert.That(currency == Bluecrystal || currency == Crystallite, Is.True, $"{item.ID}: unexpected currency {currency}");
                     Assert.That(originalAmount, Is.GreaterThan(FixedPoint2.New(1)), $"{item.ID}: 1-cost items must not be discounted");
-                    Assert.That(originalAmount, Is.LessThan(FixedPoint2.New(15)), $"{item.ID}: cost must be < 15");
+                    Assert.That(originalAmount, Is.LessThanOrEqualTo(FixedPoint2.New(13)), $"{item.ID}: cost must be <= 13");
 
                     var discountedAmount = item.Cost[currency];
                     var discountValue = (originalAmount - discountedAmount).Double();
@@ -136,21 +146,46 @@ public sealed class FishBlueShieldUplinkTests : GameTest
             Assert.That(ertStore.FullListingsCatalog.Any(x => x.IsCostModified), Is.False);
             Assert.That(syndieStore.FullListingsCatalog.Any(x => x.IsCostModified), Is.False);
 
-            // Проверяем цены ОБР: молот/меч 25 БК, термалы и Бастион 16 C, персональный щит 20 C, а также общее ближнее оружие.
+            // Проверяем цены ОБР, ограничение молота/меча по отрядам и общие позиции.
             var ertAvailable = storeSystem.GetAvailableListings(ertUplink, ertUplink, ertStore).ToDictionary(x => x.ID);
-            Assert.That(ertAvailable["FishERTUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(25)));
-            Assert.That(ertAvailable["FishERTUplinkSword"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(25)));
+            Assert.That(ertAvailable.ContainsKey("FishERTUplinkHammer"), Is.False);
+            Assert.That(ertAvailable.ContainsKey("FishERTUplinkSword"), Is.False);
             Assert.That(ertAvailable["FishERTUplinkSpearUranium"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(2)));
             Assert.That(ertAvailable["FishERTUplinkSpearUranium"].Categories, Does.Contain("FishNTMelee"));
             Assert.That(ertAvailable["FishERTUplinkTacticalAxe"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(3)));
             Assert.That(ertAvailable["FishERTUplinkTacticalAxe"].Categories, Does.Contain("FishNTMelee"));
-            Assert.That(ertAvailable["ERTUplinkClothingEyesGlassesThermalSec"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(16)));
-            Assert.That(ertAvailable["ERTUplinkEnergyDomeGeneratorBackpackNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(16)));
+            Assert.That(ertAvailable["FishERTUplinkPouchMedicalNanotrasen"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(2)));
+            Assert.That(ertAvailable["FishERTUplinkPouchMedicalNanotrasen"].Categories, Does.Contain("NTMedicine"));
+            Assert.That(ertAvailable["ERTUplinkClothingEyesGlassesThermalSec"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
+            Assert.That(ertAvailable["ERTUplinkEnergyDomeGeneratorBackpackNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
 
-            var ertGammaUplink = SEntMan.SpawnEntity(ErtGammaUplinkId, testMap.GridCoords);
-            var ertGammaStore = SEntMan.GetComponent<StoreComponent>(ertGammaUplink);
-            var ertGammaAvailable = storeSystem.GetAvailableListings(ertGammaUplink, ertGammaUplink, ertGammaStore).ToDictionary(x => x.ID);
-            Assert.That(ertGammaAvailable["ERTUplinkEnergyDomeGeneratorPersonalNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(20)));
+            foreach (var restrictedUplinkId in new[] { ErtRedUplinkId, ErtCburnUplinkId })
+            {
+                var restrictedUplink = SEntMan.SpawnEntity(restrictedUplinkId, testMap.GridCoords);
+                var restrictedStore = SEntMan.GetComponent<StoreComponent>(restrictedUplink);
+                var restrictedAvailable = storeSystem.GetAvailableListings(restrictedUplink, restrictedUplink, restrictedStore).ToDictionary(x => x.ID);
+                Assert.That(restrictedAvailable.ContainsKey("FishERTUplinkHammer"), Is.False, $"{restrictedUplinkId} must not offer FishERTUplinkHammer");
+                Assert.That(restrictedAvailable.ContainsKey("FishERTUplinkSword"), Is.False, $"{restrictedUplinkId} must not offer FishERTUplinkSword");
+            }
+
+            foreach (var highTierUplinkId in new[] { ErtGammaUplinkId, ErtEpsilonUplinkId })
+            {
+                var highTierUplink = SEntMan.SpawnEntity(highTierUplinkId, testMap.GridCoords);
+                var highTierStore = SEntMan.GetComponent<StoreComponent>(highTierUplink);
+                var highTierAvailable = storeSystem.GetAvailableListings(highTierUplink, highTierUplink, highTierStore).ToDictionary(x => x.ID);
+                Assert.That(highTierAvailable["FishERTUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(25)));
+                Assert.That(highTierAvailable["FishERTUplinkSword"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(25)));
+                Assert.That(highTierAvailable["ERTUplinkEnergyDomeGeneratorPersonalNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
+            }
+
+            // Проверяем, что в щитах и термалах СБ установлена батарейка PowerCellHigh.
+            var powerCellSys = SEntMan.System<PowerCellSystem>();
+            foreach (var deviceId in new EntProtoId[] { "EnergyDomeGeneratorBackpackNT", "EnergyDomeGeneratorPersonalNT", "ClothingEyesGlassesThermalSec" })
+            {
+                var device = SEntMan.SpawnEntity(deviceId, testMap.GridCoords);
+                Assert.That(powerCellSys.TryGetBatteryFromSlot(device, out var battery), Is.True, $"{deviceId} missing battery");
+                Assert.That(SEntMan.GetComponent<MetaDataComponent>(battery!.Value).EntityPrototype?.ID, Is.EqualTo("PowerCellHigh"));
+            }
 
             // Для позиции за 2 БК округление вверх делает цену 1 БК и корректирует отображаемую скидку до 50%.
             Assert.That(FishStoreRandomDiscountSystem.TryGetDiscountBounds(FixedPoint2.New(1), discountComp, out _, out _), Is.False);

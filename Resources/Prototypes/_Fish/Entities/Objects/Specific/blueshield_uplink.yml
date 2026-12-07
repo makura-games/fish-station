@@ -50,7 +50,7 @@
     minDiscountFraction: 0.2
     maxDiscountFraction: 0.4
     minOriginalCost: 2
-    maxOriginalCost: 15
+    maxOriginalCost: 14
     currencyWhitelist:
     - Bluecrystal
     - Crystallite

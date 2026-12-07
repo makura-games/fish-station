@@ -25,9 +25,10 @@
     - FishNTMelee
   conditions:
     - !type:StoreWhitelistCondition
-      blacklist:
+      whitelist:
         tags:
-          - BlueShield
+          - ERTGamma
+          - ERTEpsilon
 
 - type: listing
   id: FishERTUplinkSword
@@ -39,9 +40,10 @@
     - FishNTMelee
   conditions:
     - !type:StoreWhitelistCondition
-      blacklist:
+      whitelist:
         tags:
-          - BlueShield
+          - ERTGamma
+          - ERTEpsilon
 
 - type: listing
   id: FishERTUplinkBreachingHammer
@@ -86,3 +88,13 @@
     Crystallite: 1
   categories:
     - NTAmmo
+
+# region Медицина
+- type: listing
+  id: FishERTUplinkPouchMedicalNanotrasen
+  productEntity: FishPouchMedicalNanotrasen
+  icon: { sprite: _Fish/Objects/Clothing/Pouches/medical_nanotrasen.rsi, state: icon }
+  cost:
+    Crystallite: 2
+  categories:
+    - NTMedicine

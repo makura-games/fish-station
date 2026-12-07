@@ -44,10 +44,10 @@ public sealed partial class FishStoreRandomDiscountComponent : Component
     public FixedPoint2 MinOriginalCost = 2;
 
     /// <summary>
-    /// Скидка применяется только к товарам, базовая цена которых строго меньше этого значения.
+    /// Скидка применяется только к товарам, базовая цена которых строго меньше этого значения (при 14 допускается 2..13 включительно).
     /// </summary>
     [DataField]
-    public FixedPoint2 MaxOriginalCost = 15;
+    public FixedPoint2 MaxOriginalCost = 14;
 
     /// <summary>
     /// Допустимые валюты для применения случайной скидки.
