@@ -12,8 +12,7 @@ using Robust.Shared.Containers;
 
 namespace Content.Client.DoAfter;
 
-// Fish-edit - расширение анимации вынесено в _Fish
-public sealed partial class DoAfterOverlay : Overlay
+public sealed partial class DoAfterOverlay : Overlay // Sunrise edit - поддержка анимаций для наблюдателей
 {
     private static readonly ProtoId<ShaderPrototype> UnshadedShader = "unshaded";
 
@@ -119,9 +118,24 @@ public sealed partial class DoAfterOverlay : Overlay
 
             foreach (var doAfter in comp.DoAfters.Values)
             {
+                // Sunrise added start - выбор представления для исполнителя и окружающих
+                var privateToCaster = doAfter.Args.Hidden || isInContainer;
+                if (!doAfter.Args.Hidden && doAfter.Args.ObserverAnimation is { } observerAnimation)
+                {
+                    if (uid != localEnt && !IsGhostWatching(localEnt, uid))
+                    {
+                        if (!isInContainer && ShouldShowObserverAnimation(doAfter))
+                            offset += DrawObserverAnimation(handle, (uid, sprite), doAfter, observerAnimation, time, offset);
+                        continue;
+                    }
+
+                    privateToCaster = false;
+                }
+                // Sunrise added end
+
                 // Hide some DoAfters from other players for stealthy actions (ie: thieving gloves)
                 var maxAlpha = 1f;
-                if (doAfter.Args.Hidden || isInContainer)
+                if (privateToCaster) // Sunrise edit - учитываем альтернативное представление DoAfter
                 {
                     if (uid != localEnt)
                         continue;
@@ -134,8 +148,10 @@ public sealed partial class DoAfterOverlay : Overlay
 
                 var alpha = MathHelper.Lerp(0f, maxAlpha, (float)Math.Clamp(elapsed / MaxAlphaTime, 0.0, 1.0));
                 // fade out if doafter finished
-                if (elapsed >= doAfter.Args.Delay)
-                    alpha = MathHelper.Lerp(maxAlpha, 0f, (float)Math.Clamp((elapsed - doAfter.Args.Delay) / FadeoutAlphaTime, 0.0, 1.0));
+                // Sunrise edit start - отсчитываем затухание от фактического завершения
+                if (SharedDoAfterSystem.GetCompletionTime(doAfter) is { } completed)
+                    alpha = MathHelper.Lerp(maxAlpha, 0f, (float)Math.Clamp((time - completed) / FadeoutAlphaTime, 0.0, 1.0));
+                // Sunrise edit end
 
                 // Use the sprite itself if we know its bounds. This means short or tall sprites don't get overlapped
                 // by the bar.
@@ -153,23 +169,17 @@ public sealed partial class DoAfterOverlay : Overlay
                 handle.DrawTexture(_barTexture, position, Color.White.WithAlpha(alpha));
 
                 Color color;
-                float elapsedRatio;
+                var elapsedRatio = SharedDoAfterSystem.GetProgress(doAfter, time); // Sunrise edit - отображаем накопленный прогресс
 
                 // if we're cancelled then flick red / off.
                 if (doAfter.CancelledTime != null)
                 {
-                    elapsed = doAfter.CancelledTime.Value - doAfter.StartTime;
-                    // Fish-start - Clamp вместо Min: отрицательный elapsed/нулевой Delay давали Left>Right в Box2
-                    elapsedRatio = GetElapsedRatio(elapsed, doAfter.Args.Delay);
-                    // Fish-end
                     var cancelElapsed = (time - doAfter.CancelledTime.Value).TotalSeconds;
                     var flash = Math.Floor(cancelElapsed / FlashTime) % 2 == 0;
                     color = GetProgressColor(0, flash ? alpha : 0);
                 }
                 else
                 {
-                    // Fish-edit - безопасный ratio для прогресс-бара (см. GetElapsedRatio)
-                    elapsedRatio = GetElapsedRatio(elapsed, doAfter.Args.Delay);
                     color = GetProgressColor(elapsedRatio, alpha);
                 }
 

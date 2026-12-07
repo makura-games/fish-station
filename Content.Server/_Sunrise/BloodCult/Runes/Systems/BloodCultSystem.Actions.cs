@@ -45,7 +45,6 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             SubscribeLocalEvent<BloodCultistComponent, ShadowShacklesDoAfterEvent>(OnShadowShacklesDoAfter);
             SubscribeLocalEvent<BloodCultistComponent, TeleportSpellUsedEvent>(OnTeleportSpellUser);
             SubscribeLocalEvent<BloodCultistComponent, TwistedConstructSpellUsedEvent>(OnTwistedConstructSpellUser);
-            SubscribeLocalEvent<BloodCultistComponent, CultBloodRitualInstantActionEvent>(OnCultBloodRitual);
             SubscribeLocalEvent<BloodCultistComponent, CultBloodMagicInstantActionEvent>(OnCultBloodMagic);
             SubscribeLocalEvent<BloodCultistComponent, CultMagicBloodCallEvent>(OnCultMagicBlood);
             SubscribeLocalEvent<BloodCultistComponent, CultConvertAirlockEvent>(OnCultConvertAirlock);
@@ -170,35 +169,6 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             _ui.TryToggleUi(uid, CultSpellProviderUiKey.Key, actor.PlayerSession);
         }
 
-        private void OnCultBloodRitual(EntityUid uid,
-            BloodCultistComponent component,
-            CultBloodRitualInstantActionEvent args)
-        {
-            foreach (var hand in _handsSystem.EnumerateHands(uid))
-            {
-                var containedEntity = _handsSystem.GetHeldItem(uid, hand);
-                if (!TryComp(containedEntity, out MetaDataComponent? metaData))
-                    continue;
-                if (metaData.EntityPrototype == null)
-                    continue;
-                if (metaData.EntityPrototype.ID == CultBloodSpeelPrototypeId)
-                {
-                    QueueDel(containedEntity);
-                    return;
-                }
-
-                _handsSystem.TryDrop(uid, checkActionBlocker: false);
-            }
-
-            var spell = Spawn(CultBloodSpeelPrototypeId, Transform(uid).Coordinates);
-            var isPickup = _handsSystem.TryPickup(uid,
-                spell,
-                checkActionBlocker: false,
-                animateUser: false,
-                animate: false);
-            if (!isPickup)
-                QueueDel(spell);
-        }
 
         private void OnTeleportSpellUser(EntityUid uid, BloodCultistComponent component, TeleportSpellUsedEvent args)
         {
@@ -250,7 +220,11 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
                 return;
 
             if (HasComp<BorgChassisComponent>(args.Target))
-                _empSystem.EmpPulse(_transformSystem.GetMapCoordinates(args.Target), 2, 100000, TimeSpan.FromSeconds(5));
+            {
+                var borgCoords = _transformSystem.GetMapCoordinates(args.Target);
+                _empSystem.EmpPulse(borgCoords, 2, 100000, TimeSpan.FromSeconds(5));
+                _expandingWave.SpawnEmpWave(borgCoords, 2f);
+            }
 
             _stunSystem.TryAddParalyzeDuration(args.Target, TimeSpan.FromSeconds(3));
             _stuttering.DoStutter(args.Target, TimeSpan.FromSeconds(30), true);
@@ -396,8 +370,11 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             BloodCultistComponent component,
             CultEmpPulseTargetActionEvent args)
         {
-            _empSystem.EmpPulse(_transformSystem.GetMapCoordinates(uid), 5, 10000, TimeSpan.FromSeconds(5));
-            _empSystem.EmpPulse(_transformSystem.GetMapCoordinates(uid), 2, 100000, TimeSpan.FromSeconds(10));
+            var casterCoords = _transformSystem.GetMapCoordinates(uid);
+            _empSystem.EmpPulse(casterCoords, component.OuterEmpRange, component.OuterEmpEnergy, component.OuterEmpDuration);
+            _empSystem.EmpPulse(casterCoords, component.InnerEmpRange, component.InnerEmpEnergy, component.InnerEmpDuration);
+            _expandingWave.SpawnEmpWave(casterCoords, component.OuterEmpRange, component.OuterEmpVisual);
+            _expandingWave.SpawnEmpWave(casterCoords, component.InnerEmpRange, component.InnerEmpVisual);
 
             args.Handled = true;
         }

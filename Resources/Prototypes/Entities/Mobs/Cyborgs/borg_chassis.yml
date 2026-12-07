@@ -149,6 +149,7 @@
       canCreateVacuum: true
     - type: TTS
       voice: Sentrybot
+      effect: robot
     - type: MovementSpeedModifier
       baseWalkSpeed : 2.5
       baseSprintSpeed : 4.5
@@ -198,6 +199,7 @@
     # Sunrise-Start
     - type: TTS
       voice: Sentrybot
+      effect: robot
     - type: MovementSpeedModifier
       baseWalkSpeed: 3
       baseSprintSpeed: 5

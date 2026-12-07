@@ -1,4 +1,7 @@
 #pragma warning disable IDE0130
+using Content.Shared._Sunrise.TTS;
+using Robust.Shared.Prototypes;
+
 using Content.Shared.Access;
 using Robust.Shared.Prototypes;
 
@@ -11,6 +14,10 @@ public sealed partial class AlertLevelPrototype
 
     [DataField]
     public ExtendedAccessOptions? ExtendedAccessOptions;
+
+    /// <summary>Голос оповещения о смене кода тревоги.</summary>
+    [DataField]
+    public ProtoId<TTSVoicePrototype>? AnnounceVoice;
 }
 
 [DataDefinition]

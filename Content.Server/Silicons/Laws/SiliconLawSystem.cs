@@ -142,6 +142,10 @@ public sealed partial class SiliconLawSystem : SharedSiliconLawSystem
 
     private void OnIonStormLaws(Entity<SiliconLawProviderComponent> ent, ref IonStormLawsEvent args)
     {
+        // Sunrise edit - защита заблокированных законов (например, Ратвара) от ионного шторма
+        if (HasComp<BlockLawChangeComponent>(ent))
+            return;
+
         // Emagged borgs are immune to ion storm
         if (!_emag.CheckFlag(ent, EmagType.Interaction))
         {
@@ -338,6 +342,10 @@ public sealed partial class SiliconLawSystem : SharedSiliconLawSystem
 
         while (query.MoveNext(out var update))
         {
+            // Sunrise edit - защита заблокированных законов (например, Ратвара) от перезаписи консолью
+            if (HasComp<BlockLawChangeComponent>(update))
+                continue;
+
             if (TryComp<ShowCrewIconsComponent>(update, out var crewIconComp))
             {
                 crewIconComp.UncertainCrewBorder = DefaultCrewLawset != provider.Laws;

@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Anomaly.Components;
-using Content.Shared.Anomaly.Prototypes;
 using Content.Shared.Database;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
@@ -42,6 +41,7 @@ public abstract partial class SharedAnomalySystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeAnomalyTimeDilation(); // Sunrise added - порядок обновления замедления времени
 
         SubscribeLocalEvent<AnomalyComponent, MeleeThrowOnHitStartEvent>(OnAnomalyThrowStart);
         SubscribeLocalEvent<AnomalyComponent, LandEvent>(OnLand);
@@ -101,14 +101,10 @@ public abstract partial class SharedAnomalySystem : EntitySystem
         pulse.EndTime  = Timing.CurTime + pulse.PulseDuration;
         Appearance.SetData(uid, AnomalyVisuals.IsPulsing, true);
 
-        var powerMod = 1f;
-        if (component.CurrentBehavior != null)
-        {
-            var beh = ProtoMan.Index<AnomalyBehaviorPrototype>(component.CurrentBehavior);
-            powerMod = beh.PulsePowerModifier;
-        }
+        // Sunrise edit start - используем общее чтение множителя поведения
         powerMod *= 2f; // Fish-edit
-        var ev = new AnomalyPulseEvent(uid, component.Stability, component.Severity, powerMod);
+        var ev = new AnomalyPulseEvent(uid, component.Stability, component.Severity, GetAnomalyPowerModifier(component));
+        // Sunrise edit end
         RaiseLocalEvent(uid, ref ev, true);
     }
 
@@ -145,6 +141,9 @@ public abstract partial class SharedAnomalySystem : EntitySystem
         Appearance.SetData(ent, AnomalyVisuals.Supercritical, true);
         SetScannerSupercritical((ent, ent.Comp), true);
         Dirty(ent, super);
+        // Sunrise added start - сообщаем эффектам аномалии выставленный срок сверхкритики
+        RaiseAnomalySupercriticalStarted((ent, ent.Comp), super.EndTime);
+        // Sunrise added end
     }
 
     /// <summary>
@@ -168,14 +167,9 @@ public abstract partial class SharedAnomalySystem : EntitySystem
             Log.Info($"Raising supercritical event. Entity: {ToPrettyString(uid)}");
         }
 
-        var powerMod = 1f;
-        if (component.CurrentBehavior != null)
-        {
-            var beh = ProtoMan.Index<AnomalyBehaviorPrototype>(component.CurrentBehavior);
-            powerMod = beh.PulsePowerModifier;
-        }
-
-        var ev = new AnomalySupercriticalEvent(uid, powerMod);
+        // Sunrise edit start - используем общее чтение множителя поведения
+        var ev = new AnomalySupercriticalEvent(uid, GetAnomalyPowerModifier(component));
+        // Sunrise edit end
         RaiseLocalEvent(uid, ref ev, true);
 
         EndAnomaly(uid, component, true, logged: true);
@@ -337,11 +331,17 @@ public abstract partial class SharedAnomalySystem : EntitySystem
         var anomalyQuery = EntityQueryEnumerator<AnomalyComponent>();
         while (anomalyQuery.MoveNext(out var ent, out var anomaly))
         {
+            // Sunrise added start - собственное время аномалии
+            var elapsed = AdvanceAnomalyTime(ent, anomaly, frameTime);
+            if (elapsed == 0f)
+                continue;
+            // Sunrise added end
+
             // if the stability is under the death threshold,
             // update it every second to start killing it slowly.
             if (anomaly.Stability < anomaly.DecayThreshold)
             {
-                ChangeAnomalyHealth(ent, anomaly.HealthChangePerSecond * frameTime, anomaly);
+                ChangeAnomalyHealth(ent, anomaly.HealthChangePerSecond * elapsed, anomaly); // Sunrise edit - замедление распада аномалии
             }
 
             var secondsUntilNextPulse = (anomaly.NextPulseTime - Timing.CurTime).TotalSeconds;

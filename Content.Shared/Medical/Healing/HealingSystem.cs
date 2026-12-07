@@ -57,6 +57,11 @@ public sealed partial class HealingSystem : EntitySystem
         if (!TryComp(args.Used, out HealingComponent? healing))
             return;
 
+        // Sunrise added start - повторная проверка вайтлистов и списание стака до лечения
+        if (!PassesWhitelists(healing, target.Owner, args.User))
+            return;
+        // Sunrise added end
+
         if (!TryComp<InjurableComponent>(target, out var injurable))
             return;
 
@@ -66,6 +71,18 @@ public sealed partial class HealingSystem : EntitySystem
         {
             return;
         }
+
+        // Sunrise added start - списание требуемого стака до изменения урона
+        var dontRepeat = false;
+        var stackConsumed = false;
+        if (TryComp<StackComponent>(args.Used.Value, out var stackComp))
+        {
+            if (!TryConsumeRequiredStack((args.Used.Value, healing), stackComp, target.Owner, args.User, out dontRepeat))
+                return;
+
+            stackConsumed = true;
+        }
+        // Sunrise added end
 
         TryComp<BloodstreamComponent>(target, out var bloodstream);
 
@@ -102,14 +119,11 @@ public sealed partial class HealingSystem : EntitySystem
         var total = healed.GetTotal();
 
         // Re-verify that we can heal the damage.
-        var dontRepeat = false;
-        if (TryComp<StackComponent>(args.Used.Value, out var stackComp))
+        // Sunrise edit start - стак уже списан до изменения урона
+        if (stackConsumed)
         {
-            _stacks.ReduceCount((args.Used.Value, stackComp), 1);
-
-            if (_stacks.GetCount((args.Used.Value, stackComp)) <= 0)
-                dontRepeat = true;
         }
+        // Sunrise edit end
         // Starlight start
         else if (healing.SolutionDrain)
         {
@@ -223,6 +237,11 @@ public sealed partial class HealingSystem : EntitySystem
         if (args.Handled)
             return;
 
+        // Sunrise added start - фильтрация пользователя и цели до перехвата использования в руке
+        if (!PassesWhitelists(healing.Comp, args.User, args.User))
+            return;
+        // Sunrise added end
+
         if (TryHeal(healing, args.User, args.User))
             args.Handled = true;
     }
@@ -232,12 +251,22 @@ public sealed partial class HealingSystem : EntitySystem
         if (args.Handled || !args.CanReach || args.Target == null)
             return;
 
+        // Sunrise added start - фильтрация пользователя и цели до перехвата взаимодействия
+        if (!PassesWhitelists(healing.Comp, args.Target.Value, args.User))
+            return;
+        // Sunrise added end
+
         if (TryHeal(healing, args.Target.Value, args.User))
             args.Handled = true;
     }
 
     private bool TryHeal(Entity<HealingComponent> healing, Entity<DamageableComponent?> target, EntityUid user)
     {
+        // Sunrise added start - фильтрация пользователя и цели по вайтлистам
+        if (!PassesWhitelists(healing.Comp, target.Owner, user))
+            return false;
+        // Sunrise added end
+
         if (!Resolve(target, ref target.Comp, false))
             return false;
 
@@ -262,8 +291,10 @@ public sealed partial class HealingSystem : EntitySystem
         if (user != target.Owner && !_interactionSystem.InRangeUnobstructed(user, target.Owner, popup: true))
             return false;
 
-        if (TryComp<StackComponent>(healing, out var stack) && stack.Count < 1)
+        // Sunrise edit start - проверка требуемого числа единиц стака до запуска DoAfter
+        if (!HasRequiredStack(healing, target.Owner, user))
             return false;
+        // Sunrise edit end
 
         //Sunrise-Start
         if (TryComp<MobStateComponent>(target.Owner, out var state))
