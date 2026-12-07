@@ -259,7 +259,8 @@
     actions:
     - ActionChangeBorgVoice
   - type: BorgVoice
-    voiceEffect: robot
+  - type: TTS
+    effect: robot
   - type: UserInterface
     interfaces:
       enum.HumanoidMarkingModifierKey.Key:
