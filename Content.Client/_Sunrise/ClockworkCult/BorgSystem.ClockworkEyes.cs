@@ -14,7 +14,6 @@ public sealed partial class BorgSystem
     private void InitializeClockworkEyes()
     {
         SubscribeLocalEvent<BorgChassisComponent, AfterAutoHandleStateEvent>(OnClockworkBorgState);
-        SubscribeLocalEvent<BorgChassisComponent, ComponentShutdown>(OnClockworkBorgShutdown);
     }
 
     private void OnClockworkBorgState(Entity<BorgChassisComponent> ent, ref AfterAutoHandleStateEvent args)

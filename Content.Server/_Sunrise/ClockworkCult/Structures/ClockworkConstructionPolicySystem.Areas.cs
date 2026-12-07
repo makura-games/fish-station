@@ -4,7 +4,6 @@ using Content.Shared.GameTicking;
 using Content.Shared.Warps;
 using Robust.Server.GameObjects;
 using Robust.Shared.Map;
-using Robust.Shared.Map.Components;
 
 namespace Content.Server._Sunrise.ClockworkCult.Structures;
 
@@ -18,13 +17,13 @@ public sealed partial class ClockworkConstructionPolicySystem
     private void InitializeAreas()
     {
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _areas.Clear());
-        SubscribeLocalEvent<MapGridComponent, EntityTerminatingEvent>(OnAreaGridTerminating);
+        SubscribeLocalEvent<GridRemovalEvent>(OnAreaGridRemoval);
         SubscribeLocalEvent<GridSplitEvent>(OnAreaGridSplit);
     }
 
-    private void OnAreaGridTerminating(Entity<MapGridComponent> ent, ref EntityTerminatingEvent args)
+    private void OnAreaGridRemoval(GridRemovalEvent args)
     {
-        _areas.Remove(ent.Owner);
+        _areas.Remove(args.EntityUid);
     }
 
     private void OnAreaGridSplit(ref GridSplitEvent args)

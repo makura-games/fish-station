@@ -35,8 +35,17 @@ public sealed partial class BorgSystem : SharedBorgSystem
 
         SubscribeLocalEvent<BorgChassisComponent, AppearanceChangeEvent>(OnBorgAppearanceChanged);
         SubscribeLocalEvent<MMIComponent, AppearanceChangeEvent>(OnMMIAppearanceChanged);
+        SubscribeLocalEvent<BorgChassisComponent, ComponentShutdown>(OnBorgChassisShutdown); // Sunrise added - общая подписка на shutdown шасси для Fish и Sunrise
         InitializeClockworkEyes(); // Sunrise added - обновление глаз обращённого борга при смене питания
     }
+
+    // Sunrise added start - общая подписка на shutdown шасси для Fish и Sunrise
+    private void OnBorgChassisShutdown(Entity<BorgChassisComponent> chassis, ref ComponentShutdown args)
+    {
+        OnBorgRestChassisShutdown(chassis, ref args);
+        OnClockworkBorgShutdown(chassis, ref args);
+    }
+    // Sunrise added end
 
     public override void UpdateUI(Entity<BorgChassisComponent?> chassis)
     {

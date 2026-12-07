@@ -1,9 +1,7 @@
 #pragma warning disable IDE0130
 using Content.Shared._Sunrise.TTS;
 using Robust.Shared.Prototypes;
-
 using Content.Shared.Access;
-using Robust.Shared.Prototypes;
 
 namespace Content.Shared.AlertLevel;
 

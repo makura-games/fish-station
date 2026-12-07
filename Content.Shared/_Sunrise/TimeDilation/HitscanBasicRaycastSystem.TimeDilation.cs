@@ -33,7 +33,7 @@ public sealed partial class HitscanBasicRaycastSystem
         if (before.TruncateDistance is not { } distance)
             return false;
 
-        FireEffects(args.FromCoordinates, distance, args.ShotDirection.ToAngle(), hitscan, beamOnly: true);
+        FireEffects(args.FromCoordinates, distance, args.ShotDirection.ToAngle(), hitscan, hitscan, beamOnly: true);
         return true;
     }
 }

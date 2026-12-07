@@ -433,16 +433,26 @@
   placement:
     mode: SnapgridCenter
   components:
-  - type: AoEHeal  #лечение аура
-    threshold: 0.99
-    damage:
-      types:
-        Structural: 400
-    range: 6
+  - type: AreaEffect #лечение аура
+    interval: 2
+    initialDelay: 2
+    radius: 6
+    includeSource: true
     whitelist:
       components:
       - Mech
       - RadarConsole
+    conditions:
+    - !type:MobStateCondition
+      mobstate: Alive
+    - !type:SunriseDamageCondition
+      minimumDeadFraction: 0.01
+    effects:
+    - !type:HealthChange
+      ignoreResistances: false
+      damage:
+        types:
+          Structural: 400
  # - type: Physics
  #   bodyType: Static
   #- type: Destructible

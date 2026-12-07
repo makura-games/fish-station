@@ -23,7 +23,6 @@ public sealed partial class BorgSystem
     private void InitializeBorgRestVisuals()
     {
         SubscribeLocalEvent<EquipmentVisualsUpdatedEvent>(OnBorgRestEquipmentVisualsUpdated);
-        SubscribeLocalEvent<BorgChassisComponent, ComponentShutdown>(OnBorgRestChassisShutdown);
     }
 
     /// <summary>

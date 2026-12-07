@@ -102,7 +102,6 @@ public abstract partial class SharedAnomalySystem : EntitySystem
         Appearance.SetData(uid, AnomalyVisuals.IsPulsing, true);
 
         // Sunrise edit start - используем общее чтение множителя поведения
-        powerMod *= 2f; // Fish-edit
         var ev = new AnomalyPulseEvent(uid, component.Stability, component.Severity, GetAnomalyPowerModifier(component));
         // Sunrise edit end
         RaiseLocalEvent(uid, ref ev, true);
