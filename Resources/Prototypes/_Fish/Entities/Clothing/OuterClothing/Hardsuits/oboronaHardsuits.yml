@@ -22,7 +22,7 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtrauma-hardhelmet-1
+    clothingPrototype: Fishtraumahardhelmet1
   - type: Tag
     tags:
     - Hardsuit
@@ -51,7 +51,7 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtrauma-hardhelmet-2
+    clothingPrototype: Fishtraumahardhelmet2
   - type: Tag
     tags:
     - Hardsuit
@@ -80,7 +80,7 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtrauma-hardhelmet-3
+    clothingPrototype: Fishtraumahardhelmet3
   - type: Tag
     tags:
     - Hardsuit
@@ -109,7 +109,7 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtrauma-civhardhelmet-2
+    clothingPrototype: Fishtraumacivhardhelmet2
   - type: Tag
     tags:
     - Hardsuit
@@ -138,7 +138,7 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtrauma-civhardhelmet-1
+    clothingPrototype: Fishtraumacivhardhelmet1
   - type: Tag
     tags:
     - Hardsuit
