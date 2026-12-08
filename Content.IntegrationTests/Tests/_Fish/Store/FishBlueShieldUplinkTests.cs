@@ -40,11 +40,40 @@ public sealed class FishBlueShieldUplinkTests : GameTest
 
         server.ResolveDependency<IRobustRandom>().SetSeed(42);
 
+        EntityUid uplink = default;
+        EntityUid buyer = default;
+        EntityUid ertUplink = default;
+        EntityUid syndieUplink = default;
+        var restrictedUplinks = new List<(EntProtoId Id, EntityUid Uplink)>();
+        var highTierUplinks = new List<(EntProtoId Id, EntityUid Uplink)>();
+        var devices = new List<(EntProtoId Id, EntityUid Device)>();
+
+        await server.WaitPost(() =>
+        {
+            uplink = SEntMan.SpawnEntity(BlueShieldUplinkId, testMap.GridCoords);
+            buyer = SEntMan.SpawnEntity("MobHuman", testMap.GridCoords);
+            ertUplink = SEntMan.SpawnEntity(ErtUplinkId, testMap.GridCoords);
+            syndieUplink = SEntMan.SpawnEntity(SyndicateUplinkId, testMap.GridCoords);
+
+            foreach (var restrictedUplinkId in new[] { ErtRedUplinkId, ErtCburnUplinkId })
+            {
+                restrictedUplinks.Add((restrictedUplinkId, SEntMan.SpawnEntity(restrictedUplinkId, testMap.GridCoords)));
+            }
+
+            foreach (var highTierUplinkId in new[] { ErtGammaUplinkId, ErtEpsilonUplinkId })
+            {
+                highTierUplinks.Add((highTierUplinkId, SEntMan.SpawnEntity(highTierUplinkId, testMap.GridCoords)));
+            }
+
+            foreach (var deviceId in new EntProtoId[] { "EnergyDomeGeneratorBackpackNT", "EnergyDomeGeneratorPersonalNT", "ClothingEyesGlassesThermalSec" })
+            {
+                devices.Add((deviceId, SEntMan.SpawnEntity(deviceId, testMap.GridCoords)));
+            }
+        });
+
         await server.WaitAssertion(() =>
         {
             var storeSystem = SEntMan.System<StoreSystem>();
-            var uplink = SEntMan.SpawnEntity(BlueShieldUplinkId, testMap.GridCoords);
-            var buyer = SEntMan.SpawnEntity("MobHuman", testMap.GridCoords);
 
             Assert.That(SEntMan.TryGetComponent<StoreComponent>(uplink, out var store), Is.True);
             Assert.That(SEntMan.TryGetComponent<FishStoreRandomDiscountComponent>(uplink, out var discountComp), Is.True);
@@ -74,9 +103,9 @@ public sealed class FishBlueShieldUplinkTests : GameTest
             Assert.That(available["FishBlueShieldUplinkEnergyDomeBackpackNT"].IsCostModified, Is.False);
             Assert.That(available["FishBlueShieldUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
             Assert.That(available["FishBlueShieldUplinkSword"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
-            Assert.That(available["FishERTUplinkSpearUranium"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(2)));
+            Assert.That(available["FishERTUplinkSpearUranium"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(1)));
             Assert.That(available["FishERTUplinkSpearUranium"].Categories, Does.Contain("FishNTMelee"));
-            Assert.That(available["FishERTUplinkTacticalAxe"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(3)));
+            Assert.That(available["FishERTUplinkTacticalAxe"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(2)));
             Assert.That(available["FishERTUplinkTacticalAxe"].Categories, Does.Contain("FishNTMelee"));
             Assert.That(available.ContainsKey("ERTUplinkClothingEyesGlassesThermalSec"), Is.False);
             Assert.That(available.ContainsKey("ERTUplinkEnergyDomeGeneratorBackpackNT"), Is.False);
@@ -135,9 +164,6 @@ public sealed class FishBlueShieldUplinkTests : GameTest
             Assert.That(discountComp.ActiveDiscounts, Has.Count.EqualTo(7));
 
             // Проверяем, что на обычном ERT-аплинке и аплинке предателей этой системы скидок нет.
-            var ertUplink = SEntMan.SpawnEntity(ErtUplinkId, testMap.GridCoords);
-            var syndieUplink = SEntMan.SpawnEntity(SyndicateUplinkId, testMap.GridCoords);
-
             Assert.That(SEntMan.HasComponent<FishStoreRandomDiscountComponent>(ertUplink), Is.False);
             Assert.That(SEntMan.HasComponent<FishStoreRandomDiscountComponent>(syndieUplink), Is.False);
 
@@ -150,27 +176,25 @@ public sealed class FishBlueShieldUplinkTests : GameTest
             var ertAvailable = storeSystem.GetAvailableListings(ertUplink, ertUplink, ertStore).ToDictionary(x => x.ID);
             Assert.That(ertAvailable.ContainsKey("FishERTUplinkHammer"), Is.False);
             Assert.That(ertAvailable.ContainsKey("FishERTUplinkSword"), Is.False);
-            Assert.That(ertAvailable["FishERTUplinkSpearUranium"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(2)));
+            Assert.That(ertAvailable["FishERTUplinkSpearUranium"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(1)));
             Assert.That(ertAvailable["FishERTUplinkSpearUranium"].Categories, Does.Contain("FishNTMelee"));
-            Assert.That(ertAvailable["FishERTUplinkTacticalAxe"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(3)));
+            Assert.That(ertAvailable["FishERTUplinkTacticalAxe"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(2)));
             Assert.That(ertAvailable["FishERTUplinkTacticalAxe"].Categories, Does.Contain("FishNTMelee"));
             Assert.That(ertAvailable["FishERTUplinkPouchMedicalNanotrasen"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(2)));
             Assert.That(ertAvailable["FishERTUplinkPouchMedicalNanotrasen"].Categories, Does.Contain("NTMedicine"));
             Assert.That(ertAvailable["ERTUplinkClothingEyesGlassesThermalSec"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
             Assert.That(ertAvailable["ERTUplinkEnergyDomeGeneratorBackpackNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(14)));
 
-            foreach (var restrictedUplinkId in new[] { ErtRedUplinkId, ErtCburnUplinkId })
+            foreach (var (restrictedUplinkId, restrictedUplink) in restrictedUplinks)
             {
-                var restrictedUplink = SEntMan.SpawnEntity(restrictedUplinkId, testMap.GridCoords);
                 var restrictedStore = SEntMan.GetComponent<StoreComponent>(restrictedUplink);
                 var restrictedAvailable = storeSystem.GetAvailableListings(restrictedUplink, restrictedUplink, restrictedStore).ToDictionary(x => x.ID);
                 Assert.That(restrictedAvailable.ContainsKey("FishERTUplinkHammer"), Is.False, $"{restrictedUplinkId} must not offer FishERTUplinkHammer");
                 Assert.That(restrictedAvailable.ContainsKey("FishERTUplinkSword"), Is.False, $"{restrictedUplinkId} must not offer FishERTUplinkSword");
             }
 
-            foreach (var highTierUplinkId in new[] { ErtGammaUplinkId, ErtEpsilonUplinkId })
+            foreach (var (highTierUplinkId, highTierUplink) in highTierUplinks)
             {
-                var highTierUplink = SEntMan.SpawnEntity(highTierUplinkId, testMap.GridCoords);
                 var highTierStore = SEntMan.GetComponent<StoreComponent>(highTierUplink);
                 var highTierAvailable = storeSystem.GetAvailableListings(highTierUplink, highTierUplink, highTierStore).ToDictionary(x => x.ID);
                 Assert.That(highTierAvailable["FishERTUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(25)));
@@ -180,9 +204,8 @@ public sealed class FishBlueShieldUplinkTests : GameTest
 
             // Проверяем, что в щитах и термалах СБ установлена батарейка PowerCellHigh.
             var powerCellSys = SEntMan.System<PowerCellSystem>();
-            foreach (var deviceId in new EntProtoId[] { "EnergyDomeGeneratorBackpackNT", "EnergyDomeGeneratorPersonalNT", "ClothingEyesGlassesThermalSec" })
+            foreach (var (deviceId, device) in devices)
             {
-                var device = SEntMan.SpawnEntity(deviceId, testMap.GridCoords);
                 Assert.That(powerCellSys.TryGetBatteryFromSlot(device, out var battery), Is.True, $"{deviceId} missing battery");
                 Assert.That(SEntMan.GetComponent<MetaDataComponent>(battery!.Value).EntityPrototype?.ID, Is.EqualTo("PowerCellHigh"));
             }

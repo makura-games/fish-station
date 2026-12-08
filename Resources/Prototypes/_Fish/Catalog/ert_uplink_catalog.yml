@@ -68,7 +68,7 @@
   productEntity: SpearUranium
   icon: { sprite: Objects/Weapons/Melee/uranium_spear.rsi, state: spear }
   cost:
-    Bluecrystal: 2
+    Bluecrystal: 1
   categories:
     - FishNTMelee
 
@@ -77,7 +77,7 @@
   productEntity: TacticalAxe
   icon: { sprite: _Sunrise/Objects/Weapons/Melee/tactical_axe.rsi, state: icon }
   cost:
-    Bluecrystal: 3
+    Bluecrystal: 2
   categories:
     - FishNTMelee
 
