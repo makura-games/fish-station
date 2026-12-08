@@ -178,10 +178,11 @@
   # Sunrise-End
   - type: Tag # Sunrise-added
     tags:
+    - Dice # Fish-edit - сохраняем тег Dice от BaseCoin
     - Coin #
 
 - type: entity
-  parent: BaseCoin
+  parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
   id: TreasureCoinSilver
   components:
   - type: Sprite
@@ -190,7 +191,7 @@
     price: 125
 
 - type: entity
-  parent: BaseCoin
+  parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
   id: TreasureCoinGold
   components:
   - type: Sprite
@@ -199,7 +200,7 @@
     price: 175
 
 - type: entity
-  parent: BaseCoin
+  parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
   id: TreasureCoinAdamantine
   components:
   - type: Sprite
@@ -208,7 +209,7 @@
     price: 250
 
 - type: entity
-  parent: BaseCoin
+  parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
   id: TreasureCoinDiamond
   components:
   - type: Sprite
