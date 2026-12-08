@@ -1,8 +1,9 @@
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAvestsun1A
-  name: Накладки спец. подразделения TRAUMA Отряд-2
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAvestsun1A
+  name: TRAUMA Special Unit "Squad-2" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/vestsun1.rsi
@@ -21,10 +22,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAvestsun2A
-  name: Накладки спец. подразделения TRAUMA Отряд-2
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAvestsun2A
+  name: TRAUMA Special Unit "Squad-2" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/vestsun2.rsi
@@ -43,10 +45,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAvestsun3
-  name: Накладки спец. подразделения TRAUMA Отряд-2
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAvestsun3
+  name: TRAUMA Special Unit "Squad-2" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/vestsun3.rsi
@@ -65,10 +68,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAVest1A
-  name: Накладки спец. подразделения TRAUMA Отряд-2
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAVest1A
+  name: TRAUMA Special Unit "Squad-2" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/vest1.rsi
@@ -87,10 +91,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAVest2A
-  name: Накладки спец. подразделения TRAUMA Отряд-1
-  description: Бронированные накладки, предназначенные для скафандров, повышающие защиту пользователя. Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAVest2A
+  name: TRAUMA Special Unit "Squad-1" Patches
+  description: Armored plating designed for spacesuits, enhancing the user's protection. Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/vest2.rsi
@@ -109,10 +114,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAVest3A
-  name: Накладки спец. подразделения TRAUMA Отряд-1
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAVest3A
+  name: TRAUMA Special Unit "Squad-1" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/vest3.rsi
@@ -131,10 +137,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAVest4
-  name: Накладки спец. подразделения TRAUMA Отряд-3
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAVest4
+  name: TRAUMA Special Unit "Squad-3" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/vest4.rsi
@@ -153,10 +160,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAVest5A
-  name: Накладки спец. подразделения TRAUMA Отряд-1
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAVest5A
+  name: TRAUMA Special Unit "Squad-1" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/vest5.rsi
@@ -175,10 +183,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAmp1
-  name: Накладки гражданского типа производства Oboronovich INC.
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAmp1
+  name: Civilian-style grip panels manufactured by Oboronovich INC.
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/mp1.rsi
@@ -197,10 +206,11 @@
     damageCoefficient: 0.80
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
-  id: TRAUMAmp2
-  name: Накладки гражданского типа производства Oboronovich INC.
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingNeckBase
+  id: FishTRAUMAmp2
+  name: Civilian-style grip panels manufactured by Oboronovich INC.
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Neck/mp2.rsi

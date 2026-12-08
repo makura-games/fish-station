@@ -1,8 +1,9 @@
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: trauma-hardhelmet-1
-  name: Шлем скафандра спец. подразделения TRAUMA Отряд-1
-  description: Oboronovich Inc. Права защищены.
+  id: Fishtrauma-hardhelmet-1
+  name: TRAUMA Special Unit Squad-1 spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Hardsuits/hhelm1.rsi
@@ -18,16 +19,13 @@
     lowPressureMultiplier: 1000
   - type: EyeProtection
   - type: FlashImmunity
-  # Sunrise added end
-  - type: Tag
-    tags:
-    - WhitelistChameleon
 
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: trauma-hardhelmet-2
-  name: Шлем скафандра спец. подразделения TRAUMA Отряд-2
-  description: Oboronovich Inc. Права защищены.
+  id: Fishtrauma-hardhelmet-2
+  name: TRAUMA Special Unit Squad-2 spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Hardsuits/hhelm2.rsi
@@ -43,16 +41,13 @@
     lowPressureMultiplier: 1000
   - type: EyeProtection
   - type: FlashImmunity
-  # Sunrise added end
-  - type: Tag
-    tags:
-    - WhitelistChameleon
 
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: trauma-hardhelmet-3
-  name: Шлем скафандра спец. подразделения TRAUMA Отряд-3
-  description: Oboronovich Inc. Права защищены.
+  id: Fishtrauma-hardhelmet-3
+  name: TRAUMA Special Unit Squad-3 spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Hardsuits/hhelm3.rsi
@@ -68,16 +63,13 @@
     lowPressureMultiplier: 1000
   - type: EyeProtection
   - type: FlashImmunity
-  # Sunrise added end
-  - type: Tag
-    tags:
-    - WhitelistChameleon
 
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: trauma-civhardhelmet-1
-  name: Шлем скафандра продвинутого медицинского
-  description: Oboronovich Inc. Права защищены.
+  id: Fishtrauma-civhardhelmet-1
+  name: Advanced medical spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Hardsuits/chh1.rsi
@@ -93,16 +85,13 @@
     lowPressureMultiplier: 1000
   - type: EyeProtection
   - type: FlashImmunity
-  # Sunrise added end
-  - type: Tag
-    tags:
-    - WhitelistChameleon
 
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: trauma-civhardhelmet-2
-  name: Шлем скафандра базового медицинского
-  description: Oboronovich Inc. Права защищены.
+  id: Fishtrauma-civhardhelmet-2
+  name: Basic medical spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Hardsuits/chh2.rsi
@@ -118,7 +107,3 @@
     lowPressureMultiplier: 1000
   - type: EyeProtection
   - type: FlashImmunity
-  # Sunrise added end
-  - type: Tag
-    tags:
-    - WhitelistChameleon

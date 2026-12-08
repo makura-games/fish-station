@@ -1,8 +1,9 @@
 - type: entity
-  parent: [ClothingOuterHardsuitBase, BaseSecurityContraband]
-  id: TRAUMAHardsuit1A
-  name: Скафандр спец. подразделения TRAUMA Отряд-1
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingOuterHardsuitBase
+  id: FishTRAUMAHardsuit1A
+  name: TRAUMA Special Unit Squad-1 Exosuit
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/OuterClothing/Hardsuits/hardsuit1.rsi
@@ -21,17 +22,17 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: trauma-hardhelmet-1
+    clothingPrototype: Fishtrauma-hardhelmet-1
   - type: Tag
     tags:
     - Hardsuit
-    - WhitelistChameleon
 
 - type: entity
   parent: ClothingOuterHardsuitAtmos
-  id: TRAUMAHardsuit2A
-  name: Скафандр спец. подразделения TRAUMA Отряд-2
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  id: FishTRAUMAHardsuit2A
+  name: TRAUMA Special Unit Squad-2 Exosuit
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/OuterClothing/Hardsuits/hardsuit2.rsi
@@ -50,17 +51,16 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: trauma-hardhelmet-2
+    clothingPrototype: Fishtrauma-hardhelmet-2
   - type: Tag
     tags:
     - Hardsuit
-    - WhitelistChameleon
 
 - type: entity
   parent: ClothingOuterHardsuitAtmos
-  id: TRAUMAHardsuit3
-  name: Скафандр спец. подразделения TRAUMA Отряд-3
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  id: FishTRAUMAHardsuit3A
+  name: TRAUMA Special Unit Squad-3 Exosuit
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   components:
   - type: Sprite
     sprite: _Fish/Clothing/OuterClothing/Hardsuits/hardsuit3.rsi
@@ -79,17 +79,17 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: trauma-hardhelmet-3
+    clothingPrototype: Fishtrauma-hardhelmet-3
   - type: Tag
     tags:
     - Hardsuit
-    - WhitelistChameleon
 
 - type: entity
   parent: ClothingOuterHardsuitAtmos
-  id: TRAUMAch1
-  name: Базовый медицинский скафандр производства Oboronovich INC.
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  id: FishTRAUMAch1
+  name: Basic medical spacesuit manufactured by Oboronovich INC.
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/OuterClothing/Hardsuits/ch1.rsi
@@ -108,17 +108,17 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: trauma-civhardhelmet-2
+    clothingPrototype: Fishtrauma-civhardhelmet-2
   - type: Tag
     tags:
     - Hardsuit
-    - WhitelistChameleon
 
 - type: entity
   parent: ClothingOuterHardsuitAtmos
-  id: TRAUMAch2
-  name: Продвинутый медицинский скафандр производства Oboronovich INC.
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  id: FishTRAUMAch2
+  name: Advanced medical spacesuit manufactured by Oboronovich INC.
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/OuterClothing/Hardsuits/ch2.rsi
@@ -137,8 +137,7 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: trauma-civhardhelmet-1
+    clothingPrototype: Fishtrauma-civhardhelmet-1
   - type: Tag
     tags:
     - Hardsuit
-    - WhitelistChameleon

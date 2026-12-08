@@ -1,8 +1,9 @@
 - type: entity
   parent: ClothingHeadHelmetMerc
-  id: trauma-helmet-1
-  name: Синий шлем спец. подразделения TRAUMA
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  id: Fishtrauma-helmet-1
+  name: Blue helmet of the TRAUMA special unit
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Helmets/helmet1.rsi
@@ -23,9 +24,10 @@
 
 - type: entity
   parent: ClothingHeadHelmetMerc
-  id: trauma-helmet-2
-  name: Белый шлем спец. подразделения TRAUMA
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  id: Fishtrauma-helmet-2
+  name: White helmet of the TRAUMA special unit
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Helmets/helmet2.rsi
@@ -46,9 +48,10 @@
 
 - type: entity
   parent: ClothingHeadHelmetMerc
-  id: trauma-helmet-3
-  name: Противоударный шлем спец. подразделения TRAUMA
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  id: Fishtrauma-helmet-3
+  name: TRAUMA impact-resistant helmet for special units
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Helmets/helmet3.rsi
@@ -69,9 +72,10 @@
 
 - type: entity
   parent: ClothingHeadHelmetMerc
-  id: trauma-helmet-4
-  name: Противоударный шлем спец. подразделения TRAUMA
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  id: Fishtrauma-helmet-4
+  name: TRAUMA impact-resistant helmet for special units
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Head/Helmets/helmet4.rsi

@@ -1,8 +1,9 @@
 - type: entity
-  parent: ClothingUniformSkirtBase
-  id: TRAUMAUnifrom1
-  name: Защитный костюм подразделения TRAUMA
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingUniformBase
+  id: FishTRAUMAUnifrom1
+  name: TRAUMA unit protective suit
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform1.rsi
@@ -17,10 +18,11 @@
         Heat: 0.9
 
 - type: entity
-  parent: ClothingUniformSkirtBase
-  id: TRAUMAUnifrom2
-  name: Защитный костюм подразделения TRAUMA
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingUniformBase
+  id: FishTRAUMAUnifrom2
+  name: TRAUMA unit protective suit
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform2.rsi
@@ -35,10 +37,11 @@
         Heat: 0.9
 
 - type: entity
-  parent: ClothingUniformSkirtBase
-  id: TRAUMAUnifrom3
-  name: Защитный костюм подразделения TRAUMA
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingUniformBase
+  id: FishTRAUMAUnifrom3
+  name: TRAUMA unit protective suit
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Uniforms/Jumpsuit/uniform3.rsi
@@ -53,10 +56,11 @@
         Heat: 0.9
 
 - type: entity
-  parent: ClothingUniformSkirtBase
-  id: TRAUMAucm1AA
-  name: Защитный костюм гражданского типа производства Oboronovich INC.
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingUniformBase
+  id: FishTRAUMAucm1AA
+  name: Civilian-style protective suit manufactured by Oboronovich INC.
+  suffix: Fish
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Uniforms/Jumpskirt/ucm1.rsi
@@ -71,10 +75,11 @@
         Heat: 0.9
 
 - type: entity
-  parent: ClothingUniformSkirtBase
-  id: TRAUMAucm2AA
-  name: Защитный костюм гражданского типа производства Oboronovich INC.
-  description: Произведено и используется в отделе Спасательно-Реанимационных операциях отдела TRAUMA корпорации Oboronovich Inc. Права защищены.
+  parent: ClothingUniformBase
+  id: FishTRAUMAucm2AA
+  name: Civilian-style protective suit manufactured by Oboronovich INC.
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/Uniforms/Jumpskirt/ucm2.rsi
