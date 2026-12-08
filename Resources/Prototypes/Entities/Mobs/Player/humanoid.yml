@@ -862,7 +862,6 @@
       - NamesMilitaryFirst
       - NamesMilitaryLast
       nameFormat: name-format-ert
-    - type: ZombieImmune # Fish-edit
 
 ## Central Command
 

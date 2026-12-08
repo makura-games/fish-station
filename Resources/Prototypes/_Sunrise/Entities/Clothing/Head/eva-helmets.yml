@@ -16,6 +16,7 @@
       shader: unshaded
       map: [ "light" ]
   - type: Clothing
+    sprite: _Starlight/Clothing/Head/cburn.rsi # Fish-edit - используем спрайт CBURN
     clothingVisuals:
       head:
       - state: equipped-head
@@ -29,6 +30,15 @@
     unequipSound: /Audio/Mecha/mechmove03.ogg #starlight
     equipDelay: 2 #starlight
     unequipDelay: 2 #starlight
+  # Fish-start - сохраняем скрытие личности и тег FullCovered от ClothingHeadEVAHelmetBase
+  - type: IdentityBlocker
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+    - HelmetEVA
+    - Helmet
+    - FullCovered
+  # Fish-end
 
 #Pirate EVA Helmet
 - type: entity

@@ -43,8 +43,6 @@
       - NamesMilitaryFirstLeader
       - NamesMilitaryLast
       nameFormat: name-format-ert
-    - type: ZombieImmune
-
 
 # Вспомогательные роли ОБР «Красный» (с перчатками Red вместо Gamma)
 

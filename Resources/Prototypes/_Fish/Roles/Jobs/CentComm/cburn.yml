@@ -19,7 +19,7 @@
     back:
     - BoxErtBaseKit
     - FishBoxSyringeAmbuzol
-    - PillCanisterAmbuzol
+    - PillAmbuzolPlus
     - WeaponAdvancedTaser
     - MedkitBurnFilled
     - MedkitToxinFilled
@@ -53,7 +53,7 @@
     back:
     - BoxErtBaseKit
     - FishBoxSyringeAmbuzol
-    - PillCanisterAmbuzol
+    - PillAmbuzolPlus
     - WeaponAdvancedTaser
     - FishMedipenCaseCburnFilled
     - FishBoxPillFilled
