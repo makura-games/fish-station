@@ -23,7 +23,7 @@
 
 - type: entity
   parent: FishTRAUMAposterbase
-  id: Fishciv-poster1
+  id: Fishcivposter1
   name: "The MDRG Department at Ooboronovich INC — caring for people and their health!"
   description: "The corporation's primary goal is to preserve the life of the user and that of the person they are saving."
   suffix: Fish
@@ -33,7 +33,7 @@
 
 - type: entity
   parent: FishTRAUMAposterbase
-  id: Fishciv-poster2
+  id: Fishcivposter2
   name: "MDRG’s involvement with Cybersun technologies"
   description: "Oboronovich INC - all rights reserved."
   suffix: Fish
@@ -43,7 +43,7 @@
 
 - type: entity
   parent: FishTRAUMAposterbase
-  id: Fishciv-poster3
+  id: Fishcivposter3
   name: "MDRG’s involvement in the supply of products to Syndicate-related entities"
   description: "Oboronovich INC - all rights reserved."
   suffix: Fish

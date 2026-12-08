@@ -28,7 +28,7 @@
     - Hardsuit
 
 - type: entity
-  parent: ClothingOuterHardsuitAtmos
+  parent: ClothingOuterHardsuitBase
   id: FishTRAUMAHardsuit2A
   name: TRAUMA Special Unit Squad-2 Exosuit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
@@ -57,10 +57,11 @@
     - Hardsuit
 
 - type: entity
-  parent: ClothingOuterHardsuitAtmos
+  parent: ClothingOuterHardsuitBase
   id: FishTRAUMAHardsuit3A
   name: TRAUMA Special Unit Squad-3 Exosuit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Fish/Clothing/OuterClothing/Hardsuits/hardsuit3.rsi
@@ -85,7 +86,7 @@
     - Hardsuit
 
 - type: entity
-  parent: ClothingOuterHardsuitAtmos
+  parent: ClothingOuterHardsuitBase
   id: FishTRAUMAch1
   name: Basic medical spacesuit manufactured by Oboronovich INC.
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
@@ -114,7 +115,7 @@
     - Hardsuit
 
 - type: entity
-  parent: ClothingOuterHardsuitAtmos
+  parent: ClothingOuterHardsuitBase
   id: FishTRAUMAch2
   name: Advanced medical spacesuit manufactured by Oboronovich INC.
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.

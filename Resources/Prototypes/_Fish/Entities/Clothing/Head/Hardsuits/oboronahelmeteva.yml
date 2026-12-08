@@ -1,6 +1,6 @@
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: Fishtrauma-hardhelmet-1
+  id: Fishtraumahardhelmet1
   name: TRAUMA Special Unit Squad-1 spacesuit helmet
   description: Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -22,7 +22,7 @@
 
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: Fishtrauma-hardhelmet-2
+  id: Fishtraumahardhelmet2
   name: TRAUMA Special Unit Squad-2 spacesuit helmet
   description: Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -44,7 +44,7 @@
 
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: Fishtrauma-hardhelmet-3
+  id: Fishtraumahardhelmet3
   name: TRAUMA Special Unit Squad-3 spacesuit helmet
   description: Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -66,7 +66,7 @@
 
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: Fishtrauma-civhardhelmet-1
+  id: Fishtraumacivhardhelmet1
   name: Advanced medical spacesuit helmet
   description: Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -88,7 +88,7 @@
 
 - type: entity
   parent: ClothingHeadHardsuitBase
-  id: Fishtrauma-civhardhelmet-2
+  id: Fishtraumacivhardhelmet2
   name: Basic medical spacesuit helmet
   description: Oboronovich Inc. All rights reserved.
   suffix: Fish

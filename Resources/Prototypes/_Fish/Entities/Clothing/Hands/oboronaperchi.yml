@@ -10,3 +10,4 @@
   - type: Clothing
     sprite: _Fish/Clothing/Hands/Gloves/perchi1.rsi
   - type: Insulated
+  - type: FingerprintMask
