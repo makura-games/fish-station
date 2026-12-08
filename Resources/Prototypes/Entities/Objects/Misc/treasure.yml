@@ -169,13 +169,8 @@
   components:
   - type: Sprite
     state: coinIron_1
-  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
-  - type: StackPrice
+  - type: StaticPrice
     price: 75
-  - type: Stack
-    stackType: FishTreasureCoinIron
-    count: 1
-  # Fish-end
   # Sunrise-Start
   - type: Currency
     price:
@@ -192,13 +187,8 @@
   components:
   - type: Sprite
     state: coinSilver_1
-  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
-  - type: StackPrice
+  - type: StaticPrice
     price: 125
-  - type: Stack
-    stackType: FishTreasureCoinSilver
-    count: 1
-  # Fish-end
 
 - type: entity
   parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
@@ -206,13 +196,8 @@
   components:
   - type: Sprite
     state: coinGold_1
-  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
-  - type: StackPrice
+  - type: StaticPrice
     price: 175
-  - type: Stack
-    stackType: FishTreasureCoinGold
-    count: 1
-  # Fish-end
 
 - type: entity
   parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
@@ -220,13 +205,8 @@
   components:
   - type: Sprite
     state: coinAdamantine_1
-  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
-  - type: StackPrice
+  - type: StaticPrice
     price: 250
-  - type: Stack
-    stackType: FishTreasureCoinAdamantine
-    count: 1
-  # Fish-end
 
 - type: entity
   parent: TreasureCoinIron # Fish-edit - наследуем Currency (Doubloon) и тег Coin
@@ -234,11 +214,6 @@
   components:
   - type: Sprite
     state: coinDiamond_1
-  # Fish-start - монеты стакаются только со своим типом (без лимита) и оцениваются за стак
-  - type: StackPrice
+  - type: StaticPrice
     price: 500
-  - type: Stack
-    stackType: FishTreasureCoinDiamond
-    count: 1
-  # Fish-end
 
