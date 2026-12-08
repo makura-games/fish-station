@@ -846,8 +846,8 @@
   - Kitsune # Fish-edit
   components:
     - type: Loadout
-      prototypes: [FishCBURNGear]  # Fish-edit
-      roleLoadout: [ RoleSurvivalEVA ]
+      prototypes: [FishCBURNGear] # Fish-edit
+      # roleLoadout: [ RoleSurvivalEVA ] # Fish-edit
     - type: GhostRole
       name: ghost-role-information-cburn-agent-name
       description: ghost-role-information-cburn-agent-description
@@ -862,6 +862,7 @@
       - NamesMilitaryFirst
       - NamesMilitaryLast
       nameFormat: name-format-ert
+    - type: ZombieImmune # Fish-edit
 
 ## Central Command
 

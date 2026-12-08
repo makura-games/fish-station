@@ -42,3 +42,23 @@
   - type: Tag
     tags:
     - BlueShield
+
+- type: entity
+  parent: ClothingHandsPowerGlovesUplinkNTERTCBURN
+  id: FishClothingHandsPowerGlovesUplinkNTERTCBURN
+  suffix: Fish, 15BC, 20C, CBURN
+  components:
+  - type: Store
+    balance:
+      Bluecrystal: 15
+      Crystallite: 20
+
+- type: entity
+  parent: ClothingHandsPowerGlovesUplinkNTERTCBURN
+  id: FishClothingHandsPowerGlovesUplinkNTERTCBURNLeader
+  suffix: Fish, 50BC, 75C, CBURN, Leader
+  components:
+  - type: Store
+    balance:
+      Bluecrystal: 50
+      Crystallite: 75

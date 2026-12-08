@@ -567,7 +567,7 @@
   components:
     - type: Loadout
       prototypes: [ FishCBURNGearEVA ] # Fish-edit
-      roleLoadout: [ RoleSurvivalEVA ]
+      # roleLoadout: [ RoleSurvivalEVA ] # Fish-edit
     - type: GhostRole
       name: ghost-role-information-cburn-agent-name
       description: ghost-role-information-cburn-agent-description
@@ -580,3 +580,4 @@
       - NamesMilitaryFirst
       - NamesMilitaryLast
       nameFormat: name-format-ert
+    - type: ZombieImmune # Fish-edit

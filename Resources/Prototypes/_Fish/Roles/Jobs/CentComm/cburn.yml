@@ -6,71 +6,71 @@
     mask: ClothingMaskGasERT
     eyes: FishClothingEyesHudErt
     ears: ClothingHeadsetAltERT
-    gloves: ClothingHandsPowerGlovesUplinkNTERTCBURN
+    neck: ClothingNeckScarfStripedGreen
+    gloves: FishClothingHandsPowerGlovesUplinkNTERTCBURN
     outerClothing: FishClothingOuterHardsuitCBURN
-    shoes: ClothingShoesBootsCombatFilled
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
     id: CBURNPDA
-    pocket1: RadioHandheld
-    pocket2: WeaponLaserGun
-    belt: ClothingBeltBandolier
+    pocket1: PouchExplosiveFilled
+    pocket2: DoubleEmergencyOxygenTankFilled
+    belt: ClothingBeltSalvageWebbing
+    suitstorage: WeaponAdvancedLaser
   storage:
     back:
     - BoxErtBaseKit
-    - BoxFlashbang
-    - PillAmbuzolPlus
-    - PillAmbuzol
-    - TacticalAxe
-
-- type: startingGear
-  id: FishCBURNGearEVA
-  equipment:
-    jumpsuit: ClothingUniformJumpsuitColorBrown
-    back: ClothingBackpackDuffelCBURN
-    mask: ClothingMaskGasERT
-    eyes: FishClothingEyesHudErt
-    ears: ClothingHeadsetAltERT
-    gloves: ClothingHandsPowerGlovesUplinkNTERTCBURN
-    outerClothing: ClothingOuterSoftsuitCBURN
-    shoes: ClothingShoesBootsCombatFilled
-    id: CBURNPDA
-    pocket1: RadioHandheld
-    pocket2: WeaponLaserGun
-    belt: ClothingBeltSalvageWebbing
-    head: ClothingHeadSoftsuitCBURN
-  storage:
-    back:
-    - GrenadeFlashBang
-    - GrenadeFlashBang
-    - GrenadeFlashBang
-    - PillAmbuzolPlus
-    - PillAmbuzol
-    - PillAmbuzol
-    - PillAmbuzol
-    - SyringeAmbuzol
-    - FireExtinguisherMini
-    - MedkitCombatFilled
+    - FishBoxSyringeAmbuzol
+    - PillCanisterAmbuzol
+    - WeaponAdvancedTaser
     - MedkitBurnFilled
     - MedkitToxinFilled
-    - TacticalAxe
+    - FishMedipenCaseCburnFilled
+    - WelderMini
+    - BoxShotgunIncendiary
+    - ToyFigurineCburn
+    belt:
+    - RadioHandheld
+    - RadioHandheldSecurity
+    - FireExtinguisherMini
+    - HoloprojectorSecurity
+    - MedkitCombatFilled
+    - TelescopicShield
 
 - type: startingGear
+  parent: FishCBURNGear
+  id: FishCBURNGearEVA
+  equipment:
+    outerClothing: ClothingOuterSoftsuitCBURN
+    head: ClothingHeadSoftsuitCBURN
+
+- type: startingGear
+  parent: FishCBURNGear
   id: FishCBURNLeaderGear
   equipment:
-    jumpsuit: ClothingUniformJumpsuitColorBrown
-    back: ClothingBackpackDuffelCBURN
-    mask: ClothingMaskGasERT
-    eyes: FishClothingEyesHudErtMedic
-    ears: ClothingHeadsetAltERT
-    gloves: ClothingHandsPowerGlovesUplinkNTERTCBURN
     outerClothing: ClothingOuterHardsuitCBURNLeader
-    shoes: ClothingShoesBootsCombatFilled
-    id: CBURNPDA
-    pocket1: RadioHandheld
-    pocket2: WeaponLaserGun
-    belt: ClothingBeltBandolier
+    suitstorage: WeaponEarthGovLaserRifle
+    gloves: FishClothingHandsPowerGlovesUplinkNTERTCBURNLeader
   storage:
     back:
-    - GrenadeFlashBang
-    - PillAmbuzolPlus
-    - PillAmbuzol
-    - TacticalAxe
+    - BoxErtBaseKit
+    - FishBoxSyringeAmbuzol
+    - PillCanisterAmbuzol
+    - WeaponAdvancedTaser
+    - FishMedipenCaseCburnFilled
+    - FishBoxPillFilled
+    - WelderMini
+    - WeaponAdvancedLaser
+    - RadioHandheld
+    - RadioHandheldSecurity
+    - BoxShotgunIncendiary
+    - Omnitool
+    - BluespaceArtilleryDesignator
+    - PhoneInstrument
+    - ToyFigurineCburn
+    belt:
+    - Handcuffs
+    - Handcuffs
+    - FireExtinguisherMini
+    - HoloprojectorField
+    - HolofanProjector
+    - HoloprojectorSecurity
+    - MedkitCombatFilled

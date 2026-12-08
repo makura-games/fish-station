@@ -53,7 +53,7 @@
       lightingColor: "#CBADFF26"
 
 - type: entity
-  id: FishHardsuitHelmetNightVisionOrange
+  id: FishHardsuitHelmetNightVisionAmber
   suffix: Fish
   abstract: true
   components:
@@ -175,7 +175,7 @@
       - state: on-equipped-HELMET
 
 - type: entity
-  parent: [ ClothingHeadHelmetCBURN, FishHardsuitHelmetNightVisionOrange ]
+  parent: [ ClothingHeadHelmetCBURN, FishHardsuitHelmetNightVisionAmber ]
   id: FishClothingHeadHelmetCBURN
   suffix: Fish
   components:

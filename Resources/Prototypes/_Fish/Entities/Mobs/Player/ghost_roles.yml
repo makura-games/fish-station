@@ -31,7 +31,7 @@
   components:
     - type: Loadout
       prototypes: [ FishCBURNLeaderGear ]
-      roleLoadout: [ RoleSurvivalExtended ]
+      # roleLoadout: [ RoleSurvivalExtended ]
     - type: GhostRole
       name: ghost-role-information-cburn-leader-name
       description: ghost-role-information-cburn-leader-description
@@ -43,6 +43,8 @@
       - NamesMilitaryFirstLeader
       - NamesMilitaryLast
       nameFormat: name-format-ert
+    - type: ZombieImmune
+
 
 # Вспомогательные роли ОБР «Красный» (с перчатками Red вместо Gamma)
 

@@ -87,7 +87,7 @@
     size: Huge
 
 - type: entity
-  parent: ClothingOuterHardsuitCBURN
+  parent: [ HardsuitSlotAmpulaCombat, ClothingOuterHardsuitCBURN ]
   id: FishClothingOuterHardsuitCBURN
   suffix: Fish
   components:
