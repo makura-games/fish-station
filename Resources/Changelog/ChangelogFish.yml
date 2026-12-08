@@ -1952,3 +1952,136 @@
     message: Расширение дворфийского словаря
   id: 200
   url: https://github.com/makura-games/fish-station/pull/632
+- author: TiFeRi
+  time: '2026-11-25T22:06:17.0000000+00:00'
+  changes:
+  - type: Add
+    message: 'Тэги для цветков в баунти в карго: букеты и подсолнух.'
+  id: 201
+  url: https://github.com/makura-games/fish-station/pull/699
+- author: KrytoiChuvaaak
+  time: '2026-11-25T22:42:32.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Перчатки теперь надеваются вместе с комплектом ОБР.
+  id: 202
+  url: https://github.com/makura-games/fish-station/pull/643
+- author: KrytoiChuvaaak
+  time: '2026-11-25T23:04:57.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Добавлено отображение правил антагонистов при получении роли и в меню призрачных ролей.
+  id: 203
+  url: https://github.com/makura-games/fish-station/pull/631
+- author: Kaiten
+  time: '2026-11-27T00:11:00.0000000+00:00'
+  changes:
+  - type: Add
+    message: Апстрим Санрайз (26.11.2026)
+  id: 204
+  url: https://github.com/makura-games/fish-station/pull/705
+- author: Endennsss
+  time: '2026-11-29T18:05:30.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлена сварка гридов
+  id: 205
+  url: https://github.com/makura-games/fish-station/pull/518
+- author: Kaiten
+  time: '2026-11-29T18:07:25.0000000+00:00'
+  changes:
+  - type: Add
+    message: В аплинки ОБР и Синего Щита добавлена категория «Ближний бой».
+  - type: Add
+    message: Добавлен штурмовой молот и виброклинок ВК-3 (с переключением между режущим и бронебойным режимами) — по 20 БК в аплинке ОБР и по 18 БК у Синего Щита.
+  - type: Add
+    message: В секцию «Ближний бой» аплинков ОБР и Синего Щита добавлены таран (11 БК) и стальная дубинка (2 БК).
+  id: 206
+  url: https://github.com/makura-games/fish-station/pull/593
+  media:
+  - url: https://github.com/user-attachments/assets/53b54b2a-efcc-4c8d-8692-79ab3c626ae1
+    description: image
+- author: TiFeRi
+  time: '2026-11-29T18:33:49.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Удаление требования пола ядерки.
+  - type: Tweak
+    message: Свет от ядерки сделан более заметным.
+  - type: Tweak
+    message: Подкручена сила взрыва.
+  id: 207
+  url: https://github.com/makura-games/fish-station/pull/667
+- author: TiFeRi
+  time: '2026-11-29T18:42:26.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавление и активация дефектов речи при повреждениях кпб, по аналогии с боргами.
+  id: 208
+  url: https://github.com/makura-games/fish-station/pull/672
+- author: TiFeRi
+  time: '2026-11-29T18:49:00.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Консоль управления робототехникой теперь позволяет управлять боргами.
+  id: 209
+  url: https://github.com/makura-games/fish-station/pull/696
+- author: TiFeRi
+  time: '2026-11-29T18:51:44.0000000+00:00'
+  changes:
+  - type: Remove
+    message: Отключено настроение.
+  id: 210
+  url: https://github.com/makura-games/fish-station/pull/697
+- author: Kaiten
+  time: '2026-11-29T18:52:03.0000000+00:00'
+  changes:
+  - type: Add
+    message: Активные энергетические барьеры теперь получают 25 ед. электро-урона при попадании под ЭМИ (75 ед. по барьеру с учётом 300% урона от электро ныне).
+  - type: Add
+    message: Добавлен компонент EmpVulnerableComponent, который позволяет настроить получение урона цели от ЭМИ.
+  - type: Tweak
+    message: 'Все энергетические барьеры теперь получают 100% урона от всех типов (вместо 80%) и 300% урона от Электро(вместо 160%). Теперь эффективный запас прочности по обычному урону (гипербатарейка): BT-21b "Барьер" — 720, кроваво-красный поясной генератор щита — 720, BR-50c "Бастион" — 1200, BR-40c "Черепаха" — 900 с гипербатарейкой, кроваво-красный наспинный генератор щита — ~2067 (штатная энергоячейка), бронированная мантия — 50.'
+  id: 211
+  url: https://github.com/makura-games/fish-station/pull/704
+- author: Kaiten
+  time: '2026-11-29T18:52:35.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Киборгу ОБР выдана улучшенная бронепластина Mk2.
+  - type: Tweak
+    message: В оружейном модуле киборга ОБР вторая импульсная винтовка заменена на Лектер-Б под патроны FMJ (30 выстрелов, перезарядка 1 выстрел/с).
+  - type: Add
+    message: В оружейный модуль киборга ОБР добавлена тяжёлая ионная пушка.
+  - type: Add
+    message: На шаттлы ОБР Red (1), Gamma (2) и РХБЗЗ (1) добавлен спаун киборгов ОБР (те что вызываются геймрулом и консолью, а не кнопками на ЦК).
+  id: 212
+  url: https://github.com/makura-games/fish-station/pull/710
+- author: NekutGit
+  time: '2026-11-29T21:54:04.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлено ПНВ для тарантулов и пауков-клоунов.
+  - type: Add
+    message: Добавлено лечение для тарантулов и пауков-клоунов от поедания сырой пищи или органов.
+  - type: Tweak
+    message: Тарантулы и пауки-клоуны теперь умеют откладывать яйца в местах с паутиной из которых будут вылупляться новые тарантулы или пауки-клоуны.
+  id: 213
+  url: https://github.com/makura-games/fish-station/pull/695
+  media:
+  - url: https://github.com/user-attachments/assets/c8517606-d1fd-4882-a9b4-f38d7449cd87
+    description: изображение
+- author: deathframe
+  time: '2026-11-29T22:09:48.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлены плюшевые тулбоксы с шансом спавна в технических шкафчиках.
+  id: 214
+  url: https://github.com/makura-games/fish-station/pull/635
+- author: RendellDays
+  time: '2026-12-01T20:34:06.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Исправлено отображение спрайта надетых при спавне перчаток при широкой атаке (ПКМ).
+  id: 215
+  url: https://github.com/makura-games/fish-station/pull/716

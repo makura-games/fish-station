@@ -1,3 +1,4 @@
+using Content.Shared._Fish.ObrNadzor; // Fish-edit: оператор надзора сохраняет свою радиоиконку
 using System.Globalization;
 using Content.Server._Sunrise.Chat.Sanitization;
 using Content.Shared.Access.Components;
@@ -87,7 +88,10 @@ public sealed partial class RadioSystem
         if (HasComp<BorgChassisComponent>(sender))
             return BorgIconPath;
 
-        if (HasComp<StationAiHeldComponent>(sender))
+        // Fish-start: оператор надзора говорит от своего лица со своей иконкой должности
+        // if (HasComp<StationAiHeldComponent>(sender))
+        if (HasComp<StationAiHeldComponent>(sender) && !HasComp<ObrNadzorOperatorComponent>(sender))
+        // Fish-end
             return StationAiIconPath;
 
         var prototypeId = GetIdCard(sender)?.JobIcon;

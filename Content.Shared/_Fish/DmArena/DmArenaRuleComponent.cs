@@ -71,6 +71,12 @@ public sealed partial class DmArenaRuleComponent : Component
 
     public bool Active;
 
+    /// <summary>
+    /// Есть ли на арене активный или недавно вышедший бой, требующий зачистки лута/луж.
+    /// </summary>
+    [NonSerialized]
+    public bool NeedsSweep;
+
     // Пресет живёт до конца раунда
     public Dictionary<NetUserId, List<int>> Presets = new();
 
