@@ -5,6 +5,7 @@
   components:
   - type: StealCondition
     stealGroup: FishHandheldResearchConsole
+    verifyMapExistence: true
 
 - type: entity
   parent: BaseThiefStealObjective
