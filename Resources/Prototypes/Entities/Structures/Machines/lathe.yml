@@ -145,6 +145,10 @@
     - PowerCellsStatic
     - ElectronicsStatic
     - HydroponicsStatic
+    # Fish-start - продвинутые чистящие средства
+    dynamicPacks:
+    - FishJanitorAdvanced
+    # Fish-end
   - type: EmagLatheRecipes
     emagStaticPacks:
     - SecurityStaticSunrise # Sunrise-Add
@@ -227,8 +231,11 @@
     - SurgeryDynamicSunrise
     - NightVisionDevice
     # Sunrise-End
+    # Fish-start - продвинутые чистящие средства
     - FishIpcUtilityModulesDynamic # Fish-edit: utility-модули КПБ
     - FishIpcAdvancedOpticsModulesDynamic # Fish-edit: термалы + анти-ЭМИ КПБ
+    - FishJanitorAdvanced
+    # Fish-end
   - type: EmagLatheRecipes
     # emagStaticPacks: # Fish-edit
     # - SyndicateBorgModulesEmagSunrise # Sunrise-Add # Fish-edit
