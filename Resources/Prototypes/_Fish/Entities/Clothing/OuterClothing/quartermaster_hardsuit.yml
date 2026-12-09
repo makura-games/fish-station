@@ -26,5 +26,6 @@
   - type: ClothingSpeedModifier
     walkModifier: 0.75
     sprintModifier: 0.75
+  - type: HeldSpeedModifier
   - type: ToggleableClothing
     clothingPrototype: FishClothingHeadHelmetHardsuitQuartermaster
