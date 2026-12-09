@@ -1,5 +1,6 @@
 using Content.Server.Ghost;
 using Content.Server.Hands.Systems;
+using Content.Shared._Fish.Ipc;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Damage.Components;
 using Content.Shared.Database;
@@ -105,6 +106,11 @@ public sealed partial class SuicideSystem : SharedSuicideSystem
         // This is kind of weird, not sure what it applies to?
         if (_tagSystem.HasTag(victim, CannotSuicideTag))
             args.CanReturnToBody = true;
+
+        // Fish-start: самоуничтожение КПБ навсегда удаляет возможность возврата к шасси
+        if (HasComp<FishIpcComponent>(victim))
+            args.CanReturnToBody = false;
+        // Fish-end
 
         if (_ghostSystem.OnGhostAttempt(victim.Comp.Mind.Value, args.CanReturnToBody, mind: mindComponent))
             args.Handled = true;

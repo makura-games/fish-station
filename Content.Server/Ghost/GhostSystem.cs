@@ -9,6 +9,7 @@ using Content.Server.GameTicking;
 using Content.Server.Mind;
 using Content.Server.Roles.Jobs;
 using Content.Shared.Actions;
+using Content.Shared._Fish.Ipc;
 using Content.Shared.CCVar;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -687,6 +688,11 @@ namespace Content.Server.Ghost
                     _damageable.ChangeDamage(playerEntity.Value, damage, true, ignoreVariance: true, ignoreGlobalModifiers: true); // Sunrise-Edit
                 }
             }
+
+            // Fish-start: КПБ не могут вернуть разум в тело после выхода в госта
+            if (playerEntity != null && HasComp<FishIpcComponent>(playerEntity.Value))
+                canReturn = false;
+            // Fish-end
 
             if (playerEntity != null)
                 _adminLog.Add(LogType.Mind, $"{ToPrettyString(playerEntity.Value):player} ghosted{(!canReturn ? " (non-returnable)" : "")}");
