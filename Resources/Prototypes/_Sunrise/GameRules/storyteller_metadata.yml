@@ -529,7 +529,7 @@
 - type: storytellerMetadata
   id: NinjaSpawn
   threatType: MinorAntag
-  threatCost: 125
+  threatCost: 150
   minStationStrength: 15
   maxStress: 75
 # Fish-end
@@ -593,6 +593,14 @@
   weightModifier: 1.0
 
 # Fish-edit: midround-safe Intra/PostPlayerSpawn режимы
+- type: storytellerMetadata
+  id: Traitor
+  threatType: MajorAntag
+  threatCost: 100
+  minStationStrength: 20
+  maxStress: 75
+  weightModifier: 1.0 # Fish-edit: возвращены обычные предатели в MajorAntag
+
 - type: storytellerMetadata
   id: Revolutionary
   threatType: MajorAntag
