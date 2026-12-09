@@ -134,7 +134,10 @@
 # region ERT Amber EVA
 - type: entity
   abstract: true
-  parent: [ ClothingHeadHelmetSwat, BaseCentcommContraband ]
+  # Fish-start - приоритет контрабанды ЦК
+  # parent: [ ClothingHeadHelmetSwat, BaseCentcommContraband ]
+  parent: [ BaseCentcommContraband, ClothingHeadHelmetSwat ]
+  # Fish-end
   id: ClothingHeadEVAHelmetERTBase
   name: base ERT helmet
   components:

@@ -930,6 +930,12 @@
   conditions:
   - !type:ListingLimitedStockCondition
     stock: 8
+  # Fish-start - у Синего Щита отдельный лот с ценой 14 C
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - BlueShield
+  # Fish-end
 
 # region Взрывчатка:
 - type: listing
@@ -1814,7 +1820,7 @@
   productEntity: ClothingEyesGlassesThermalSec
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: thermals }
   cost:
-    Crystallite: 10
+    Crystallite: 14 # Fish-edit - понижаем стоимость до 14 C
   categories:
     - NTEquipment
   conditions:
@@ -1824,25 +1830,32 @@
     blacklist:
       tags:
       - ERTRed
+      - BlueShield # Fish-edit - у Синего Щита отдельный лот с ценой 14 C
 
 - type: listing
   id: ERTUplinkEnergyDomeGeneratorBackpackNT
   productEntity: EnergyDomeGeneratorBackpackNT
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_back }
   cost:
-    Crystallite: 10
+    Crystallite: 14 # Fish-edit - понижаем стоимость до 14 C
   categories:
     - NTEquipment
   conditions:
   - !type:ListingLimitedStockCondition
     stock: 1
+  # Fish-start - у Синего Щита отдельный лот с ценой 14 C
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - BlueShield
+  # Fish-end
 
 - type: listing
   id: ERTUplinkEnergyDomeGeneratorPersonalNT
   productEntity: EnergyDomeGeneratorPersonalNT
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_belt }
   cost:
-    Crystallite: 15
+    Crystallite: 14 # Fish-edit - понижаем стоимость до 14 C
   categories:
     - NTEquipment
   conditions:
@@ -1934,7 +1947,7 @@
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: mech_ntgygax }
   productEntity: CrateCommandNTGygaxBundle
   cost:
-    Bluecrystal: 100
+    Bluecrystal: 75 # Fish-edit
   categories:
   - NTMechs
   conditions:
@@ -1952,7 +1965,7 @@
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: mech_marauder }
   productEntity: CrateCommandMarauderBundle
   cost:
-    Bluecrystal: 120
+    Bluecrystal: 100 # Fish-edit
   categories:
   - NTMechs
   conditions:

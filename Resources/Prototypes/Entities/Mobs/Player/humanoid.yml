@@ -47,7 +47,10 @@
 
 - type: randomHumanoidSettings
   id: DeathSquad
-  parent: EventHumanoidDeathSquadSunrise # Sunrise-edit
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidDeathSquadSunrise # Sunrise-edit
+  parent: FishEventHumanoidDeathSquad
+  # Fish-end
   speciesBlacklist: # Sunrise-edit
   - Diona
   - Vox
@@ -89,7 +92,7 @@
       footstepSoundCollection:
         collection: FootstepThud
         params:
-          volume: -6
+          volume: -3  # Fish-edit
 ## ERT Leader
 
 - type: entity
@@ -105,7 +108,10 @@
 
 - type: randomHumanoidSettings
   id: ERTLeader
-  parent: EventHumanoidERTSunrise # Sunrise-edit
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidERTSunrise # Sunrise-edit
+  parent: FishEventHumanoidERT
+  # Fish-end
   speciesBlacklist: # Sunrise-edit
   - Diona
   - Vox
@@ -816,7 +822,10 @@
 
 - type: randomHumanoidSettings
   id: CBURNAgent
-  parent: EventHumanoidERTSunrise # Sunrise-edit
+  # Fish-start - ограниченная рандомизация внешности и TTS
+  # parent: EventHumanoidERTSunrise # Sunrise-edit
+  parent: FishEventHumanoidERT
+  # Fish-end
   speciesBlacklist: # Sunrise-edit
   - Diona
   - Vox
@@ -837,8 +846,8 @@
   - Kitsune # Fish-edit
   components:
     - type: Loadout
-      prototypes: [CBURNGear]
-      roleLoadout: [ RoleSurvivalEVA ]
+      prototypes: [FishCBURNGear] # Fish-edit
+      # roleLoadout: [ RoleSurvivalEVA ] # Fish-edit
     - type: GhostRole
       name: ghost-role-information-cburn-agent-name
       description: ghost-role-information-cburn-agent-description
