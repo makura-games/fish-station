@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Content.Server.Antag;
+using Content.Server.Chat.Managers;
 using Content.Server.Mind;
 using Content.Shared._Fish.Antag;
 using Content.Shared.GameTicking;
@@ -13,6 +14,7 @@ namespace Content.Server._Fish.Antag;
 
 public sealed partial class FishAntagRulesServerSystem : EntitySystem
 {
+    [Dependency] private IChatManager _chat = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private ISharedPlayerManager _player = default!;
 
@@ -101,14 +103,26 @@ public sealed partial class FishAntagRulesServerSystem : EntitySystem
         }
 
         var hasNewRules = false;
+        var chatMessages = new List<string>();
         foreach (var rule in rules)
         {
-            if (shownRules.Rules.Add(rule))
-                hasNewRules = true;
+            if (!shownRules.Rules.Add(rule))
+                continue;
+
+            hasNewRules = true;
+
+            var text = Loc.GetString(rule);
+            if (!string.IsNullOrWhiteSpace(text))
+                chatMessages.Add(text);
         }
 
-        if (hasNewRules)
-            RaiseNetworkEvent(new FishAntagRulesEvent([.. rules]), session);
+        if (!hasNewRules)
+            return;
+
+        RaiseNetworkEvent(new FishAntagRulesEvent([.. rules]), session);
+
+        if (chatMessages.Count > 0)
+            _chat.DispatchServerMessage(session, string.Join("\n\n", chatMessages));
     }
 
     /// <summary>

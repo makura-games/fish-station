@@ -1,16 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Roles;
 using Content.Shared._Fish.Antag;
+using Content.Shared.Chat;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Content.Shared.Roles;
 using NUnit.Framework;
+using Robust.Client.UserInterface;
 using Robust.Server.Player;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
+using Robust.Shared.Localization;
 using Robust.Shared.Network;
 
 namespace Content.IntegrationTests.Tests._Fish.GameRules;
@@ -76,7 +80,7 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
     }
 
     /// <summary>
-    /// Проверяет повторную отправку правил после переподключения к тому же разуму.
+    /// Проверяет повторную отправку правил в окно и чат после переподключения к тому же разуму.
     /// </summary>
     [Test]
     public async Task AntagonistRulesAreShownAgainForANewSession()
@@ -84,8 +88,13 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
         var playerManager = Server.ResolveDependency<IPlayerManager>();
         var session = playerManager.Sessions.Single();
         var username = session.Name;
+        var expectedTraitorChat = Server.ResolveDependency<ILocalizationManager>().GetString("fish-antag-rules-traitor");
 
-        await Client.WaitPost(() => Client.System<AntagRulesListenerSystem>().ReceivedRules.Clear());
+        await Client.WaitPost(() =>
+        {
+            Client.System<AntagRulesListenerSystem>().ReceivedRules.Clear();
+            Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>().History.Clear();
+        });
 
         await Server.WaitPost(() =>
         {
@@ -99,8 +108,15 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             var received = Client.System<AntagRulesListenerSystem>().ReceivedRules;
             Assert.That(received, Has.Count.EqualTo(1));
             Assert.That(received[0].Rules, Is.EqualTo(new[] { "fish-antag-rules-traitor" }));
+
+            var serverMessages = GetAntagRulesChatMessages();
+            Assert.That(serverMessages, Is.EqualTo(new[] { expectedTraitorChat }));
         });
-        await Client.WaitPost(() => Client.System<AntagRulesListenerSystem>().ReceivedRules.Clear());
+        await Client.WaitPost(() =>
+        {
+            Client.System<AntagRulesListenerSystem>().ReceivedRules.Clear();
+            Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>().History.Clear();
+        });
 
         var netManager = Client.ResolveDependency<IClientNetManager>();
         await Client.WaitPost(() => netManager.ClientDisconnect("Antagonist rules reconnect test"));
@@ -120,7 +136,81 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             var received = Client.System<AntagRulesListenerSystem>().ReceivedRules;
             Assert.That(received, Has.Count.EqualTo(1));
             Assert.That(received[0].Rules, Is.EqualTo(new[] { "fish-antag-rules-traitor" }));
+
+            var serverMessages = GetAntagRulesChatMessages();
+            Assert.That(serverMessages, Is.EqualTo(new[] { expectedTraitorChat }));
         });
+    }
+
+    /// <summary>
+    /// Проверяет, что в чат отправляются только новые правила без повторов и пустых ролей.
+    /// </summary>
+    [Test]
+    public async Task AntagonistRulesChatDeduplicatesAndSkipsRolesWithoutWikiRules()
+    {
+        var playerManager = Server.ResolveDependency<IPlayerManager>();
+        var session = playerManager.Sessions.Single();
+        var loc = Server.ResolveDependency<ILocalizationManager>();
+        var expectedTraitorChat = loc.GetString("fish-antag-rules-traitor");
+        var expectedThiefChat = loc.GetString("fish-antag-rules-thief");
+
+        await Client.WaitPost(() =>
+        {
+            Client.System<AntagRulesListenerSystem>().ReceivedRules.Clear();
+            Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>().History.Clear();
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var mindId = session.ContentData()!.Mind!.Value;
+            var mind = Server.EntMan.GetComponent<MindComponent>(mindId);
+            var roles = Server.System<RoleSystem>();
+            roles.MindAddRole(mindId, "MindRoleNinja", mind, silent: true);
+            roles.MindAddRole(mindId, "MindRoleTraitor", mind, silent: true);
+            roles.MindAddRole(mindId, "MindRoleTraitorSleeper", mind, silent: true);
+        });
+        await RunTicksSync(5);
+
+        await Client.WaitAssertion(() =>
+        {
+            var received = Client.System<AntagRulesListenerSystem>().ReceivedRules;
+            Assert.That(received, Has.Count.EqualTo(1));
+            Assert.That(received[0].Rules, Is.EqualTo(new[] { "fish-antag-rules-traitor" }));
+            Assert.That(GetAntagRulesChatMessages(), Is.EqualTo(new[] { expectedTraitorChat }));
+        });
+
+        await Client.WaitPost(() =>
+        {
+            Client.System<AntagRulesListenerSystem>().ReceivedRules.Clear();
+            Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>().History.Clear();
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var mindId = session.ContentData()!.Mind!.Value;
+            var mind = Server.EntMan.GetComponent<MindComponent>(mindId);
+            Server.System<RoleSystem>().MindAddRole(mindId, "MindRoleThief", mind, silent: true);
+        });
+        await RunTicksSync(5);
+
+        await Client.WaitAssertion(() =>
+        {
+            var received = Client.System<AntagRulesListenerSystem>().ReceivedRules;
+            Assert.That(received, Has.Count.EqualTo(1));
+            Assert.That(received[0].Rules, Is.EqualTo(new[] { "fish-antag-rules-traitor", "fish-antag-rules-thief" }));
+            Assert.That(GetAntagRulesChatMessages(), Is.EqualTo(new[] { expectedThiefChat }));
+        });
+    }
+
+    private string[] GetAntagRulesChatMessages()
+    {
+        return Client.ResolveDependency<IUserInterfaceManager>()
+            .GetUIController<ChatUIController>()
+            .History
+            .Where(entry => entry.Msg.Channel == ChatChannel.Server
+                && entry.Msg.Message.StartsWith("OOC:", StringComparison.Ordinal))
+            .Select(entry => entry.Msg.Message)
+            .ToArray();
     }
 
     private sealed partial class AntagRulesListenerSystem : EntitySystem
