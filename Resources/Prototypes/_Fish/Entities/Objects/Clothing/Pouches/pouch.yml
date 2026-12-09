@@ -1,4 +1,3 @@
-# Базовые варианты носятся в карманах; доступ в медицинские пояса даёт только тег FishPouchMedical у отдельных вариантов.
 - type: entity
   parent: [BaseClothingBeltSounds, ClothingBeltStorageBase, ContentsExplosionResistanceBase]
   id: FishPouchMedical
@@ -48,6 +47,11 @@
   components:
   - type: Sprite
     sprite: _Fish/Objects/Clothing/Pouches/medical_nanotrasen.rsi
+  - type: Storage
+    whitelist:
+      tags:
+      - Bottle
+      - CentrifugeCompatible
   - type: Tag
     tags:
     - WhitelistChameleon # сохраняем тег одежды при переопределении списка тегов
@@ -78,6 +82,10 @@
   - type: Storage
     grid:
     - 0,0,6,2
+    whitelist:
+      tags:
+      - Bottle
+      - CentrifugeCompatible
   - type: Tag
     tags:
     - WhitelistChameleon
@@ -98,3 +106,71 @@
     tags:
     - WhitelistChameleon
     - FishPouchMedical
+
+- type: entity
+  parent: FishPouchMedicalNanotrasen
+  id: FishPouchMedicalNanotrasenFilled
+  suffix: Fish, Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: FishVialBluespacePunctTranex
+        - id: FishVialBluespaceBicaridine
+        - id: FishVialBluespacePyraDerma
+        - id: FishVialBluespaceDexPlusSaline
+        - id: FishVialBluespaceTrico
+        - id: FishVialBluespaceRetro
+        - id: ChemistryBottleTranexamicAcid
+        - id: ChemistryBottleEpinephrine
+        - id: ChemistryBottleEphedrine
+        - id: ChemistryBottleOmnizine
+
+- type: entity
+  parent: FishPouchMedicalBluespace
+  id: FishPouchMedicalBluespaceFilled
+  suffix: Fish, Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: FishVialBluespacePunctTranex
+        - id: FishVialBluespaceBicaridine
+        - id: FishVialBluespacePyraDerma
+        - id: FishVialBluespaceDexPlusSaline
+        - id: FishVialBluespaceTrico
+        - id: FishVialBluespaceRetro
+        - id: FishChemistryBottleHemostaticPowder
+        - id: ChemistryBottleTranexamicAcid
+        - id: ChemistryBottleEpinephrine
+        - id: ChemistryBottleEphedrine
+        - id: ChemistryBottleOmnizine
+
+- type: entity
+  parent: PouchMaterial
+  id: FishPouchMaterialFilled
+  suffix: Fish, Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: SheetPlasteel
+        - id: PartRodMetal
+        - id: SheetPlasma
+
+- type: entity
+  parent: PouchAmmoPistol
+  id: FishPouchAmmoPistolSpeedLoaderMagnum
+  suffix: Fish, Filled, .45 magnum
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: SpeedLoaderMagnumSP
+        - id: SpeedLoaderMagnumSP
+        - id: SpeedLoaderMagnumIncendiary
+        - id: SpeedLoaderMagnumUranium
