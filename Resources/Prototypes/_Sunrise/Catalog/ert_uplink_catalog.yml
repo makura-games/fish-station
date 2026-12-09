@@ -1934,7 +1934,7 @@
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: mech_ntgygax }
   productEntity: CrateCommandNTGygaxBundle
   cost:
-    Bluecrystal: 100
+    Bluecrystal: 75 # Fish-edit
   categories:
   - NTMechs
   conditions:
@@ -1952,7 +1952,7 @@
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: mech_marauder }
   productEntity: CrateCommandMarauderBundle
   cost:
-    Bluecrystal: 120
+    Bluecrystal: 100 # Fish-edit
   categories:
   - NTMechs
   conditions:

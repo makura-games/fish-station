@@ -63535,7 +63535,7 @@ entities:
       range: 200
     - type: TriggerOnSignal
     - type: SpawnOnTrigger
-      proto: RandomHumanoidSpawnerCBURNLeader
+      proto: FishRandomHumanoidSpawnerCBURNLeader
       keysIn:
       - trigger
 - proto: SpawnPointCentcommBartender

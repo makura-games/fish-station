@@ -1657,3 +1657,6 @@ HugeRedThruster: ThrusterLarge
 HugeThruster: ThrusterLarge
 RustedThruster: Thruster
 # region Fish-end
+
+#2026-11-29
+RandomHumanoidSpawnerCBURNLeader: FishRandomHumanoidSpawnerCBURNLeader # Fish-edit
