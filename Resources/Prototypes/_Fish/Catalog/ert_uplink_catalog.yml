@@ -34,28 +34,30 @@
   productEntity: FishERTHammer
   icon: { sprite: _Fish/Objects/Weapons/Melee/fish_ert_hammer.rsi, state: icon }
   cost:
-    Bluecrystal: 20
+    Bluecrystal: 25
   categories:
     - FishNTMelee
   conditions:
     - !type:StoreWhitelistCondition
-      blacklist:
+      whitelist:
         tags:
-          - BlueShield
+          - ERTGamma
+          - ERTEpsilon
 
 - type: listing
   id: FishERTUplinkSword
   productEntity: FishERTSword
   icon: { sprite: _Fish/Objects/Weapons/Melee/fish_ert_sword.rsi, state: icon }
   cost:
-    Bluecrystal: 20
+    Bluecrystal: 25
   categories:
     - FishNTMelee
   conditions:
     - !type:StoreWhitelistCondition
-      blacklist:
+      whitelist:
         tags:
-          - BlueShield
+          - ERTGamma
+          - ERTEpsilon
 
 - type: listing
   id: FishERTUplinkBreachingHammer
@@ -76,9 +78,37 @@
     - FishNTMelee
 
 - type: listing
+  id: FishERTUplinkSpearUranium
+  productEntity: SpearUranium
+  icon: { sprite: Objects/Weapons/Melee/uranium_spear.rsi, state: spear }
+  cost:
+    Bluecrystal: 1
+  categories:
+    - FishNTMelee
+
+- type: listing
+  id: FishERTUplinkTacticalAxe
+  productEntity: TacticalAxe
+  icon: { sprite: _Sunrise/Objects/Weapons/Melee/tactical_axe.rsi, state: icon }
+  cost:
+    Bluecrystal: 2
+  categories:
+    - FishNTMelee
+
+- type: listing
   id: ERTUplinkFishSuperGrenadeCleanade
   productEntity: FishSuperGrenadeCleanade
   cost:
     Crystallite: 1
   categories:
     - NTAmmo
+
+# region Медицина
+- type: listing
+  id: FishERTUplinkPouchMedicalNanotrasen
+  productEntity: FishPouchMedicalNanotrasen
+  icon: { sprite: _Fish/Objects/Clothing/Pouches/medical_nanotrasen.rsi, state: icon }
+  cost:
+    Crystallite: 2
+  categories:
+    - NTMedicine
