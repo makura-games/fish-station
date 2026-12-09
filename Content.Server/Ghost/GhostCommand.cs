@@ -4,6 +4,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Robust.Shared.Console;
 using Content.Server.GameTicking;
+using Content.Shared._Fish.Ipc;
 
 namespace Content.Server.Ghost
 {
@@ -50,10 +51,15 @@ namespace Content.Server.Ghost
                 mind = _entities.GetComponent<MindComponent>(mindId);
             }
 
-            if (!_entities.System<GhostSystem>().OnGhostAttempt(mindId, true, true, mind: mind))
+            // Fish-start: запретить возврат КПБ в тело именно при вызове команды /ghost
+            var canReturn = mind.CurrentEntity is not { } currentEntity ||
+                            !_entities.HasComponent<FishIpcComponent>(currentEntity);
+
+            if (!_entities.System<GhostSystem>().OnGhostAttempt(mindId, canReturn, true, mind: mind))
             {
                 shell.WriteLine(Loc.GetString("ghost-command-denied"));
             }
+            // Fish-end
         }
     }
 }
