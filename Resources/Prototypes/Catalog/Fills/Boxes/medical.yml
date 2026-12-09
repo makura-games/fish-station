@@ -8,11 +8,21 @@
     containers:
       storagebase:
         id: Syringe
-        amount: 6
+        amount: 9 # Fish-edit
   - type: Sprite
     layers:
       - state: box_medical
       - state: syringe
+  # Fish-start - компактный размер и фильтр для коробки шприцов
+  - type: Item
+    size: Normal
+    shape:
+    - 0,0,1,1
+  - type: Storage
+    whitelist:
+      tags:
+      - Syringe
+  # Fish-end
 
 - type: entity
   name: pill canister box
@@ -29,6 +39,16 @@
     layers:
       - state: box_medical
       - state: pillbox
+  # Fish-start - компактный размер и фильтр для коробки баночек с таблетками
+  - type: Item
+    size: Normal
+    shape:
+    - 0,0,1,1
+  - type: Storage
+    whitelist:
+      tags:
+      - PillCanister
+  # Fish-end
 
 - type: entity
   name: bottle box
@@ -40,7 +60,7 @@
     containers:
       storagebase:
         id: ChemistryEmptyBottle01
-        amount: 6
+        amount: 9 # Fish-edit
   - type: Sprite
     layers:
       - state: box

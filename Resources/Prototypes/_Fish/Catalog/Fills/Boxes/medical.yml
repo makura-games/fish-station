@@ -1,0 +1,27 @@
+- type: entity
+  parent: BoxSyringe
+  id: FishBoxSyringeAmbuzol
+  suffix: Fish, Ambuzol 15u, 4
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase:
+        id: SyringeAmbuzol
+        amount: 4
+
+- type: entity
+  parent: BoxPillCanister
+  id: FishBoxPillFilled
+  suffix: Fish, Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: PillCanisterDermaline
+        - id: PillCanisterDylovene
+        - id: PillCanisterCharcoal
+        - id: PillCanisterHyronalin
+        - id: PillCanisterPotassiumIodide
+        - id: SunrisePillCanisterAntimicrobial
+

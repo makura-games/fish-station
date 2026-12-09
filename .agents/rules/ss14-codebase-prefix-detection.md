@@ -74,5 +74,5 @@ Rules for applying a marker:
 1. Place new forked files in the corresponding project folder of the current fork.
 2. Mark minimal hooks in vanilla files with the edit marker of the current fork.
 3. Don't put the Sunrise code in `_Scp` and don't use `Fire edit` in `_Sunrise`.
-4. If a project is already mixing historical marker variants within one fork, for new edits follow the closest local style of that fork, but do not switch to markers from another fork.
+4. If a project already contains historical marker variants within one fork, do not reproduce them in new edits and do not copy them from the neighbouring code: the marker text always comes from section 3.
 5. In Fish fork, all newly created prototypes must start with the `Fish` prefix in their ID (`id: Fish...`) and have the `Fish` suffix (`suffix: Fish` in YAML and `.suffix = Fish` in localization).
