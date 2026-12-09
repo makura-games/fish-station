@@ -1,6 +1,6 @@
 - type: gameMap
   id: FishBagel
-  mapName: 'Bagel'
+  mapName: 'Багель'
   mapPath: /Maps/_Fish/Station/bagel.yml
   maxRandomOffset: 0
   randomRotation: false
@@ -48,7 +48,6 @@
         - Reconnaissance
         - Saboteurs
         - Crew
-        - CleaningUp
         - HumanitarianAid
         - PersonnelRecovery
         - CrewEducation

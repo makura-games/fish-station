@@ -23,6 +23,10 @@ public sealed partial class CommunicationsConsoleSystem
         var query = EntityQueryEnumerator<CommunicationsConsoleComponent>();
         while (query.MoveNext(out var uid, out var component))
         {
+            // Fish-start: не вычисляем станцию и не шлём BUI state закрытым консолям
+            if (!_uiSystem.IsUiOpen(uid, CommunicationsConsoleUiKey.Key))
+                continue;
+            // Fish-end
             if (args.Station == ResolveAlertStation((uid, component)))
                 UpdateCommsConsoleInterface(uid, component);
         }

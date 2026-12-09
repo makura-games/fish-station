@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/01/2026 09:00:44
-  entityCount: 900
+  entityCount: 901
 maps: []
 grids:
 - 1
@@ -4516,6 +4516,13 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 39
+- proto: PlayerBorgChassisERTBattery
+  entities:
+  - uid: 901
+    components:
+    - type: Transform
+      parent: 1
+      pos: 1.5,4.5
 - proto: PosterLegitNanotrasenLogo
   entities:
   - uid: 223
@@ -4718,7 +4725,7 @@ entities:
     - type: Transform
       pos: 5.5,-2.5
       parent: 1
-- proto: RandomHumanoidSpawnerCBURNLeader
+- proto: FishRandomHumanoidSpawnerCBURNLeader
   entities:
   - uid: 898
     components:
@@ -5626,7 +5633,7 @@ entities:
       parent: 1
     - type: Fixtures
       fixtures: {}
-- proto: WallReinforcedDiagonal
+- proto: WallReinforcedShuttleDiagonal
   entities:
   - uid: 635
     components:
@@ -5674,7 +5681,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 6.5,10.5
       parent: 1
-- proto: WallRiveted
+- proto: WallReinforcedShuttle
   entities:
   - uid: 3
     components:

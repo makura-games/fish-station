@@ -49,8 +49,13 @@ public sealed partial class CommunicationsConsoleMenu : FancyWindow
     /// <summary>
     /// Configure UI to be consistent with the input state
     /// </summary>
+    // Fish-start: принимаем nullable currentAlertLevel и скрываем блок основного кода вне станции
+    // public void UpdateState(CommunicationsConsoleInterfaceState commsState,
+    //     ProtoId<AlertLevelPrototype> currentAlertLevel,
+    //     List<ProtoId<AlertLevelPrototype>>? selectableAlertLevels,
+    //     bool canChangeAlertLevel)
     public void UpdateState(CommunicationsConsoleInterfaceState commsState,
-        ProtoId<AlertLevelPrototype> currentAlertLevel,
+        ProtoId<AlertLevelPrototype>? currentAlertLevel,
         List<ProtoId<AlertLevelPrototype>>? selectableAlertLevels,
         bool canChangeAlertLevel)
     {
@@ -58,8 +63,10 @@ public sealed partial class CommunicationsConsoleMenu : FancyWindow
         MessagingControls.CanScreenBroadcast = commsState.CanBroadcast;
 
         var alertLevelSelectable = selectableAlertLevels != null && canChangeAlertLevel;
+        AlertLevelControls.Visible = currentAlertLevel != null || selectableAlertLevels != null;
         AlertLevelControls.UpdateAlertLevels(selectableAlertLevels, currentAlertLevel, alertLevelSelectable);
 
         ShuttleControls.UpdateState(commsState.CanCall, commsState.CountdownStarted, commsState.ExpectedCountdownEnd);
     }
+    // Fish-end
 }

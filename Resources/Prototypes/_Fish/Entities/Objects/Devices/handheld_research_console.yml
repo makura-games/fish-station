@@ -1,0 +1,36 @@
+- type: entity
+  parent: [BaseItem, BaseGrandTheftContraband]
+  id: FishHandheldResearchConsole
+  name: portable R&D console
+  description: A compact handheld terminal wirelessly linked to the station's research servers. With direct control over departmental research, you ought to keep this safe.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Devices/handheld_research_console.rsi
+    state: icon
+  - type: Item
+    size: Normal
+  - type: ResearchClient
+  - type: ResearchConsole
+  - type: TechnologyDatabase
+  - type: ActivatableUI
+    verbText: fish-handheld-research-console-verb-text
+    key: enum.ResearchConsoleUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.ResearchConsoleUiKey.Key:
+        type: ResearchConsoleBoundUserInterface
+      enum.ResearchClientUiKey.Key:
+        type: ResearchClientBoundUserInterface
+  - type: AccessReader
+    access: [["Research"]]
+  - type: GuideHelp
+    guides:
+    - Science
+  - type: StaticPrice
+    price: 500
+  - type: Tag
+    tags:
+    - HighRiskItem
+  - type: StealTarget
+    stealGroup: FishHandheldResearchConsole

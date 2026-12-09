@@ -1,0 +1,85 @@
+- type: entity
+  parent: VialBluespace
+  id: FishVialBluespacePunctTranex
+  suffix: Fish, punct & tranex
+  components:
+  - type: Label
+    localizedLabel: reagent-name-puncturase-tranexamic
+  - type: Solution
+    solution:
+      reagents:
+      - ReagentId: Puncturase
+        Quantity: 240
+      - ReagentId: TranexamicAcid
+        Quantity: 60
+
+- type: entity
+  parent: VialBluespace
+  id: FishVialBluespaceBicaridine
+  suffix: Fish, bicaridine
+  components:
+  - type: Label
+    localizedLabel: reagent-name-bicaridine
+  - type: Solution
+    solution:
+      reagents:
+      - ReagentId: Bicaridine
+        Quantity: 300
+
+- type: entity
+  parent: VialBluespace
+  id: FishVialBluespacePyraDerma
+  suffix: Fish, pyra & derma
+  components:
+  - type: Label
+    localizedLabel: reagent-name-pyrazine-dermaline
+  - type: Solution
+    solution:
+      reagents:
+      - ReagentId: Pyrazine
+        Quantity: 150
+      - ReagentId: Dermaline
+        Quantity: 150
+
+- type: entity
+  parent: VialBluespace
+  id: FishVialBluespaceDexPlusSaline
+  suffix: Fish, dex+ & saline
+  components:
+  - type: Label
+    localizedLabel: reagent-name-dexalin-plus-saline
+  - type: Solution
+    solution:
+      reagents:
+      - ReagentId: DexalinPlus
+        Quantity: 150
+      - ReagentId: Saline
+        Quantity: 150
+
+- type: entity
+  parent: VialBluespace
+  id: FishVialBluespaceTrico
+  suffix: Fish, tricordrazine
+  components:
+  - type: Label
+    localizedLabel: reagent-name-tricordrazine
+  - type: Solution
+    solution:
+      reagents:
+      - ReagentId: Tricordrazine
+        Quantity: 300
+
+- type: entity
+  parent: VialBluespace
+  id: FishVialBluespaceRetro
+  suffix: Fish, retroindralyne
+  components:
+  - type: Label
+    localizedLabel: reagent-name-retroindralyne
+  - type: Solution
+    solution:
+      reagents:
+      - ReagentId: Retroindralyne
+        Quantity: 240
+      - ReagentId: PotassiumIodide
+        Quantity: 60

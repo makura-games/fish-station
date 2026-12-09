@@ -67,6 +67,7 @@
     - type: Sprite
       sprite: _Sunrise/Modsuits/Backpack/Qillu/blueshield.rsi
     - type: ToggleableClothing
+      action: ActionToggleSuitPiece
       clothingPrototype: ClothingModsuitBlueshield
       requiredSlot: back
       slot: outerClothing
@@ -100,6 +101,7 @@
     - type: Sprite
       sprite: _Sunrise/Modsuits/Backpack/Qillu/representative.rsi
     - type: ToggleableClothing
+      action: ActionToggleSuitPiece
       clothingPrototype: ClothingModsuitRepresentative
       requiredSlot: back
       slot: outerClothing
@@ -121,6 +123,7 @@
     - type: Sprite
       sprite: _Sunrise/Modsuits/Backpack/Qillu/commaid.rsi
     - type: ToggleableClothing
+      action: ActionToggleSuitPiece
       clothingPrototype: ClothingModsuitCommaid
       requiredSlot: back
       slot: outerClothing
@@ -142,6 +145,7 @@
     - type: Sprite
       sprite: _Sunrise/Modsuits/Backpack/passenger.rsi
     - type: ToggleableClothing
+      action: ActionToggleSuitPiece
       clothingPrototype: ClothingModsuitCommon
       requiredSlot: back
       slot: outerClothing
@@ -158,7 +162,8 @@
     - type: Clothing
       unequipDelay: 10
     - type: ToggleableClothing
-      clothingPrototype: ClothingOuterHardsuitERTJanitor
+      action: ActionToggleSuitPiece
+      clothingPrototype: FishClothingOuterHardsuitERTJanitor # Fish-edit
       requiredSlot: back
       slot: outerClothing
     - type: ContainerContainer
@@ -177,7 +182,8 @@
     - type: Clothing
       unequipDelay: 10
     - type: ToggleableClothing
-      clothingPrototype: ClothingOuterHardsuitERTSecurity
+      action: ActionToggleSuitPiece
+      clothingPrototype: FishClothingOuterHardsuitERTSecurity # Fish-edit
       requiredSlot: back
       slot: outerClothing
     - type: ContainerContainer
@@ -196,7 +202,8 @@
     - type: Clothing
       unequipDelay: 10
     - type: ToggleableClothing
-      clothingPrototype: ClothingOuterHardsuitERTMedical
+      action: ActionToggleSuitPiece
+      clothingPrototype: FishClothingOuterHardsuitERTMedical # Fish-edit
       requiredSlot: back
       slot: outerClothing
     - type: ContainerContainer
@@ -215,7 +222,8 @@
     - type: Clothing
       unequipDelay: 10
     - type: ToggleableClothing
-      clothingPrototype: ClothingOuterHardsuitERTLeader
+      action: ActionToggleSuitPiece
+      clothingPrototype: FishClothingOuterHardsuitERTLeader # Fish-edit
       requiredSlot: back
       slot: outerClothing
     - type: ContainerContainer
@@ -234,7 +242,8 @@
     - type: Clothing
       unequipDelay: 10
     - type: ToggleableClothing
-      clothingPrototype: ClothingOuterHardsuitERTEngineer
+      action: ActionToggleSuitPiece
+      clothingPrototype: FishClothingOuterHardsuitERTEngineer # Fish-edit
       requiredSlot: back
       slot: outerClothing
     - type: ContainerContainer
@@ -253,7 +262,8 @@
     - type: Clothing
       unequipDelay: 10
     - type: ToggleableClothing
-      clothingPrototype: ClothingOuterHardsuitERTChaplain
+      action: ActionToggleSuitPiece
+      clothingPrototype: FishClothingOuterHardsuitERTChaplain # Fish-edit
       requiredSlot: back
       slot: outerClothing
     - type: ContainerContainer

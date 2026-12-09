@@ -1,0 +1,32 @@
+- type: entity
+  name: cable box
+  description: A compact case for storing and carrying cable coils.
+  parent: BaseStorageItem
+  id: FishCableBoxFilled
+  suffix: Fish, Filled
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Medical/healing_toolbox.rsi
+    state: icon
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,5,1
+    whitelist:
+      tags:
+        - CableCoil
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: CableApcStack
+        - id: CableApcStack
+        - id: CableMVStack
+        - id: CableMVStack
+        - id: CableHVStack
+        - id: CableHVStack
+  - type: Item
+    size: Small
+    shape:
+    - 0,0,1,0
+  - type: Appearance

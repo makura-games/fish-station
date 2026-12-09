@@ -75,6 +75,11 @@ namespace Content.Server.Light.EntitySystems
             if (args.Handled)
                 return;
 
+            // Fish-start - не реагируем на чужой ToggleActionEvent (например, ПНВ на шлеме)
+            if (args.Action.Owner != ent.Comp.ToggleActionEntity && args.Action.Owner != ent.Comp.SelfToggleActionEntity)
+                return;
+            // Fish-end
+
             if (ent.Comp.Activated)
                 TurnOff(ent);
             else

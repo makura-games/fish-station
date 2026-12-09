@@ -1,0 +1,7 @@
+- type: entity
+  id: FishMicroManipulatorStockPartStack
+  parent: MicroManipulatorStockPart
+  suffix: Fish, 10
+  components:
+    - type: Stack
+      count: 10

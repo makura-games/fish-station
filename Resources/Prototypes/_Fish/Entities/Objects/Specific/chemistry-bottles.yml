@@ -11,3 +11,16 @@
       reagents:
       - ReagentId: UnknownPathogen
         Quantity: 30
+
+- type: entity
+  parent: BaseChemistryBottleFilled
+  id: FishChemistryBottleHemostaticPowder
+  suffix: Fish, hemostatic powder
+  components:
+  - type: Label
+    localizedLabel: reagent-name-hemostatic-powder
+  - type: Solution
+    solution:
+      reagents:
+      - ReagentId: HemostaticPowder
+        Quantity: 30

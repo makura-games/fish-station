@@ -31,6 +31,7 @@
     CMOAdvancedDefibrillatorStealObjective: 1
     HandheldFaxStealObjective: 1
     # Sunrise-End
+    FishHandheldResearchConsoleStealObjective: 1 # Fish-edit: цель кражи портативной консоли исследований НРа
 
 - type: weightedRandom
   id: TraitorObjectiveGroupKill
@@ -113,6 +114,9 @@
     BibleStealObjective: 1
     ClothingNeckGoldmedalStealObjective: 1              #other
     ClothingNeckClownmedalStealObjective: 0.5
+    # Fish-start: цель кражи портативной консоли исследований НРа для вора
+    FishThiefHandheldResearchConsoleStealObjective: 0.5
+    # Fish-end
 
 - type: weightedRandom
   id: ThiefObjectiveGroupStructure

@@ -107,6 +107,10 @@
   - type: MobsterAccent
   - type: Speech
     speechVerb: SmallMob
+    # Fish-start
+  - type: TTS
+    voice: Twitch
+    # Fish-end
   - type: ToolRefinable
     refineResult:
     - id: ClothingHeadHatFancyCrown #how did that get there?

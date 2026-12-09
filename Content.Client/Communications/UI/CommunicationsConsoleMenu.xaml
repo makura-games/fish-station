@@ -12,7 +12,9 @@
 
         <controls:HSpacer Spacing="12" />
 
-        <PanelContainer StyleClasses="BackgroundPanelDark">
+        <!-- Fish-start: именованные панель и разделитель кодов тревоги для скрытия вне станции -->
+        <!-- <PanelContainer StyleClasses="BackgroundPanelDark"> -->
+        <PanelContainer Name="AlertPanel" StyleClasses="BackgroundPanelDark">
             <!-- Sunrise edit start - выбор станции и дополнительные коды тревоги -->
             <BoxContainer Orientation="Vertical" Margin="0 12 0 12">
                 <BoxContainer Name="AlertStationSelectorContainer"
@@ -40,7 +42,9 @@
             <!-- Sunrise edit end -->
         </PanelContainer>
 
-        <controls:HSpacer Spacing="12" />
+        <!-- <controls:HSpacer Spacing="12" /> -->
+        <controls:HSpacer Name="AlertSpacer" Spacing="12" />
+        <!-- Fish-end -->
 
         <!-- Sunrise-Start: сохраняем управление ретрансляцией. -->
         <PanelContainer StyleClasses="BackgroundPanelDark">

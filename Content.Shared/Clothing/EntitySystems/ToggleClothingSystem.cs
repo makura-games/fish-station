@@ -64,6 +64,11 @@ public sealed partial class ToggleClothingSystem : EntitySystem
 
     private void OnToggleAction(Entity<ToggleClothingComponent> ent, ref ToggleActionEvent args)
     {
+        // Fish-start - не реагируем на чужой ToggleActionEvent (например, фонарик на шлеме)
+        if (args.Handled || args.Action.Owner != ent.Comp.ActionEntity)
+            return;
+        // Fish-end
+
         args.Handled = _toggle.Toggle(ent.Owner, args.Performer);
     }
 

@@ -15,6 +15,8 @@ using Content.Shared.Wieldable;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
+using Content.Shared.Light.Components; // Fish-edit - проверка HandheldLight на шлемах с фонариком
+using Content.Shared.Clothing.Components; // Fish-edit - проверка ToggleClothing на шлемах с ПНВ
 
 namespace Content.Shared.Item.ItemToggle;
 /// <summary>
@@ -318,6 +320,11 @@ public sealed partial class ItemToggleSystem : EntitySystem
 
     private void UpdateVisuals(Entity<ItemToggleComponent> ent)
     {
+        // Fish-start - на шлемах с фонариком и ПНВ ToggleableVisuals.Enabled принадлежит фонарику
+        if (HasComp<HandheldLightComponent>(ent) && HasComp<ToggleClothingComponent>(ent))
+            return;
+        // Fish-end
+
         if (TryComp(ent, out AppearanceComponent? appearance))
         {
             _appearance.SetData(ent, ToggleableVisuals.Enabled, ent.Comp.Activated, appearance);

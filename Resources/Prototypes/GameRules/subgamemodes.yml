@@ -46,4 +46,4 @@
     minPlayers: 30
     cancelPresetOnTooFewPlayers: false
   - type: LoadMapRule
-    gridPath: /Maps/Shuttles/mothership.yml
+    gridPath: /Maps/_Fish/Shuttles/Antag/mothership.yml # Fish-edit Рыбий мозершип

@@ -893,9 +893,6 @@ SpawnPointShipwreckHecate: null
 SpawnPointShipwreckTraveller: null
 SpawnMobGolemCult: null
 SpawnMobRobotMedical: null
-# WindoorCommandLocked: null  # Fish-Edit 
-
-# WindoorSecurityLocked: null # Fish-Edit 
 SpawnMobRobotStandard: null
 OilJar`Ghee: null
 Painting`MothBigCatch: null
@@ -1226,7 +1223,7 @@ BlueprintMagAsh12Flare: null
 ClothingBackpackDuffelWeaponRifleAsh12: Ash12Box
 WeaponRifleM90GrenadeLauncherBiocode: WeaponRifleM90GrenadeLauncher
 ClothingOuterEliteHardsuitUSSP: null
-# GasMinerPlasma: null # Fish-Edit 
+# GasMinerPlasma: null # Fish-edit
 # 2026-08-14
 ClothingBackpackSyndieDL6902Filled: PowerpackDL6902
 MMGKit: null
@@ -1280,6 +1277,16 @@ MagazineBoxHeavyRifleHP: MagazineBoxHeavyRifleSP
 RifleHeavyMagazineHP: RifleHeavyMagazineSP
 MagazineDragunovHP: MagazineDragunovSP
 MagazineBoxRifleMachineHP: MagazineBoxRifleMachineSP
+# 2026-09-06
+MechDollHouse: MechKolobok
+MechDollHouseBattery: MechKolobokBattery
+MechDollHouseFilled: MechKolobokFilled
+CratePirateMechDollHouseBundle: CratePirateMechKolobokBundle
+MagazineBoxBelt127Blast: MagazineBoxBelt127Artillery
+MagazineBauer127Blast: MagazineBauer127
+MagazineBoxAntiMaterielBlast: MagazineBoxAntiMateriel
+CartridgeAntiMaterielBlast: CartridgeAntiMateriel
+CratePirateMagazineBoxAntiMaterielBlast: CratePirateMagazineBoxAntiMateriel
 # 2026-09-08
 WeaponRifleLecterMk3: WeaponRifleLecterMk2
 WeaponRifleLecterMk3Empty: WeaponRifleLecterMk2Empty
@@ -1322,10 +1329,18 @@ ClothingHandsPowerGlovesUplinkNTERTGamma: null
 ClothingHandsPowerGlovesUplinkNTERTGammaLeader: null
 ClothingHandsPowerGlovesUplinkNTERTCBURN: null
 ClothingHandsPowerGlovesUplinkNTERTEpsilon: null
+DrinkDarkRedRumBottleFull: DrinkRedRumBottleFull
 # 2026-09-10
 ClothingOuterArmorBlueShield: null
 
 WallRiveted: WallReinforced
+# 2026-11-07
+BluespaceBox: null
+ClothingOuterSuitCargo: null
+
+# 2026-11-21 - машины системы болезней
+DiseaseDiagnoser: SunriseDiseaseDiagnoser
+Vaccinator: SunriseVaccinator
 # region Sunrise-End
 
 #Fish-start
@@ -1634,3 +1649,14 @@ DrinkWaterJug: JugWater
 
 #2026-09-05
 AsimovCircuitBoard: CrewsimovCircuitBoard
+
+# region Fish-start
+BigRedThruster: ThrusterLarge
+BigThruster: ThrusterLarge
+HugeRedThruster: ThrusterLarge
+HugeThruster: ThrusterLarge
+RustedThruster: Thruster
+# region Fish-end
+
+#2026-11-29
+RandomHumanoidSpawnerCBURNLeader: FishRandomHumanoidSpawnerCBURNLeader # Fish-edit

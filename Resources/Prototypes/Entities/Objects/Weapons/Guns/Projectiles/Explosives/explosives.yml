@@ -126,13 +126,23 @@
   categories: [ HideSpawnMenu ]
   name: cleanade grenade round
   components:
+  # Fish-start - изменения Cleanade (убираем урон и увеличиваем пену)
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 0
+  # Fish-end
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
     layers:
     - state: cleanade
   - type: SmokeOnTrigger
-    duration: 3.5
-    spreadAmount: 30
+    # Fish-start - изменения Cleanade (увеличиваем длительность и площадь пены)
+    # duration: 3.5
+    duration: 7
+    # spreadAmount: 30
+    spreadAmount: 50
+    # Fish-end
     smokePrototype: Foam
     solution:
       reagents:

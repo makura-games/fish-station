@@ -1,0 +1,33 @@
+- type: entity
+  parent: MedipenCaseERTMedic
+  id: FishMedipenCaseERTMedicFilled
+  suffix: Fish, Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: CombatMedipen
+          amount: 2
+        - id: PunctAutoInjector
+          amount: 2
+        - id: PyraAutoInjector
+          amount: 2
+        - id: AirlossAutoInjector
+          amount: 2
+
+- type: entity
+  parent: MedipenCaseSalvage
+  id: FishMedipenCaseCburnFilled
+  suffix: Fish, Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: CombatMedipen
+        - id: PyraAutoInjector
+        - id: AntiPoisonMedipen
+        - id: AirlossAutoInjector
+          amount: 2
+        - id: RadAutoInjector
