@@ -50,7 +50,7 @@
     head: ClothingHeadCapNTGR
     eyes: ClothingEyesGlassesBlueShield #Fish-edit
     gloves: ClothingHandsGlovesCombat
-    outerClothing: ClothingOuterArmorNTRGLead
+    # outerClothing: ClothingOuterArmorNTRGLead # Fish-edit: managed via loadout
     id: NtrGuardPDA
     ears: ClothingHeadsetMagistrate
     belt: ClothingBeltSecurityFilled

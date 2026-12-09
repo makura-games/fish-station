@@ -1528,6 +1528,37 @@
   loadouts:
   - JumpsuitNTR
 
+# Fish-start
+- type: loadoutGroup
+  id: OuterNTR
+  name: loadout-group-outerntr
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - OuterNTRLead
+  - OuterNTRVest
+  - OuterNTRHardsuit
+
+- type: loadoutGroup
+  id: NeckNTR
+  name: loadout-group-neckntr
+  minLimit: 0
+  maxLimit: 1
+  loadouts:
+  - NeckNTRCloak
+
+- type: loadoutGroup
+  id: WeaponNTR
+  name: loadout-group-weaponntr
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - NtrWeaponEnergyPistol
+  - NtrWeaponDisablerSMG
+  - NtrWeaponLecterMk2
+  - NtrWeaponIK30
+# Fish-end
+
 # ComMaid Groups
 
 - type: loadoutGroup
