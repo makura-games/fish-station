@@ -21,14 +21,7 @@ public sealed partial class BluespaceArtilleryConsoleBoundUserInterface : BoundU
         _window.OnStationSelected += station => SendMessage(new BluespaceArtillerySelectTargetStationMessage(station));
         _window.OnObjectSelected += target => SendMessage(new BluespaceArtillerySelectTargetObjectMessage(target));
         _window.OnCoordsChanged += coords => SendMessage(new BluespaceArtillerySetCoordsMessage { Coordinates = coords });
-        _window.OnParamsChanged += (total, slope, max) =>
-            SendMessage(new BluespaceArtillerySetParamsMessage
-            {
-                ExplosionType = SharedBluespaceArtillerySystem.DefaultExplosionType,
-                TotalIntensity = total,
-                Slope = slope,
-                MaxIntensity = max
-            });
+        _window.OnFireModeSelected += modeIndex => SendMessage(new BluespaceArtillerySelectFireModeMessage(modeIndex));
         _window.OnPreviewToggled += enabled => SendMessage(new BluespaceArtilleryPreviewMessage { Enabled = enabled });
     }
 

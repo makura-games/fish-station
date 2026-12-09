@@ -1,3 +1,4 @@
+using Content.Shared._Sunrise.BluespaceArtillery;
 using Content.Shared.Shuttles.BUIStates;
 using Robust.Shared.Serialization;
 
@@ -7,10 +8,8 @@ namespace Content.Shared._Fish.Artillery;
 public sealed partial class BluespaceArtilleryConsoleBoundUserInterfaceState : BoundUserInterfaceState
 {
     public ArtilleryVector2 TargetCoordinates;
-    public string ExplosionType;
-    public float TotalIntensity;
-    public float Slope;
-    public float MaxIntensity;
+    public List<BluespaceArtilleryFireMode> FireModes;
+    public int SelectedFireMode;
     public bool PreviewEnabled;
     public bool IsLinked;
     public bool IsArtilleryPowered;
@@ -25,10 +24,8 @@ public sealed partial class BluespaceArtilleryConsoleBoundUserInterfaceState : B
 
     public BluespaceArtilleryConsoleBoundUserInterfaceState(
         ArtilleryVector2 targetCoordinates,
-        string explosionType,
-        float totalIntensity,
-        float slope,
-        float maxIntensity,
+        List<BluespaceArtilleryFireMode> fireModes,
+        int selectedFireMode,
         bool previewEnabled,
         bool isLinked,
         bool isArtilleryPowered,
@@ -42,10 +39,8 @@ public sealed partial class BluespaceArtilleryConsoleBoundUserInterfaceState : B
         NavInterfaceState? navState)
     {
         TargetCoordinates = targetCoordinates;
-        ExplosionType = explosionType;
-        TotalIntensity = totalIntensity;
-        Slope = slope;
-        MaxIntensity = maxIntensity;
+        FireModes = fireModes;
+        SelectedFireMode = selectedFireMode;
         PreviewEnabled = previewEnabled;
         IsLinked = isLinked;
         IsArtilleryPowered = isArtilleryPowered;

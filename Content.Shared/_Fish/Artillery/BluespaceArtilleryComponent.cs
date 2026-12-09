@@ -21,7 +21,7 @@ public sealed partial class BluespaceArtilleryComponent : Component
 	public float FlightDuration = 12.0f;
 
 	[DataField]
-	public float CooldownDuration = 60.0f;
+	public float CooldownDuration = 300.0f;
 
 	/// <summary>
 	/// Power draw in watts while idle (applied on map init, after charge finishes or aborts, and on shutdown).

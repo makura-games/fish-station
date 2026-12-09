@@ -1,3 +1,4 @@
+using Content.Shared._Sunrise.BluespaceArtillery;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Maps;
 using Content.Shared.GameTicking;
@@ -29,19 +30,13 @@ public sealed partial class BluespaceArtilleryConsoleComponent : Component
 
     [ViewVariables] 
 	public ArtilleryVector2 TargetCoordinates;
-	
-    [ViewVariables] 
-	public string ExplosionType = SharedBluespaceArtillerySystem.DefaultExplosionType;
-	
-    [ViewVariables] 
-	public float TotalIntensity = 100f;
-	
-    [ViewVariables] 
-	public float Slope = 5f;
-	
-    [ViewVariables] 
-	public float MaxIntensity = 50f;
-	
+
+    [DataField]
+    public List<BluespaceArtilleryFireMode> FireModes = new();
+
+    [ViewVariables]
+    public int SelectedFireMode;
+
     [ViewVariables] 
 	public bool PreviewEnabled = false;
 }

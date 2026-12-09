@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Content.Client.Shuttles.UI;
 using Content.Shared._Fish.Artillery;
+using Content.Shared._Sunrise.BluespaceArtillery;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Shuttles.BUIStates;
@@ -292,9 +293,8 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
     private readonly Label _statusLabel;
     private readonly BoxContainer _scannerContainer;
     private readonly ArtilleryScannerControl _scannerControl;
-    private readonly LineEdit _intensity;
-    private readonly LineEdit _slope;
-    private readonly LineEdit _maxIntensity;
+    private readonly OptionButton _fireModeSelector;
+    private readonly Label _fireModeDetails;
     private readonly CheckBox _previewToggle;
     private readonly Button _fireButton;
 
@@ -316,12 +316,13 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
     private readonly Dictionary<NetEntity, string> _lastStations = new();
     private readonly List<NetEntity?> _targetObjects = new();
     private readonly Dictionary<NetEntity, string> _lastTargets = new();
+    private readonly List<BluespaceArtilleryFireMode> _fireModes = new();
 
     public event Action? OnFire;
     public event Action<NetEntity>? OnStationSelected;
     public event Action<NetEntity?>? OnObjectSelected;
     public event Action<ArtilleryVector2>? OnCoordsChanged;
-    public event Action<float, float, float>? OnParamsChanged;
+    public event Action<int>? OnFireModeSelected;
     public event Action<bool>? OnPreviewToggled;
 
     public BluespaceArtilleryConsoleWindow()
@@ -340,9 +341,8 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         _statusLabel = this.FindControl<Label>("StatusLabel")!;
         _scannerContainer = this.FindControl<BoxContainer>("ScannerContainer")!;
         _scannerControl = this.FindControl<ArtilleryScannerControl>("ScannerControl")!;
-        _intensity = this.FindControl<LineEdit>("Intensity")!;
-        _slope = this.FindControl<LineEdit>("Slope")!;
-        _maxIntensity = this.FindControl<LineEdit>("MaxIntensity")!;
+        _fireModeSelector = this.FindControl<OptionButton>("FireModeSelector")!;
+        _fireModeDetails = this.FindControl<Label>("FireModeDetails")!;
         _previewToggle = this.FindControl<CheckBox>("PreviewToggle")!;
         _fireButton = this.FindControl<Button>("FireButton")!;
 
@@ -379,11 +379,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
         _applyCoordinates.OnPressed += _ => ApplyManualCoordinates();
 
-        _fireButton.OnPressed += _ =>
-        {
-            SendParams();
-            OnFire?.Invoke();
-        };
+        _fireButton.OnPressed += _ => OnFire?.Invoke();
 
         _previewToggle.OnToggled += args =>
         {
@@ -392,20 +388,15 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
             OnPreviewToggled?.Invoke(args.Pressed);
         };
 
-        _intensity.OnTextChanged += _ =>
+        _fireModeSelector.OnItemSelected += args =>
         {
-            UpdatePreviewRadius();
-            SendParams();
-        };
-        _slope.OnTextChanged += _ =>
-        {
-            UpdatePreviewRadius();
-            SendParams();
-        };
-        _maxIntensity.OnTextChanged += _ =>
-        {
-            UpdatePreviewRadius();
-            SendParams();
+            if (args.Id >= 0 && args.Id < _fireModes.Count)
+            {
+                _fireModeSelector.SelectId(args.Id);
+                UpdateFireModeDetails();
+                UpdatePreviewRadius();
+                OnFireModeSelected?.Invoke(args.Id);
+            }
         };
 
         _scannerControl.OnRadarClick += coords =>
@@ -466,9 +457,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         _coordinateX.Editable = !lockAll;
         _coordinateY.Editable = !lockAll;
         _applyCoordinates.Disabled = lockAll;
-        _intensity.Editable = !lockAll;
-        _slope.Editable = !lockAll;
-        _maxIntensity.Editable = !lockAll;
+        _fireModeSelector.Disabled = lockAll;
         _previewToggle.Disabled = lockAll;
         _stationSelector.Disabled = lockAll;
         _objectSelector.Disabled = lockAll;
@@ -478,14 +467,35 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
     private void UpdatePreviewRadius()
     {
-        if (float.TryParse(_intensity.Text, out var intensity) &&
-            float.TryParse(_slope.Text, out var slope) &&
-            slope > 0)
+        var selectedId = _fireModeSelector.SelectedId;
+        if (selectedId >= 0 && selectedId < _fireModes.Count)
         {
-            intensity = Math.Clamp(intensity, SharedBluespaceArtillerySystem.MinTotalIntensity, SharedBluespaceArtillerySystem.MaxTotalIntensity);
-            slope = Math.Clamp(slope, SharedBluespaceArtillerySystem.MinSlope, SharedBluespaceArtillerySystem.MaxSlope);
-            _scannerControl.PreviewRadius = MathF.Sqrt(intensity / slope);
+            var mode = _fireModes[selectedId];
+            _scannerControl.PreviewRadius = SharedBluespaceArtillerySystem.CalculatePreviewRadius(
+                mode.TotalIntensity,
+                mode.IntensitySlope,
+                mode.MaxIntensity);
         }
+        else
+        {
+            _scannerControl.PreviewRadius = 0f;
+        }
+    }
+
+    private void UpdateFireModeDetails()
+    {
+        var selectedId = _fireModeSelector.SelectedId;
+        if (selectedId < 0 || selectedId >= _fireModes.Count)
+        {
+            _fireModeDetails.Text = string.Empty;
+            return;
+        }
+
+        var mode = _fireModes[selectedId];
+        _fireModeDetails.Text =
+            $"{Loc.GetString("bluespace-artillery-total-intensity")} {mode.TotalIntensity:0.##}\n" +
+            $"{Loc.GetString("bluespace-artillery-slope")} {mode.IntensitySlope:0.##}\n" +
+            $"{Loc.GetString("bluespace-artillery-max-intensity")} {mode.MaxIntensity:0.##}";
     }
 
     private void ApplyManualCoordinates()
@@ -521,17 +531,51 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         _currentCoords.Text = $"X: {_targetCoords.X:F1}, Y: {_targetCoords.Y:F1}";
     }
 
-    private void SendParams()
+    private static bool FireModesEqual(IReadOnlyList<BluespaceArtilleryFireMode> a, IReadOnlyList<BluespaceArtilleryFireMode> b)
     {
-        if (float.TryParse(_intensity.Text, out var intensity) &&
-            float.TryParse(_slope.Text, out var slope) &&
-            float.TryParse(_maxIntensity.Text, out var max))
+        if (a.Count != b.Count)
+            return false;
+
+        for (var i = 0; i < a.Count; i++)
         {
-            intensity = Math.Clamp(intensity, SharedBluespaceArtillerySystem.MinTotalIntensity, SharedBluespaceArtillerySystem.MaxTotalIntensity);
-            slope = Math.Clamp(slope, SharedBluespaceArtillerySystem.MinSlope, SharedBluespaceArtillerySystem.MaxSlope);
-            max = Math.Clamp(max, SharedBluespaceArtillerySystem.MinMaxIntensity, SharedBluespaceArtillerySystem.MaxMaxIntensity);
-            OnParamsChanged?.Invoke(intensity, slope, max);
+            if (a[i].Name != b[i].Name ||
+                a[i].ExplosionType != b[i].ExplosionType ||
+                a[i].TotalIntensity != b[i].TotalIntensity ||
+                a[i].IntensitySlope != b[i].IntensitySlope ||
+                a[i].MaxIntensity != b[i].MaxIntensity ||
+                a[i].TileBreakScale != b[i].TileBreakScale ||
+                a[i].MaxTileBreak != b[i].MaxTileBreak ||
+                a[i].CanCreateVacuum != b[i].CanCreateVacuum)
+            {
+                return false;
+            }
         }
+
+        return true;
+    }
+
+    private void UpdateFireModeSelector(IReadOnlyList<BluespaceArtilleryFireMode> fireModes, int selectedFireMode)
+    {
+        if (!FireModesEqual(_fireModes, fireModes))
+        {
+            _fireModes.Clear();
+            _fireModeSelector.Clear();
+
+            foreach (var mode in fireModes)
+            {
+                _fireModes.Add(mode);
+                _fireModeSelector.AddItem(Loc.GetString(mode.Name));
+            }
+        }
+
+        if (_fireModes.Count > 0)
+        {
+            var index = Math.Clamp(selectedFireMode, 0, _fireModes.Count - 1);
+            if (_fireModeSelector.SelectedId != index)
+                _fireModeSelector.SelectId(index);
+        }
+
+        UpdateFireModeDetails();
     }
 
     private void StartCooldownTick()
@@ -673,12 +717,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         _scannerControl.PreviewEnabled = state.PreviewEnabled;
         _scannerControl.UpdateNavState(state.NavState, _targetCoords);
 
-        if (!_intensity.HasKeyboardFocus())
-            _intensity.Text = state.TotalIntensity.ToString();
-        if (!_slope.HasKeyboardFocus())
-            _slope.Text = state.Slope.ToString();
-        if (!_maxIntensity.HasKeyboardFocus())
-            _maxIntensity.Text = state.MaxIntensity.ToString();
+        UpdateFireModeSelector(state.FireModes, state.SelectedFireMode);
 
         _previewToggle.Pressed = state.PreviewEnabled;
         UpdatePreviewRadius();

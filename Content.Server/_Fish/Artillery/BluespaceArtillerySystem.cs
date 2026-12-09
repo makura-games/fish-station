@@ -6,6 +6,7 @@ using Content.Server.Power.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
 using Content.Shared._Fish.Artillery;
+using Content.Shared._Sunrise.BluespaceArtillery;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.DeviceLinking;
@@ -84,7 +85,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         {
             subs.Event<BluespaceArtilleryFireMessage>(OnFireMessage);
             subs.Event<BluespaceArtillerySetCoordsMessage>(OnSetCoordsMessage);
-            subs.Event<BluespaceArtillerySetParamsMessage>(OnSetParamsMessage);
+            subs.Event<BluespaceArtillerySelectFireModeMessage>(OnSelectFireModeMessage);
             subs.Event<BluespaceArtilleryPreviewMessage>(OnPreviewMessage);
             subs.Event<BluespaceArtillerySelectTargetStationMessage>(OnSelectTargetStationMessage);
             subs.Event<BluespaceArtillerySelectTargetObjectMessage>(OnSelectTargetObjectMessage);
@@ -299,20 +300,16 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         UpdateUI(ent);
     }
 
-    private void OnSetParamsMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtillerySetParamsMessage args)
+    private void OnSelectFireModeMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtillerySelectFireModeMessage args)
     {
         if (!HasAccess(ent, args.Actor))
             return;
 
-        if (!float.IsFinite(args.TotalIntensity) ||
-            !float.IsFinite(args.Slope) ||
-            !float.IsFinite(args.MaxIntensity))
+        var modes = GetFireModes(ent.Comp);
+        if (args.FireModeIndex < 0 || args.FireModeIndex >= modes.Count)
             return;
 
-        ent.Comp.ExplosionType = DefaultExplosionType;
-        ent.Comp.TotalIntensity = Math.Clamp(args.TotalIntensity, MinTotalIntensity, MaxTotalIntensity);
-        ent.Comp.Slope = Math.Clamp(args.Slope, MinSlope, MaxSlope);
-        ent.Comp.MaxIntensity = Math.Clamp(args.MaxIntensity, MinMaxIntensity, MaxMaxIntensity);
+        ent.Comp.SelectedFireMode = args.FireModeIndex;
         UpdateUI(ent);
     }
 
@@ -394,12 +391,18 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
             return false;
         }
 
+        if (!TryGetSelectedFireMode(ent.Comp, out _))
+            return false;
+
         return true;
     }
 
     private void DoFire(Entity<BluespaceArtilleryConsoleComponent> ent, Entity<BluespaceArtilleryComponent> artilleryEnt)
     {
         var console = ent.Comp;
+        if (!TryGetSelectedFireMode(console, out var fireMode))
+            return;
+
         var artillery = artilleryEnt.Comp;
         var targetMapId = GetConsoleTargetMapId(ent, console);
 
@@ -418,9 +421,6 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         var lockedTarget = console.TargetObject;
         var fallbackMapId = GetConsoleTargetMapId(ent, console);
         var fallbackCoords = console.TargetCoordinates;
-        var totalIntensity = Math.Clamp(console.TotalIntensity, MinTotalIntensity, MaxTotalIntensity);
-        var slope = Math.Clamp(console.Slope, MinSlope, MaxSlope);
-        var maxIntensity = Math.Clamp(console.MaxIntensity, MinMaxIntensity, MaxMaxIntensity);
 
         artillery.IsCharging = true;
         SetArtilleryPowerDraw(artilleryEnt, artillery.ChargePowerDraw);
@@ -450,7 +450,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
         Timer.Spawn(TimeSpan.FromSeconds(artillery.ChargeDuration), () =>
         {
-            OnChargeCompleted(ent, artilleryEnt, lockedTarget, fallbackMapId, fallbackCoords, totalIntensity, slope, maxIntensity);
+            OnChargeCompleted(ent, artilleryEnt, lockedTarget, fallbackMapId, fallbackCoords, fireMode);
         });
     }
 
@@ -503,9 +503,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         EntityUid? lockedTarget,
         MapId fallbackMapId,
         ArtilleryVector2 fallbackCoords,
-        float totalIntensity,
-        float slope,
-        float maxIntensity)
+        BluespaceArtilleryFireMode fireMode)
     {
         if (Deleted(artilleryUid) || !TryComp<BluespaceArtilleryComponent>(artilleryUid, out var artillery))
             return;
@@ -540,7 +538,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
         Timer.Spawn(TimeSpan.FromSeconds(artillery.FlightDuration), () =>
         {
-            OnImpact(consoleUid, artilleryUid, lockedTarget, fallbackMapId, fallbackCoords, totalIntensity, slope, maxIntensity);
+            OnImpact(consoleUid, artilleryUid, lockedTarget, fallbackMapId, fallbackCoords, fireMode);
         });
     }
 
@@ -550,9 +548,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         EntityUid? lockedTarget,
         MapId fallbackMapId,
         ArtilleryVector2 fallbackCoords,
-        float totalIntensity,
-        float slope,
-        float maxIntensity)
+        BluespaceArtilleryFireMode fireMode)
     {
         MapCoordinates mapCoords;
         if (lockedTarget != null && TryGetTargetObjectWorldPosition(lockedTarget.Value, out var trackedCoords))
@@ -566,15 +562,18 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
                 fallbackMapId);
         }
 
-        var explosionProto = GetExplosionPrototype(DefaultExplosionType);
+        var explosionProto = GetExplosionPrototype(fireMode.ExplosionType);
 
         _explosion.QueueExplosion(
             mapCoords,
             explosionProto,
-            totalIntensity,
-            slope,
-            maxIntensity,
-            null);
+            fireMode.TotalIntensity,
+            fireMode.IntensitySlope,
+            fireMode.MaxIntensity,
+            null,
+            fireMode.TileBreakScale,
+            fireMode.MaxTileBreak,
+            fireMode.CanCreateVacuum);
 
         if (!Deleted(artilleryUid) && TryComp<BluespaceArtilleryComponent>(artilleryUid, out var artillery))
         {
@@ -807,12 +806,15 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
             navState.RotateWithEntity = false;
         }
 
+        var fireModes = new List<BluespaceArtilleryFireMode>(GetFireModes(console));
+        var selectedFireMode = fireModes.Count > 0
+            ? Math.Clamp(console.SelectedFireMode, 0, fireModes.Count - 1)
+            : 0;
+
         var state = new BluespaceArtilleryConsoleBoundUserInterfaceState(
             console.TargetCoordinates,
-            DefaultExplosionType,
-            Math.Clamp(console.TotalIntensity, MinTotalIntensity, MaxTotalIntensity),
-            Math.Clamp(console.Slope, MinSlope, MaxSlope),
-            Math.Clamp(console.MaxIntensity, MinMaxIntensity, MaxMaxIntensity),
+            fireModes,
+            selectedFireMode,
             console.PreviewEnabled,
             isLinked,
             isArtilleryPowered,
