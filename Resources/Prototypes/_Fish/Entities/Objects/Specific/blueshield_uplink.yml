@@ -23,6 +23,7 @@
     - FishBlueShieldAutoGun
     - FishBlueShieldLasers
     - FishBlueShieldPistols
+    - FishNTMelee
     - NTAmmo
     - NTMedicine
     - NTAdditional
@@ -38,6 +39,41 @@
       Crystallite: 20
     buySuccessSound:
       path: /Audio/Effects/Arcade/newgame.ogg
+  - type: FishStoreRandomDiscount
+    categoryDiscounts:
+      FishBlueShieldAutoGun: 1
+      FishBlueShieldLasers: 1
+      NTMedicine: 1
+      NTEngineering: 1
+      NTEquipment: 1
+      NTAmmo: 3
+    minDiscountFraction: 0.2
+    maxDiscountFraction: 0.4
+    minOriginalCost: 2
+    maxOriginalCost: 14
+    currencyWhitelist:
+    - Bluecrystal
+    - Crystallite
   - type: Tag
     tags:
     - BlueShield
+
+- type: entity
+  parent: ClothingHandsPowerGlovesUplinkNTERTCBURN
+  id: FishClothingHandsPowerGlovesUplinkNTERTCBURN
+  suffix: Fish, 15BC, 20C, CBURN
+  components:
+  - type: Store
+    balance:
+      Bluecrystal: 15
+      Crystallite: 20
+
+- type: entity
+  parent: ClothingHandsPowerGlovesUplinkNTERTCBURN
+  id: FishClothingHandsPowerGlovesUplinkNTERTCBURNLeader
+  suffix: Fish, 50BC, 75C, CBURN, Leader
+  components:
+  - type: Store
+    balance:
+      Bluecrystal: 50
+      Crystallite: 75

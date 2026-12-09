@@ -4,6 +4,7 @@ using System.Linq;
 using Content.Server.Chat.Systems;
 using Content.Server.Suicide;
 using Content.Shared._Fish.Ipc;
+using Content.Shared._Fish.Ipc.Modules;
 using Content.Shared.Chat.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
@@ -277,6 +278,244 @@ public sealed class FishIpcReviewFixesTest : FishIpcGameTest
                 Assert.That(mobState.IsDead(damagedIpc), Is.True, "Injured IPC must die from default suicide.");
                 Assert.That(dmg.GetTotalDamage(ipc), Is.EqualTo(FixedPoint2.New(200)));
                 Assert.That(dmg.GetTotalDamage(damagedIpc), Is.EqualTo(FixedPoint2.New(200)));
+            });
+        });
+    }
+
+    [Test]
+    public async Task CritBrute_OnlyCountsTimeSinceCriticalEntry()
+    {
+        EntityUid baselineIpc = default;
+        EntityUid lateIpc = default;
+
+        await Server.WaitPost(() =>
+        {
+            DisableDamageVariance();
+            baselineIpc = SSpawn("MobIpc");
+            lateIpc = SSpawn("MobIpc");
+            Hurt(baselineIpc, "Blunt", 110);
+            Assert.That(SComp<MobStateComponent>(baselineIpc).CurrentState, Is.EqualTo(MobState.Critical));
+        });
+
+        await RunSeconds(0.85f);
+
+        await Server.WaitPost(() =>
+        {
+            Hurt(lateIpc, "Blunt", 110);
+            Assert.That(SComp<MobStateComponent>(lateIpc).CurrentState, Is.EqualTo(MobState.Critical));
+        });
+
+        // Гарантируем минимум один 1-секундный тик независимо от фазы _accumulator.
+        await RunSeconds(1.1f);
+
+        await Server.WaitAssertion(() =>
+        {
+            var baselineRem = SComp<FishIpcComponent>(baselineIpc).CritBruteRemainder;
+            var lateRem = SComp<FishIpcComponent>(lateIpc).CritBruteRemainder;
+            Assert.Multiple(() =>
+            {
+                Assert.That(lateRem, Is.GreaterThan(0f));
+                Assert.That(baselineRem - lateRem, Is.EqualTo(0.85f * 0.4f).Within(0.08f));
+            });
+        });
+    }
+
+    [Test]
+    public async Task ModulePassiveDrain_PreservesPreDeathDrain_AndExcludesMapPause()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid ipc = default;
+        EntityUid module = default;
+        float rate = 0f;
+        double elapsedAfterUnpause = 0d;
+        float pendingBeforeDeath = 0f;
+        float pendingAfterDeath = 0f;
+        float expectedPreDeathDelta = 0f;
+
+        await Server.WaitPost(() =>
+        {
+            DisableDamageVariance();
+            ipc = SSpawnAtPosition("MobIpc", map.GridCoords);
+            module = InstallModule(ipc, "FishIpcModuleMedHud");
+            rate = SComp<FishIpcModuleComponent>(module).PassiveDrainPerSecond;
+        });
+
+        await RunSeconds(0.5f);
+
+        await Server.WaitPost(() =>
+        {
+            Server.System<SharedMapSystem>().SetPaused(map.MapId, true);
+        });
+
+        await RunSeconds(2f);
+
+        await Server.WaitPost(() =>
+        {
+            Server.System<SharedMapSystem>().SetPaused(map.MapId, false);
+            var host = SComp<FishIpcModuleHostComponent>(ipc);
+            elapsedAfterUnpause = (SGameTiming.CurTime - host.LastPassiveDrainTime!.Value).TotalSeconds;
+        });
+
+        // Гарантируем ненулевой незафиксированный интервал перед смертью независимо от фазы Update.
+        for (var i = 0; i < 2; i++)
+        {
+            await RunTicksSync(5);
+            var ready = false;
+            await Server.WaitPost(() =>
+            {
+                var dtCheck = (SGameTiming.CurTime - SComp<FishIpcModuleHostComponent>(ipc).LastPassiveDrainTime!.Value).TotalSeconds;
+                ready = dtCheck >= 0.05d;
+            });
+            if (ready)
+                break;
+        }
+
+        await Server.WaitPost(() =>
+        {
+            var host = SComp<FishIpcModuleHostComponent>(ipc);
+            var dt = (float) (SGameTiming.CurTime - host.LastPassiveDrainTime!.Value).TotalSeconds;
+            Assert.That(dt, Is.GreaterThan(0.05f));
+
+            pendingBeforeDeath = host.PassiveDrainPending;
+            expectedPreDeathDelta = rate * dt;
+
+            Hurt(ipc, "Blunt", 220);
+            Assert.That(SComp<MobStateComponent>(ipc).CurrentState, Is.EqualTo(MobState.Dead));
+
+            pendingAfterDeath = host.PassiveDrainPending;
+        });
+
+        await RunSeconds(1.5f);
+
+        await Server.WaitAssertion(() =>
+        {
+            var host = SComp<FishIpcModuleHostComponent>(ipc);
+            Assert.Multiple(() =>
+            {
+                // Автопауза сдвинула метку на 2 с: интервал после снятия паузы не включает время паузы.
+                Assert.That(elapsedAfterUnpause, Is.LessThan(0.65d));
+                Assert.That(expectedPreDeathDelta, Is.GreaterThan(0f));
+                Assert.That(pendingAfterDeath, Is.EqualTo(pendingBeforeDeath + expectedPreDeathDelta).Within(0.001f));
+                // В Dead пассивный расход не начисляется.
+                Assert.That(host.PassiveDrainPending, Is.EqualTo(pendingAfterDeath).Within(0.001f));
+            });
+        });
+    }
+
+    [Test]
+    public async Task PassiveHeal_SyncedToggleIntervals_CountTowardApplyTimer()
+    {
+        EntityUid ipc = default;
+        EntityUid module = default;
+
+        await Server.WaitPost(() =>
+        {
+            DisableDamageVariance();
+            ipc = SSpawn("MobIpc");
+            module = InstallModule(ipc, "FishIpcModuleNanoRepair");
+            Hurt(ipc, "Blunt", 20);
+        });
+
+        await RunSeconds(0.6f);
+
+        await Server.WaitPost(() =>
+        {
+            var action = SComp<FishIpcPassiveHealModuleComponent>(module).ToggleActionEntity!.Value;
+            SEntMan.EventBus.RaiseLocalEvent(ipc, new FishIpcModuleToggleActionEvent { Action = (action, SComp<Content.Shared.Actions.Components.ActionComponent>(action)) });
+            Assert.That(SComp<FishIpcPassiveHealModuleComponent>(module).Enabled, Is.False);
+        });
+
+        await RunSeconds(0.5f);
+
+        await Server.WaitPost(() =>
+        {
+            var action = SComp<FishIpcPassiveHealModuleComponent>(module).ToggleActionEntity!.Value;
+            SEntMan.EventBus.RaiseLocalEvent(ipc, new FishIpcModuleToggleActionEvent { Action = (action, SComp<Content.Shared.Actions.Components.ActionComponent>(action)) });
+            Assert.That(SComp<FishIpcPassiveHealModuleComponent>(module).Enabled, Is.True);
+        });
+
+        await RunSeconds(0.5f);
+
+        await Server.WaitPost(() =>
+        {
+            var action = SComp<FishIpcPassiveHealModuleComponent>(module).ToggleActionEntity!.Value;
+            SEntMan.EventBus.RaiseLocalEvent(ipc, new FishIpcModuleToggleActionEvent { Action = (action, SComp<Content.Shared.Actions.Components.ActionComponent>(action)) });
+            Assert.That(SComp<FishIpcPassiveHealModuleComponent>(module).Enabled, Is.False);
+        });
+
+        // Ждём следующий секундный тик уже при выключенном модуле: 0.6 + 0.5 с должны примениться.
+        await RunSeconds(1.1f);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Damage(ipc, "Blunt"), Is.LessThan(20f));
+        });
+    }
+
+    [Test]
+    public async Task PassiveHeal_PreservesPreDeathAccumulation_WithoutHealingDeadHost()
+    {
+        EntityUid ipc = default;
+        EntityUid module = default;
+        var dt = 0f;
+        var applyBeforeDeath = 0f;
+        var accBeforeDeath = 0f;
+        var applyAfterDeath = 0f;
+        var accAfterDeath = 0f;
+        var damageAtDeath = 0f;
+        var bluntRate = 0f;
+
+        await Server.WaitPost(() =>
+        {
+            DisableDamageVariance();
+            ipc = SSpawn("MobIpc");
+            module = InstallModule(ipc, "FishIpcModuleNanoRepair");
+            bluntRate = SComp<FishIpcPassiveHealModuleComponent>(module).HealPerSecond.DamageDict["Blunt"].Float();
+            Hurt(ipc, "Blunt", 20);
+        });
+
+        for (var i = 0; i < 2; i++)
+        {
+            await RunTicksSync(5);
+            var ready = false;
+            await Server.WaitPost(() =>
+            {
+                var dtCheck = (SGameTiming.CurTime - SComp<FishIpcPassiveHealModuleComponent>(module).LastAccumulateTime!.Value).TotalSeconds;
+                ready = dtCheck >= 0.05d;
+            });
+            if (ready)
+                break;
+        }
+
+        await Server.WaitPost(() =>
+        {
+            var healComp = SComp<FishIpcPassiveHealModuleComponent>(module);
+            dt = (float) (SGameTiming.CurTime - healComp.LastAccumulateTime!.Value).TotalSeconds;
+            Assert.That(dt, Is.GreaterThan(0.05f));
+
+            applyBeforeDeath = healComp.ApplyTimer;
+            accBeforeDeath = healComp.Accumulator.GetValueOrDefault("Blunt");
+
+            Hurt(ipc, "Blunt", 200);
+            Assert.That(SComp<MobStateComponent>(ipc).CurrentState, Is.EqualTo(MobState.Dead));
+
+            applyAfterDeath = healComp.ApplyTimer;
+            accAfterDeath = healComp.Accumulator.GetValueOrDefault("Blunt");
+            damageAtDeath = Damage(ipc, "Blunt");
+        });
+
+        await RunSeconds(1.5f);
+
+        await Server.WaitAssertion(() =>
+        {
+            var healComp = SComp<FishIpcPassiveHealModuleComponent>(module);
+            Assert.Multiple(() =>
+            {
+                Assert.That(applyAfterDeath, Is.EqualTo(applyBeforeDeath + dt).Within(0.001f));
+                Assert.That(accAfterDeath, Is.EqualTo(accBeforeDeath + bluntRate * dt).Within(0.001f));
+                // Во время смерти лечение не копится и не применяется.
+                Assert.That(Damage(ipc, "Blunt"), Is.EqualTo(damageAtDeath));
+                Assert.That(healComp.Accumulator.GetValueOrDefault("Blunt"), Is.EqualTo(accAfterDeath).Within(0.001f));
             });
         });
     }

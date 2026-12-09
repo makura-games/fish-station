@@ -127,7 +127,7 @@
   productEntity: FishClothingBackpackDuffelWeaponSubMachineGunWt550bBlueShield
   icon: { sprite: _Starlight/Objects/Weapons/Guns/SMGs/wt550b.rsi, state: base }
   cost:
-    Bluecrystal: 9
+    Bluecrystal: 7
   categories:
     - FishBlueShieldAutoGun
   conditions:
@@ -144,7 +144,7 @@
   productEntity: FishClothingBackpackDuffelWeaponSubMachineGunDrozdMk2BlueShield
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: drozd }
   cost:
-    Bluecrystal: 9
+    Bluecrystal: 7
   categories:
     - FishBlueShieldAutoGun
   conditions:
@@ -247,7 +247,7 @@
   productEntity: FishClothingBackpackDuffelWeaponGunLaserCarbineAutomaticBlueShield
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: ik60 }
   cost:
-    Bluecrystal: 18
+    Bluecrystal: 11
   categories:
     - FishBlueShieldLasers
   conditions:
@@ -1029,6 +1029,22 @@
     whitelist:
       tags:
       - BlueShield
+
+- type: listing
+  id: FishERTUplinkPortableRechargerBlueShield
+  productEntity: PortableRecharger
+  icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: port_recharge }
+  cost:
+    Crystallite: 14
+  categories:
+    - NTAmmo
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 8
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - BlueShield
 # Fish-end
 
 # Fish-start - РјРµРґРёС†РёРЅР° РїРµСЂРµРІРµРґРµРЅР° РІ NTMedicine, С†РµРЅР° automender СЃРЅРёР¶РµРЅР° РґРѕ 8C
@@ -1038,7 +1054,7 @@
   productEntity: AutoMenderBruteFilled
   icon: { sprite: _Starlight/Objects/Specific/Medical/medical.rsi, state: mender }
   cost:
-    Crystallite: 8
+    Crystallite: 7
   categories:
     - NTMedicine
   conditions:
@@ -1054,7 +1070,7 @@
   productEntity: AutoMenderBurnFilled
   icon: { sprite: _Starlight/Objects/Specific/Medical/medical.rsi, state: mender }
   cost:
-    Crystallite: 8
+    Crystallite: 7
   categories:
     - NTMedicine
   conditions:
@@ -1141,6 +1157,67 @@
   conditions:
   - !type:ListingLimitedStockCondition
     stock: 2
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - BlueShield
+
+- type: listing
+  id: FishBlueShieldUplinkThermalSec
+  productEntity: ClothingEyesGlassesThermalSec
+  icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: thermals }
+  cost:
+    Crystallite: 14
+  categories:
+    - NTEquipment
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 5
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - BlueShield
+
+- type: listing
+  id: FishBlueShieldUplinkEnergyDomeBackpackNT
+  productEntity: EnergyDomeGeneratorBackpackNT
+  icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_back }
+  cost:
+    Crystallite: 14
+  categories:
+    - NTEquipment
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - BlueShield
+
+# region Ближний бой
+- type: listing
+  id: FishBlueShieldUplinkHammer
+  productEntity: FishERTHammer
+  icon: { sprite: _Fish/Objects/Weapons/Melee/fish_ert_hammer.rsi, state: icon }
+  cost:
+    Bluecrystal: 20
+  categories:
+    - FishNTMelee
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - BlueShield
+
+- type: listing
+  id: FishBlueShieldUplinkSword
+  productEntity: FishERTSword
+  icon: { sprite: _Fish/Objects/Weapons/Melee/fish_ert_sword.rsi, state: icon }
+  cost:
+    Bluecrystal: 20
+  categories:
+    - FishNTMelee
+  conditions:
   - !type:StoreWhitelistCondition
     whitelist:
       tags:

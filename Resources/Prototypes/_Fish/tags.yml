@@ -17,6 +17,9 @@
   id: CentCommRapier
 
 - type: Tag
+  id: GrenadeCleanadeBox
+
+- type: Tag
   id: FishPouchMedical # разрешает выбранным вариантам подсумка храниться в медицинских поясах
 
 - type: Tag
@@ -30,3 +33,7 @@
 
 - type: Tag
   id: FishMagazineScarH
+
+- type: Tag
+  id: CleanadeAmmo
+

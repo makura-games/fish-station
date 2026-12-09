@@ -12,7 +12,11 @@
   - type: ItemBorgModule
     hands:
     - item: WeaponPulseCarbineBorg
-    - item: WeaponPulseCarbineBorg
+    # Fish-start: заменяем вторую импульсную винтовку на Лектер-Б (FMJ, 30) и добавляем ионную пушку
+    # - item: WeaponPulseCarbineBorg
+    - item: FishWeaponRifleLecterBERT
+    - item: FishWeaponIonBorg
+    # Fish-end
     - item: PinpointerNuclear
   - type: BorgModuleIcon
     icon: {sprite: Objects/Weapons/Guns/Battery/pulse_carbine.rsi, state: base}
