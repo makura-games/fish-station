@@ -1,10 +1,15 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Numerics;
 using Content.Server._Fish.Artillery;
 using Content.Shared._Fish.Artillery;
 using Content.Shared._Sunrise.BluespaceArtillery;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Fish.Artillery;
 
@@ -41,6 +46,79 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
             Assert.That(entMan.TryGetComponent(artillery, out BluespaceArtilleryComponent? artilleryComp), Is.True);
             Assert.That(artilleryComp!.CooldownDuration, Is.EqualTo(300f));
             entMan.DeleteEntity(artillery);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task Console_FireModeSelection_RadarRangeAndNonLoggingChecks()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        EntityUid console = default;
+        EntityUid actor = default;
+        Entity<MapGridComponent> nearGrid = default;
+        Entity<MapGridComponent> farGrid = default;
+
+        await server.WaitPost(() =>
+        {
+            var artillerySys = entMan.System<BluespaceArtillerySystem>();
+            var accessSys = entMan.System<SharedAccessSystem>();
+            var mapSys = entMan.System<SharedMapSystem>();
+            var xformSys = entMan.System<SharedTransformSystem>();
+
+            console = entMan.SpawnEntity("FishBluespaceArtilleryConsole", new MapCoordinates(Vector2.Zero, map.MapId));
+            var consoleComp = entMan.GetComponent<BluespaceArtilleryConsoleComponent>(console);
+            var accessReader = entMan.GetComponent<AccessReaderComponent>(console);
+
+            actor = entMan.SpawnEntity("MobHuman", new MapCoordinates(Vector2.Zero, map.MapId));
+            accessSys.TrySetTags(actor, ["FishSpecOpsOfficer"], entMan.EnsureComponent<AccessComponent>(actor));
+
+            // Проверка выбора режима через TrySelectFireMode / CanSelectFireMode
+            Assert.That(artillerySys.TrySelectFireMode((console, consoleComp), actor, 2), Is.True);
+            Assert.That(consoleComp.SelectedFireMode, Is.EqualTo(2));
+            Assert.That(artillerySys.TrySelectFireMode((console, consoleComp), actor, 99), Is.False);
+            Assert.That(consoleComp.SelectedFireMode, Is.EqualTo(2));
+
+            // Проверка, что неуспешный CanFire не пишет в AccessLog
+            var logCountBeforeCanFire = accessReader.AccessLog.Count;
+            Assert.That(artillerySys.CanFire((console, consoleComp), actor, quiet: true), Is.False);
+            Assert.That(accessReader.AccessLog.Count, Is.EqualTo(logCountBeforeCanFire));
+
+            nearGrid = mapSys.CreateGridEntity(map.MapId);
+            farGrid = mapSys.CreateGridEntity(map.MapId);
+            xformSys.SetWorldPosition(farGrid, new Vector2(SharedBluespaceArtillerySystem.MaxRadarRange + 500f, 0f));
+
+            for (var x = 0; x < 5; x++)
+            {
+                for (var y = 0; y < 5; y++)
+                {
+                    mapSys.SetTile(nearGrid, nearGrid, new Vector2i(x, y), new Tile(1));
+                    mapSys.SetTile(farGrid, farGrid, new Vector2i(x, y), new Tile(1));
+                }
+            }
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var artillerySys = entMan.System<BluespaceArtillerySystem>();
+            var consoleComp = entMan.GetComponent<BluespaceArtilleryConsoleComponent>(console);
+
+            // Проверка ограничения захвата областью радара (MaxRadarRange)
+            Assert.That(artillerySys.TrySelectTargetObject((console, consoleComp), actor, nearGrid), Is.True);
+            Assert.That(artillerySys.TrySelectTargetObject((console, consoleComp), actor, farGrid), Is.False);
+            Assert.That(consoleComp.TargetObject, Is.EqualTo(nearGrid.Owner));
+
+            entMan.DeleteEntity(actor);
+            entMan.DeleteEntity(nearGrid);
+            entMan.DeleteEntity(farGrid);
+            entMan.DeleteEntity(console);
         });
 
         await pair.CleanReturnAsync();

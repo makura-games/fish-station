@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Shared._Sunrise.BluespaceArtillery;
 
 namespace Content.Shared._Fish.Artillery;
@@ -5,6 +6,16 @@ namespace Content.Shared._Fish.Artillery;
 public abstract partial class SharedBluespaceArtillerySystem : EntitySystem
 {
     public const string DefaultExplosionType = "DefaultStandardEffect";
+
+    /// <summary>
+    /// Максимальная полуширина области поиска масс-сканера (совпадает с MapGridControl.MaxRadarRange).
+    /// </summary>
+    public const float MaxRadarRange = 256f * 10f;
+
+    /// <summary>
+    /// Вектор максимального радиуса поиска масс-сканера для AABB-проверок.
+    /// </summary>
+    public static readonly Vector2 MaxRadarRangeVector = new(MaxRadarRange, MaxRadarRange);
 
     public static readonly IReadOnlyList<BluespaceArtilleryFireMode> DefaultFireModes =
     [

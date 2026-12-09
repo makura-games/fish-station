@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using Content.Client.Shuttles.UI;
 using Content.Shared._Fish.Artillery;
 using Content.Shared._Sunrise.BluespaceArtillery;
@@ -22,6 +23,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
+using Timer = Robust.Shared.Timing.Timer;
 
 namespace Content.Client._Fish.Artillery;
 
@@ -306,6 +308,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
     private bool _isOnCooldown;
     private float _cooldownRemaining;
     private bool _cooldownTickActive;
+    private CancellationTokenSource? _cooldownCts;
     private bool _coordsDirty;
     private bool _updatingCoordFields;
 
@@ -348,6 +351,9 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
         _stationSelector.OnItemSelected += args =>
         {
+            if (_isCharging || !_hasAccess)
+                return;
+
             if (args.Id >= 0 && args.Id < _stationEntities.Count)
             {
                 _coordsDirty = false;
@@ -358,6 +364,9 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
         _objectSelector.OnItemSelected += args =>
         {
+            if (_isCharging || !_hasAccess)
+                return;
+
             if (args.Id >= 0 && args.Id < _targetObjects.Count)
             {
                 _coordsDirty = false;
@@ -377,7 +386,13 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
                 _coordsDirty = true;
         };
 
-        _applyCoordinates.OnPressed += _ => ApplyManualCoordinates();
+        _applyCoordinates.OnPressed += _ =>
+        {
+            if (_isCharging || !_hasAccess)
+                return;
+
+            ApplyManualCoordinates();
+        };
 
         _fireButton.OnPressed += _ => OnFire?.Invoke();
 
@@ -390,6 +405,9 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
         _fireModeSelector.OnItemSelected += args =>
         {
+            if (_isCharging || !_hasAccess)
+                return;
+
             if (args.Id >= 0 && args.Id < _fireModes.Count)
             {
                 _fireModeSelector.SelectId(args.Id);
@@ -401,14 +419,25 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
         _scannerControl.OnRadarClick += coords =>
         {
+            if (_isCharging || !_hasAccess)
+                return;
+
             _targetCoords = new ArtilleryVector2(coords.Position.X, coords.Position.Y);
             ClampCoordinates();
             UpdateCoordFields(force: true);
             OnCoordsChanged?.Invoke(_targetCoords);
         };
 
+        OnClose += StopCooldownTick;
+
         _targetCoords = ArtilleryVector2.Zero;
         UpdateCoordFields(force: true);
+    }
+
+    protected override void ExitedTree()
+    {
+        StopCooldownTick();
+        base.ExitedTree();
     }
 
     public void SetEntity(EntityUid entity)
@@ -458,11 +487,22 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         _coordinateY.Editable = !lockAll;
         _applyCoordinates.Disabled = lockAll;
         _fireModeSelector.Disabled = lockAll;
+        SetOptionButtonItemsDisabled(_fireModeSelector, lockAll);
         _previewToggle.Disabled = lockAll;
         _stationSelector.Disabled = lockAll;
+        SetOptionButtonItemsDisabled(_stationSelector, lockAll);
         _objectSelector.Disabled = lockAll;
+        SetOptionButtonItemsDisabled(_objectSelector, lockAll);
         _scannerControl.MouseFilter = lockAll ? MouseFilterMode.Ignore : MouseFilterMode.Stop;
         _fireButton.Disabled = !_hasAccess || !_isLinked || !_isArtilleryPowered || _isCharging || _isOnCooldown;
+    }
+
+    private static void SetOptionButtonItemsDisabled(OptionButton button, bool disabled)
+    {
+        for (var i = 0; i < button.ItemCount; i++)
+        {
+            button.SetItemDisabled(i, disabled);
+        }
     }
 
     private void UpdatePreviewRadius()
@@ -492,10 +532,11 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         }
 
         var mode = _fireModes[selectedId];
-        _fireModeDetails.Text =
-            $"{Loc.GetString("bluespace-artillery-total-intensity")} {mode.TotalIntensity:0.##}\n" +
-            $"{Loc.GetString("bluespace-artillery-slope")} {mode.IntensitySlope:0.##}\n" +
-            $"{Loc.GetString("bluespace-artillery-max-intensity")} {mode.MaxIntensity:0.##}";
+        _fireModeDetails.Text = Loc.GetString(
+            "bluespace-artillery-fire-mode-details",
+            ("totalIntensity", $"{mode.TotalIntensity:0.##}"),
+            ("slope", $"{mode.IntensitySlope:0.##}"),
+            ("maxIntensity", $"{mode.MaxIntensity:0.##}"));
     }
 
     private void ApplyManualCoordinates()
@@ -575,6 +616,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
                 _fireModeSelector.SelectId(index);
         }
 
+        SetOptionButtonItemsDisabled(_fireModeSelector, _isCharging || !_hasAccess);
         UpdateFireModeDetails();
     }
 
@@ -584,17 +626,23 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
             return;
 
         _cooldownTickActive = true;
-        TickCooldown();
+        _cooldownCts?.Cancel();
+        _cooldownCts?.Dispose();
+        _cooldownCts = new CancellationTokenSource();
+        TickCooldown(_cooldownCts.Token);
     }
 
     private void StopCooldownTick()
     {
         _cooldownTickActive = false;
+        _cooldownCts?.Cancel();
+        _cooldownCts?.Dispose();
+        _cooldownCts = null;
     }
 
-    private void TickCooldown()
+    private void TickCooldown(CancellationToken token)
     {
-        if (!_cooldownTickActive)
+        if (!_cooldownTickActive || token.IsCancellationRequested)
             return;
 
         _cooldownRemaining -= 0.1f;
@@ -602,7 +650,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         {
             _cooldownRemaining = 0f;
             _isOnCooldown = false;
-            _cooldownTickActive = false;
+            StopCooldownTick();
 
             UpdateStatusLabel();
             UpdateControlLocks();
@@ -611,7 +659,7 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
         }
 
         UpdateStatusLabel();
-        Timer.Spawn(TimeSpan.FromSeconds(0.1), TickCooldown);
+        Timer.Spawn(TimeSpan.FromSeconds(0.1), () => TickCooldown(token), token);
     }
 
     private void UpdateStatusLabel()
@@ -673,6 +721,8 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
             if (_stationSelector.SelectedId != selectedIndex)
                 _stationSelector.SelectId(selectedIndex);
         }
+
+        SetOptionButtonItemsDisabled(_stationSelector, _isCharging || !_hasAccess);
     }
 
     private void UpdateObjectSelector(Dictionary<NetEntity, string> availableTargets, NetEntity? selectedTarget)
@@ -704,6 +754,8 @@ public sealed partial class BluespaceArtilleryConsoleWindow : DefaultWindow
 
         if (_objectSelector.SelectedId != selectedIndex)
             _objectSelector.SelectId(selectedIndex);
+
+        SetOptionButtonItemsDisabled(_objectSelector, _isCharging || !_hasAccess);
     }
 
     public void UpdateState(BluespaceArtilleryConsoleBoundUserInterfaceState state)

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Threading;
 using Content.Server.Chat.Systems;
 using Content.Server.DeviceLinking.Systems;
 using Content.Server.Explosion.EntitySystems;
@@ -31,6 +32,7 @@ using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Timer = Robust.Shared.Timing.Timer;
 
 namespace Content.Server._Fish.Artillery;
 
@@ -65,6 +67,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
 
     private float _uiUpdateAccumulator;
+    private readonly Dictionary<EntityUid, CancellationTokenSource> _activeCharges = new();
 
     public override void Initialize()
     {
@@ -95,6 +98,19 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         SubscribeLocalEvent<BluespaceArtilleryComponent, ComponentShutdown>(OnArtilleryShutdown);
     }
 
+    public override void Shutdown()
+    {
+        base.Shutdown();
+
+        foreach (var cts in _activeCharges.Values)
+        {
+            cts.Cancel();
+            cts.Dispose();
+        }
+
+        _activeCharges.Clear();
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -107,7 +123,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
         Dictionary<NetEntity, string>? sharedStations = null;
         Dictionary<NetEntity, List<DockingPortState>>? sharedDocks = null;
-        Dictionary<MapId, Dictionary<NetEntity, string>>? sharedTargetsByMap = null;
+        Dictionary<MapId, List<(NetEntity Uid, string Label, Box2 WorldAabb)>>? sharedCandidatesByMap = null;
 
         var query = EntityQueryEnumerator<BluespaceArtilleryConsoleComponent>();
         while (query.MoveNext(out var consoleUid, out var console))
@@ -117,16 +133,16 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
             sharedStations ??= BuildAvailableStations();
             sharedDocks ??= _shuttleConsole.GetAllDocks();
-            sharedTargetsByMap ??= new Dictionary<MapId, Dictionary<NetEntity, string>>();
+            sharedCandidatesByMap ??= new Dictionary<MapId, List<(NetEntity Uid, string Label, Box2 WorldAabb)>>();
 
             var targetMapId = GetConsoleTargetMapId(consoleUid, console);
-            if (!sharedTargetsByMap.TryGetValue(targetMapId, out var mapTargets))
+            if (!sharedCandidatesByMap.TryGetValue(targetMapId, out var candidates))
             {
-                mapTargets = BuildAvailableTargets(targetMapId);
-                sharedTargetsByMap[targetMapId] = mapTargets;
+                candidates = BuildMapTargetCandidates(targetMapId);
+                sharedCandidatesByMap[targetMapId] = candidates;
             }
 
-            UpdateUI((consoleUid, console), sharedStations, mapTargets, sharedDocks);
+            UpdateUI((consoleUid, console), sharedStations, candidates, sharedDocks);
         }
     }
 
@@ -226,13 +242,16 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         if (args.Port != comp.LinkingPort || comp.LinkedConsole == null)
             return;
 
-        if (TryComp<BluespaceArtilleryConsoleComponent>(comp.LinkedConsole, out var console))
+        AbortCharging(uid, comp);
+
+        var linkedConsole = comp.LinkedConsole.Value;
+        comp.LinkedConsole = null;
+
+        if (TryComp<BluespaceArtilleryConsoleComponent>(linkedConsole, out var console))
         {
             console.LinkedArtillery = null;
-            UpdateUI((comp.LinkedConsole.Value, console));
+            UpdateUI((linkedConsole, console));
         }
-
-        comp.LinkedConsole = null;
     }
 
     private void OnConsolePortDisconnected(EntityUid uid, BluespaceArtilleryConsoleComponent comp, ref PortDisconnectedEvent args)
@@ -241,7 +260,10 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
             return;
 
         if (TryComp<BluespaceArtilleryComponent>(comp.LinkedArtillery, out var artillery))
+        {
+            AbortCharging(comp.LinkedArtillery.Value, artillery);
             artillery.LinkedConsole = null;
+        }
 
         comp.LinkedArtillery = null;
         UpdateUI((uid, comp));
@@ -260,6 +282,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         if (TryGetEntity(args.Station, out var stationUid) &&
             TryComp<StationDataComponent>(stationUid, out var data))
         {
+            LogConsoleAccess(ent, args.Actor);
             ent.Comp.TargetStation = stationUid;
             ent.Comp.TargetObject = null;
             var mainGrid = _station.GetLargestGrid((stationUid.Value, data));
@@ -295,6 +318,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         if (!float.IsFinite(args.Coordinates.X) || !float.IsFinite(args.Coordinates.Y))
             return;
 
+        LogConsoleAccess(ent, args.Actor);
         ent.Comp.TargetObject = null;
         ent.Comp.TargetCoordinates = args.Coordinates;
         UpdateUI(ent);
@@ -302,15 +326,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
     private void OnSelectFireModeMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtillerySelectFireModeMessage args)
     {
-        if (!HasAccess(ent, args.Actor))
-            return;
-
-        var modes = GetFireModes(ent.Comp);
-        if (args.FireModeIndex < 0 || args.FireModeIndex >= modes.Count)
-            return;
-
-        ent.Comp.SelectedFireMode = args.FireModeIndex;
-        UpdateUI(ent);
+        TrySelectFireMode(ent, args.Actor, args.FireModeIndex);
     }
 
     private void OnPreviewMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtilleryPreviewMessage args)
@@ -318,6 +334,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         if (!HasAccess(ent, args.Actor))
             return;
 
+        LogConsoleAccess(ent, args.Actor);
         ent.Comp.PreviewEnabled = args.Enabled;
         UpdateUI(ent);
     }
@@ -333,11 +350,16 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
     private void OnConsoleShutdown(EntityUid uid, BluespaceArtilleryConsoleComponent console, ComponentShutdown args)
     {
         if (console.LinkedArtillery != null && TryComp<BluespaceArtilleryComponent>(console.LinkedArtillery.Value, out var artillery))
+        {
+            AbortCharging(console.LinkedArtillery.Value, artillery);
             artillery.LinkedConsole = null;
+        }
     }
 
     private void OnArtilleryShutdown(EntityUid uid, BluespaceArtilleryComponent artillery, ComponentShutdown args)
     {
+        CancelPendingChargeTimer(uid);
+        artillery.IsCharging = false;
         SetArtilleryPowerDraw(uid, artillery.IdlePowerDraw);
 
         if (artillery.LinkedConsole != null && TryComp<BluespaceArtilleryConsoleComponent>(artillery.LinkedConsole.Value, out var console))
@@ -360,6 +382,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
             !TryComp<BluespaceArtilleryComponent>(ent.Comp.LinkedArtillery.Value, out var artillery))
             return false;
 
+        LogConsoleAccess(ent, actor);
         DoFire(ent, (ent.Comp.LinkedArtillery.Value, artillery));
         return true;
     }
@@ -405,9 +428,10 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
         var artillery = artilleryEnt.Comp;
         var targetMapId = GetConsoleTargetMapId(ent, console);
+        var radarBounds = GetRadarSearchBounds(console);
 
         if (console.TargetObject != null &&
-            IsValidTargetObject(console.TargetObject.Value, targetMapId) &&
+            IsValidTargetObject(console.TargetObject.Value, targetMapId, radarBounds) &&
             TryGetTargetObjectWorldPosition(console.TargetObject.Value, out var lockedPos))
         {
             console.TargetMapId = lockedPos.MapId;
@@ -431,27 +455,42 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         _audio.PlayPvs(artillery.SectorChargeSound, artilleryEnt,
             AudioParams.Default.WithVolume(1f).WithMaxDistance(10000f));
 
-        var message = Loc.GetString(
-            "bluespace-artillery-station-announcement",
-            ("coords", $"{fallbackCoords.X:F1}, {fallbackCoords.Y:F1}"));
-
-        var announcementColor = new Color(194, 37, 50); // #c22532
-        var announcementSound = _audio.ResolveSound(new SoundPathSpecifier("/Audio/_Sunrise/Announcements/sunrise_artillery.ogg"));
-        if (announcementSound != null)
-            _audioServer.PlayGlobal(announcementSound, Filter.Broadcast(), false, AudioParams.Default.WithVolume(1f));
-
-        _chat.DispatchGlobalAnnouncement(
-            message,
-            sender: Loc.GetString("bluespace-artillery-cc-sender"),
-            colorOverride: announcementColor);
-
         _audio.PlayPvs(artillery.ChargeSound, artilleryEnt,
             AudioParams.Default.WithVolume(10f).WithMaxDistance(50f));
 
+        CancelPendingChargeTimer(artilleryEnt.Owner);
+        var cts = new CancellationTokenSource();
+        _activeCharges[artilleryEnt.Owner] = cts;
+
         Timer.Spawn(TimeSpan.FromSeconds(artillery.ChargeDuration), () =>
         {
-            OnChargeCompleted(ent, artilleryEnt, lockedTarget, fallbackMapId, fallbackCoords, fireMode);
-        });
+            OnChargeCompleted(ent, artilleryEnt, lockedTarget, fallbackMapId, fallbackCoords, fireMode, cts.Token);
+        }, cts.Token);
+    }
+
+    public bool TrySelectFireMode(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, int fireModeIndex)
+    {
+        if (!CanSelectFireMode(ent, actor, fireModeIndex))
+            return false;
+
+        LogConsoleAccess(ent, actor);
+        DoSelectFireMode(ent, fireModeIndex);
+        return true;
+    }
+
+    public bool CanSelectFireMode(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, int fireModeIndex, bool quiet = false)
+    {
+        if (!HasAccess(ent, actor, quiet))
+            return false;
+
+        var modes = GetFireModes(ent.Comp);
+        return fireModeIndex >= 0 && fireModeIndex < modes.Count;
+    }
+
+    private void DoSelectFireMode(Entity<BluespaceArtilleryConsoleComponent> ent, int fireModeIndex)
+    {
+        ent.Comp.SelectedFireMode = fireModeIndex;
+        UpdateUI(ent);
     }
 
     public bool TrySelectTargetObject(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, EntityUid? targetUid)
@@ -459,6 +498,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         if (!CanSelectTargetObject(ent, actor, targetUid))
             return false;
 
+        LogConsoleAccess(ent, actor);
         DoSelectTargetObject(ent, targetUid);
         return true;
     }
@@ -472,7 +512,8 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
             return true;
 
         var targetMapId = GetConsoleTargetMapId(ent, ent.Comp);
-        return IsValidTargetObject(targetUid.Value, targetMapId);
+        var radarBounds = GetRadarSearchBounds(ent.Comp);
+        return IsValidTargetObject(targetUid.Value, targetMapId, radarBounds);
     }
 
     private void DoSelectTargetObject(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid? targetUid)
@@ -503,10 +544,24 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         EntityUid? lockedTarget,
         MapId fallbackMapId,
         ArtilleryVector2 fallbackCoords,
-        BluespaceArtilleryFireMode fireMode)
+        BluespaceArtilleryFireMode fireMode,
+        CancellationToken token)
     {
+        if (token.IsCancellationRequested)
+            return;
+
+        CancelPendingChargeTimer(artilleryUid, token);
+
         if (Deleted(artilleryUid) || !TryComp<BluespaceArtilleryComponent>(artilleryUid, out var artillery))
             return;
+
+        if (!artillery.IsCharging || artillery.LinkedConsole != consoleUid)
+        {
+            artillery.IsCharging = false;
+            SetArtilleryPowerDraw(artilleryUid, artillery.IdlePowerDraw);
+            SetArtilleryVisualState(artilleryUid, BluespaceArtilleryVisualState.Idle);
+            return;
+        }
 
         var poweredDuringCharge = IsArtilleryPowered(artilleryUid);
         SetArtilleryPowerDraw(artilleryUid, artillery.IdlePowerDraw);
@@ -521,6 +576,20 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
             return;
         }
+
+        var message = Loc.GetString(
+            "bluespace-artillery-station-announcement",
+            ("coords", $"{fallbackCoords.X:F1}, {fallbackCoords.Y:F1}"));
+
+        var announcementColor = new Color(194, 37, 50); // #c22532
+        var announcementSound = _audio.ResolveSound(new SoundPathSpecifier("/Audio/_Sunrise/Announcements/sunrise_artillery.ogg"));
+        if (announcementSound != null)
+            _audioServer.PlayGlobal(announcementSound, Filter.Broadcast(), false, AudioParams.Default.WithVolume(1f));
+
+        _chat.DispatchGlobalAnnouncement(
+            message,
+            sender: Loc.GetString("bluespace-artillery-cc-sender"),
+            colorOverride: announcementColor);
 
         SetArtilleryVisualState(artilleryUid, BluespaceArtilleryVisualState.Fire);
 
@@ -551,7 +620,9 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         BluespaceArtilleryFireMode fireMode)
     {
         MapCoordinates mapCoords;
-        if (lockedTarget != null && TryGetTargetObjectWorldPosition(lockedTarget.Value, out var trackedCoords))
+        if (lockedTarget != null &&
+            TryGetTargetObjectWorldPosition(lockedTarget.Value, out var trackedCoords) &&
+            trackedCoords.MapId == fallbackMapId)
         {
             mapCoords = trackedCoords;
         }
@@ -585,17 +656,56 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
             UpdateUI((consoleUid, console));
     }
 
+    private void AbortCharging(EntityUid artilleryUid, BluespaceArtilleryComponent artillery)
+    {
+        if (!CancelPendingChargeTimer(artilleryUid))
+            return;
+
+        if (!artillery.IsCharging)
+            return;
+
+        artillery.IsCharging = false;
+        SetArtilleryPowerDraw(artilleryUid, artillery.IdlePowerDraw);
+        SetArtilleryVisualState(artilleryUid, BluespaceArtilleryVisualState.Idle);
+    }
+
+    private bool CancelPendingChargeTimer(EntityUid artilleryUid, CancellationToken? expectedToken = null)
+    {
+        if (!_activeCharges.TryGetValue(artilleryUid, out var cts))
+            return false;
+
+        if (expectedToken != null && cts.Token != expectedToken.Value)
+            return false;
+
+        _activeCharges.Remove(artilleryUid);
+        cts.Cancel();
+        cts.Dispose();
+        return true;
+    }
+
     private bool HasAccess(EntityUid consoleUid, EntityUid actor, bool quiet = false)
     {
-        if (_accessReaderQuery.TryComp(consoleUid, out var access) &&
-            !_accessReader.IsAllowed(actor, consoleUid, access))
+        if (_accessReaderQuery.TryComp(consoleUid, out var access) && access.Enabled)
         {
-            if (!quiet)
-                _popup.PopupEntity(Loc.GetString("bluespace-artillery-no-access"), consoleUid, actor);
-            return false;
+            var accessSources = _accessReader.FindPotentialAccessItems(actor);
+            var accessTags = _accessReader.FindAccessTags(actor, accessSources);
+            _accessReader.FindStationRecordKeys(actor, out var stationKeys, accessSources);
+
+            if (!_accessReader.IsAllowed(accessTags, stationKeys, consoleUid, access))
+            {
+                if (!quiet)
+                    _popup.PopupEntity(Loc.GetString("bluespace-artillery-no-access"), consoleUid, actor);
+                return false;
+            }
         }
 
         return true;
+    }
+
+    private void LogConsoleAccess(EntityUid consoleUid, EntityUid actor)
+    {
+        if (_accessReaderQuery.TryComp(consoleUid, out var access) && access.Enabled)
+            _accessReader.IsAllowed(actor, consoleUid, access);
     }
 
     private bool IsArtilleryPowered(EntityUid artilleryUid)
@@ -621,18 +731,33 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         return console.TargetMapId ?? Transform(consoleUid).MapID;
     }
 
-    private bool IsValidTargetObject(EntityUid targetUid, MapId targetMapId)
+    private static Box2 GetRadarSearchBounds(BluespaceArtilleryConsoleComponent console)
+    {
+        var center = new Vector2(console.TargetCoordinates.X, console.TargetCoordinates.Y);
+        return new Box2(center - MaxRadarRangeVector, center + MaxRadarRangeVector);
+    }
+
+    private bool IsGridWithinRadarBounds(MapGridComponent grid, TransformComponent xform, Box2 radarBounds)
+    {
+        var worldAabb = _transform.GetWorldMatrix(xform).TransformBox(grid.LocalAABB);
+        return worldAabb.Intersects(radarBounds);
+    }
+
+    private bool IsValidTargetObject(EntityUid targetUid, MapId targetMapId, Box2 radarBounds)
     {
         if (targetMapId == MapId.Nullspace || !Exists(targetUid) || Deleted(targetUid))
             return false;
 
-        if (!_gridQuery.HasComp(targetUid) || !_fixturesQuery.HasComp(targetUid))
+        if (!_gridQuery.TryComp(targetUid, out var grid) || !_fixturesQuery.HasComp(targetUid))
             return false;
 
         if (!_xformQuery.TryComp(targetUid, out var xform) || xform.MapID != targetMapId)
             return false;
 
         if (!_physicsQuery.TryComp(targetUid, out var body))
+            return false;
+
+        if (!IsGridWithinRadarBounds(grid, xform, radarBounds))
             return false;
 
         _iffQuery.TryComp(targetUid, out var iff);
@@ -713,14 +838,14 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         return availableStations;
     }
 
-    private Dictionary<NetEntity, string> BuildAvailableTargets(MapId targetMapId)
+    private List<(NetEntity Uid, string Label, Box2 WorldAabb)> BuildMapTargetCandidates(MapId targetMapId)
     {
-        var availableTargets = new Dictionary<NetEntity, string>();
+        var candidates = new List<(NetEntity Uid, string Label, Box2 WorldAabb)>();
         if (targetMapId == MapId.Nullspace)
-            return availableTargets;
+            return candidates;
 
         var gridQuery = EntityQueryEnumerator<MapGridComponent, TransformComponent, PhysicsComponent, FixturesComponent>();
-        while (gridQuery.MoveNext(out var gridUid, out _, out var gridXform, out var gridBody, out _))
+        while (gridQuery.MoveNext(out var gridUid, out var grid, out var gridXform, out var gridBody, out _))
         {
             if (gridXform.MapID != targetMapId)
                 continue;
@@ -733,7 +858,25 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
             if (string.IsNullOrWhiteSpace(label))
                 label = Loc.GetString("shuttle-console-unknown");
 
-            availableTargets[GetNetEntity(gridUid)] = label;
+            var worldAabb = _transform.GetWorldMatrix(gridXform).TransformBox(grid.LocalAABB);
+            candidates.Add((GetNetEntity(gridUid), label, worldAabb));
+        }
+
+        return candidates;
+    }
+
+    private Dictionary<NetEntity, string> BuildAvailableTargets(
+        MapId targetMapId,
+        Box2 radarBounds,
+        List<(NetEntity Uid, string Label, Box2 WorldAabb)>? candidates = null)
+    {
+        candidates ??= BuildMapTargetCandidates(targetMapId);
+
+        var availableTargets = new Dictionary<NetEntity, string>();
+        foreach (var (uid, label, worldAabb) in candidates)
+        {
+            if (worldAabb.Intersects(radarBounds))
+                availableTargets[uid] = label;
         }
 
         return availableTargets;
@@ -742,7 +885,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
     private void UpdateUI(
         Entity<BluespaceArtilleryConsoleComponent> ent,
         Dictionary<NetEntity, string>? availableStations = null,
-        Dictionary<NetEntity, string>? availableTargets = null,
+        List<(NetEntity Uid, string Label, Box2 WorldAabb)>? targetCandidates = null,
         Dictionary<NetEntity, List<DockingPortState>>? docks = null)
     {
         var consoleUid = ent.Owner;
@@ -769,14 +912,16 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         }
 
         var targetMapId = GetConsoleTargetMapId(consoleUid, console);
+        var radarBounds = GetRadarSearchBounds(console);
 
         if (console.TargetObject != null)
         {
-            if (IsValidTargetObject(console.TargetObject.Value, targetMapId) &&
+            if (IsValidTargetObject(console.TargetObject.Value, targetMapId, radarBounds) &&
                 TryGetTargetObjectWorldPosition(console.TargetObject.Value, out var trackedCoords))
             {
                 console.TargetMapId = trackedCoords.MapId;
                 console.TargetCoordinates = new ArtilleryVector2(trackedCoords.X, trackedCoords.Y);
+                radarBounds = GetRadarSearchBounds(console);
             }
             else
             {
@@ -785,7 +930,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         }
 
         availableStations ??= BuildAvailableStations();
-        availableTargets ??= BuildAvailableTargets(targetMapId);
+        var availableTargets = BuildAvailableTargets(targetMapId, radarBounds, targetCandidates);
 
         NetEntity? selectedStation = console.TargetStation != null && Exists(console.TargetStation.Value)
             ? GetNetEntity(console.TargetStation.Value)

@@ -59,7 +59,7 @@
 - type: entity
   parent: FishComputerCommsCentComm
   id: FishComputerCommsSpecOps
-  name: special operations HQ communications computer
+  name: specops communications computer
   suffix: SpecOps, Locked, Fish
   description: A Special Operations HQ communications computer. Requires Special Operations Officer access.
   categories: [ HideSpawnMenu ]

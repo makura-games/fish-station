@@ -17,6 +17,10 @@ bluespace-artillery-intensity = Total Intensity:
 bluespace-artillery-total-intensity = Total Intensity:
 bluespace-artillery-slope = Intensity Slope:
 bluespace-artillery-max-intensity = Max Intensity:
+bluespace-artillery-fire-mode-details =
+    Total Intensity: {$totalIntensity}
+    Intensity Slope: {$slope}
+    Max Intensity: {$maxIntensity}
 bluespace-artillery-preview = Preview Explosion
 bluespace-artillery-no-access = Access denied.
 

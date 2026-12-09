@@ -16,6 +16,10 @@ bluespace-artillery-intensity = Общая интенсивность:
 bluespace-artillery-total-intensity = Общая интенсивность:
 bluespace-artillery-slope = Наклон интенсивности:
 bluespace-artillery-max-intensity = Максимальная интенсивность:
+bluespace-artillery-fire-mode-details =
+    Общая интенсивность: {$totalIntensity}
+    Наклон интенсивности: {$slope}
+    Максимальная интенсивность: {$maxIntensity}
 bluespace-artillery-preview = Предпросмотр взрыва
 bluespace-artillery-linker-set = Теперь используйте мультитул на другой структуре.
 bluespace-artillery-no-power = Недостаточно энергии для выстрела.
