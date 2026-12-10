@@ -1,0 +1,56 @@
+- type: job
+  id: InvestigativeOfficer
+  name: job-name-investigative-officer
+  description: job-description-investigative-officer
+  playTimeTracker: JobInvestigativeOfficer
+  requirements:
+    - !type:RoleTimeRequirement
+      role: JobSecurityOfficer
+      time: 5h
+    - !type:DepartmentTimeRequirement
+      department: Security
+      time: 15h
+  startingGear: InvestigativeOfficerGear
+  icon: "JobIconInvestigativeOfficer"
+  supervisors: job-supervisors-hos
+  access:
+  - Security
+  - Brig
+  - Armory
+  - External
+  - Detective
+  - Cryogenics
+  - GenpopEnter
+  - GenpopLeave
+  - Lawyer
+  - Service
+  special:
+  - !type:AddImplantSpecial
+    implants: [ MindShieldImplant ]
+
+- type: startingGear
+  id: InvestigativeOfficerGear
+  equipment:
+    eyes: ClothingEyesGlassesSecurity
+    id: InvestigativeOfficerPDA
+    ears: ClothingHeadsetSecurity
+    pocket1: Flash
+    pocket2: HyperLinkBookCorporateLaw
+  storage:
+    back:
+    - RubberStampInvestigativeOfficer
+    - Paper
+
+- type: chameleonOutfit
+  id: InvestigativeOfficerChameleonOutfit
+  job: InvestigativeOfficer
+  hasMindShield: true
+  equipment:
+    head: ClothingHeadHatWarden
+    mask: ClothingMaskGasSecurity
+    outerClothing: ClothingOuterCoatWarden
+    jumpsuit: ClothingUniformJumpsuitSeniorOfficer
+    neck: Dinkystar
+    belt: ClothingBeltSecurity
+    gloves: ClothingHandsGlovesCombat
+    shoes: ClothingShoesBootsJack
