@@ -1,3 +1,4 @@
+using Content.Server._Fish.Silicons.Borgs.Components; // Fish-edit: метка принадлежности роли ММИ
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Ghost.Roles.Raffles;
@@ -56,6 +57,8 @@ public sealed partial class ForceMakeGhostRoleSystem : EntitySystem
         {
             RemComp<GhostRoleComponent>(uid);
             RemComp<GhostTakeoverAvailableComponent>(uid);
+            // Fish-edit: роль пересоздана администратором — снимаем метку ММИ, чтобы при извлечении её не удалили
+            RemComp<MmiGhostRoleComponent>(uid);
         }
 
         var ghostRole = AddComp<GhostRoleComponent>(uid);

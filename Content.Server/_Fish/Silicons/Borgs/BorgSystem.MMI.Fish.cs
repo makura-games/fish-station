@@ -1,3 +1,4 @@
+using Content.Server._Fish.Silicons.Borgs.Components;
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Shared.Mind.Components;
@@ -45,12 +46,21 @@ public sealed partial class BorgSystem
         ghostRole.MindRoles = new List<EntProtoId> { "MindRoleGhostRoleSilicon" };
 
         _ghostRole.RegisterGhostRole((brain, ghostRole));
+
+        // Fish-edit: помечаем роль как созданную ММИ, чтобы при извлечении не снять чужую роль
+        EnsureComp<MmiGhostRoleComponent>(brain);
     }
 
     /// <inheritdoc/>
     protected override void OnMmiBrainRemoved(Entity<MMIComponent> ent, EntityUid brain)
     {
+        // Fish-start: удаляем только роль, созданную ММИ
+        if (!HasComp<MmiGhostRoleComponent>(brain))
+            return;
+
+        RemComp<MmiGhostRoleComponent>(brain);
         RemoveGhostRole(brain);
+        // Fish-end
     }
 
     private void RemoveGhostRole(EntityUid uid)
