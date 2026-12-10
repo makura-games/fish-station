@@ -1,7 +1,7 @@
 - type: entity
   id: FishActionObrNadzorRelease
   name: end remote control
-  description: Leave the surveillance eye and return to your body view at the console.
+  description: End the surveillance session, lift the Surveillance code on the station, and close console menus.
   suffix: Fish
   components:
   - type: Action
