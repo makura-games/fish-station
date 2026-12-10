@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Shared._Fish.Achievements;
@@ -25,7 +24,7 @@ public sealed partial class AchievementConditionSystem
         SubscribeLocalEvent<RoleAddedEvent>(OnRoleAdded);
     }
 
-    private async void OnMindRemoved(EntityUid uid, AchievementTrackedComponent tracked, MindRemovedMessage args)
+    private void OnMindRemoved(EntityUid uid, AchievementTrackedComponent tracked, MindRemovedMessage args)
     {
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;
@@ -33,12 +32,13 @@ public sealed partial class AchievementConditionSystem
         if (args.TransferEntity is not { } transfer || !HasComp<GhostComponent>(transfer))
             return;
 
-        await _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.BecameGhost,
             new AchievementTriggerContext(
                 EventKey: $"ghost:{actor.PlayerSession.UserId}:{_timing.CurTick}",
-                RequireInRound: false));
+                RequireInRound: false),
+            nameof(OnMindRemoved));
     }
 
     private void OnAntagSelected(ref AfterAntagEntitySelectedEvent ev)
@@ -48,16 +48,17 @@ public sealed partial class AchievementConditionSystem
 
         foreach (var antagRole in ev.Def.PrefRoles)
         {
-            _ = _achievements.ContributeAsync(
+            _ = ContributeSafeAsync(
                 ev.Session,
                 AchievementConditionKeys.AntagSelected,
                 new AchievementTriggerContext(
                     AntagPrototypeId: antagRole.Id,
-                    EventKey: $"antag:{ev.Session.UserId}:{antagRole.Id}"));
+                    EventKey: $"antag:{ev.Session.UserId}:{antagRole.Id}"),
+                nameof(OnAntagSelected));
         }
     }
 
-    private async void OnIngested(EntityUid uid, AchievementTrackedComponent tracked, IngestedEvent args)
+    private void OnIngested(EntityUid uid, AchievementTrackedComponent tracked, IngestedEvent args)
     {
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;
@@ -66,15 +67,16 @@ public sealed partial class AchievementConditionSystem
         if (itemProto == null)
             return;
 
-        await _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.ItemIngest,
             new AchievementTriggerContext(
                 EntityPrototypeId: itemProto,
-                EventKey: $"ingest:{GetNetEntity(args.Target)}:{actor.PlayerSession.UserId}"));
+                EventKey: $"ingest:{GetNetEntity(args.Target)}:{actor.PlayerSession.UserId}"),
+            nameof(OnIngested));
     }
 
-    private async void OnRoleAdded(RoleAddedEvent args)
+    private void OnRoleAdded(RoleAddedEvent args)
     {
         if (!TryComp<MindComponent>(args.MindId, out var mind) || mind.UserId is not { } userId)
             return;
@@ -82,31 +84,34 @@ public sealed partial class AchievementConditionSystem
         if (!_players.TryGetSessionById(userId, out var session))
             return;
 
-        var roles = mind.MindRoleContainer.ContainedEntities.ToArray();
-        foreach (var roleEnt in roles)
+        var contributions = new List<PendingAchievementContribution>();
+        foreach (var roleEnt in mind.MindRoleContainer.ContainedEntities)
         {
             if (!TryComp<MindRoleComponent>(roleEnt, out var role))
                 continue;
 
             if (role.JobPrototype is { } job)
             {
-                await _achievements.ContributeAsync(
+                contributions.Add(new PendingAchievementContribution(
                     session,
                     AchievementConditionKeys.RoleAdded,
                     new AchievementTriggerContext(
                         JobId: job.Id,
-                        EventKey: $"role:{userId}:{job.Id}"));
+                        EventKey: $"role:{userId}:{job.Id}")));
             }
 
             if (role.AntagPrototype is { } antag)
             {
-                await _achievements.ContributeAsync(
+                contributions.Add(new PendingAchievementContribution(
                     session,
                     AchievementConditionKeys.AntagSelected,
                     new AchievementTriggerContext(
                         AntagPrototypeId: antag.Id,
-                        EventKey: $"role-antag:{userId}:{antag.Id}"));
+                        EventKey: $"role-antag:{userId}:{antag.Id}")));
             }
         }
+
+        if (contributions.Count > 0)
+            _ = ContributeBatchSafeAsync(contributions, nameof(OnRoleAdded));
     }
 }
