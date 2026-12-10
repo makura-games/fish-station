@@ -41,6 +41,7 @@ public sealed partial class RandomHumanoidSystem : EntitySystem
             throw new ArgumentException("Could not get random humanoid settings");
 
         var profile = HumanoidCharacterProfile.Random(prototype.SpeciesBlacklist);
+        profile = ApplyFishRestrictions(prototype, profile); // Fish-edit - ограничиваем рандомизацию внешности и TTS
         var speciesProto = ProtoMan.Index<SpeciesPrototype>(profile.Species);
         var humanoid = EntityManager.CreateEntityUninitialized(speciesProto.Prototype, coordinates);
 

@@ -187140,14 +187140,8 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 23159
-          - 23158
-          - 23162
-          - 23160
-          - 23164
-          - 23163
-          - 23165
-          - 23156
+          - 44171
+          - 44172
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -191667,68 +191661,6 @@ entities:
       pos: 71.5,-19.5
     - type: OreSilo
       range: 300
-- proto: MagazineBatteryLr60
-  entities:
-  - uid: 23157
-    components:
-    - type: Transform
-      parent: 23156
-    - type: Physics
-      canCollide: False
-  - uid: 23158
-    components:
-    - type: Transform
-      parent: 23887
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 23887
-  - uid: 23159
-    components:
-    - type: Transform
-      parent: 23887
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 23887
-  - uid: 23160
-    components:
-    - type: Transform
-      parent: 23887
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 23887
-  - uid: 23162
-    components:
-    - type: Transform
-      parent: 23887
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 23887
-  - uid: 23163
-    components:
-    - type: Transform
-      parent: 23887
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 23887
-  - uid: 23164
-    components:
-    - type: Transform
-      parent: 23887
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 23887
-  - uid: 23166
-    components:
-    - type: Transform
-      parent: 23165
-    - type: Physics
-      canCollide: False
 - proto: MagazinePistolHighCapacityPractice
   entities:
   - uid: 23697
@@ -311110,36 +311042,6 @@ entities:
     - type: DeviceList
       devices:
       - 42403
-- proto: WeaponGunLaserCarbineSemi
-  entities:
-  - uid: 23156
-    components:
-    - type: Transform
-      parent: 23887
-    - type: ContainerContainer
-      containers:
-        gun_magazine: !type:ContainerSlot
-          ent: 23157
-          showEnts: False
-          occludes: True
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 23887
-  - uid: 23165
-    components:
-    - type: Transform
-      parent: 23887
-    - type: ContainerContainer
-      containers:
-        gun_magazine: !type:ContainerSlot
-          ent: 23166
-          showEnts: False
-          occludes: True
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 23887
 - proto: WeaponLaserCarbinePractice
   entities:
   - uid: 35457
@@ -313454,4 +313356,22 @@ entities:
     - type: Transform
       parent: 2
       pos: -51.5,7.5
+- proto: WeaponEnergyGunPistol
+  entities:
+  - uid: 44171
+    components:
+    - type: Transform
+      parent: 23887
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 23887
+  - uid: 44172
+    components:
+    - type: Transform
+      parent: 23887
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 23887
 ...
