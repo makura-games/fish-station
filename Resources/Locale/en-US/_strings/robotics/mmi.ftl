@@ -13,10 +13,14 @@ positronic-brain-stop-searching-verb-text = Stop searching
 positronic-brain-stopped-searching = Neuron descrambling halted.
 
 # Fish-start: гостевая роль ММИ
-mmi-reset-role-verb-text = Reset Role
-mmi-reset-role-popup = The brain's role has been reset.
+mmi-reset-role-verb-text = Wipe Brain.
+mmi-reset-role-popup = The neural activity was terminated.
 
-mmi-reset-role-name = man-machine interface
+mmi-reset-role-name = Man-machine interface
+mmi-reset-role-description = Serve the station crew.
+mmi-reset-role-rules = ghost-role-information-silicon-rules
+
+mmi-reset-role-name = Man-machine interface
 mmi-reset-role-description = Serve the station crew.
 mmi-reset-role-rules = ghost-role-information-silicon-rules
 # Fish-end
