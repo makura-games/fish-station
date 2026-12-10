@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server._Sunrise.AnnouncementSpeaker;
 using Content.Server.Actions;
+using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.Medical.CrewMonitoring;
@@ -14,6 +15,7 @@ using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.AlertLevel;
 using Content.Shared.Chat;
+using Content.Shared.Database;
 using Content.Shared.DeviceNetwork;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.GameTicking;
@@ -41,6 +43,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
 {
     [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private ActionsSystem _actions = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;
     [Dependency] private AlertLevelSystem _alertLevel = default!;
     [Dependency] private AnnouncementSpeakerSystem _announcementSpeaker = default!;
     [Dependency] private ApcSystem _apc = default!;
@@ -54,9 +57,11 @@ public sealed partial class ObrNadzorSystem : EntitySystem
     [Dependency] private TagSystem _tag = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private ViewSubscriberSystem _viewSubscriber = default!;
 
     [Dependency] private EntityQuery<AccessReaderComponent> _accessReaderQuery = default!;
     [Dependency] private EntityQuery<ActiveRadioComponent> _activeRadioQuery = default!;
+    [Dependency] private EntityQuery<ActorComponent> _actorQuery = default!;
     [Dependency] private EntityQuery<ApcComponent> _apcQuery = default!;
     [Dependency] private EntityQuery<ApcPowerReceiverComponent> _powerReceiverQuery = default!;
     [Dependency] private EntityQuery<DeviceNetworkComponent> _deviceNetQuery = default!;
@@ -83,6 +88,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         SubscribeLocalEvent<ObrNadzorConsoleComponent, BeforeActivatableUIOpenEvent>(OnBeforeUiOpen);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, AfterActivatableUIOpenEvent>(OnAfterUiOpen);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, ActivatableUIOpenAttemptEvent>(OnUiOpenAttempt);
+        SubscribeLocalEvent<ObrNadzorConsoleComponent, BoundUIOpenedEvent>(OnUiOpened);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, PowerChangedEvent>(OnConsolePowerChanged);
         SubscribeLocalEvent<ObrNadzorConsoleComponent, ComponentShutdown>(OnConsoleShutdown);
@@ -155,7 +161,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         while (query.MoveNext(out var uid, out var comp))
         {
             if (comp.ActiveViewers.Contains(ev.Entity))
-                RemoveViewer((uid, comp), ev.Entity);
+                RemoveViewer((uid, comp), ev.Entity, ev.Player);
 
             if (comp.OperatorBody == ev.Entity)
                 EndSession((uid, comp));
@@ -223,6 +229,14 @@ public sealed partial class ObrNadzorSystem : EntitySystem
             return;
 
         AddViewer(ent, args.User);
+        RefreshUiState(ent);
+    }
+
+    private void OnUiOpened(Entity<ObrNadzorConsoleComponent> ent, ref BoundUIOpenedEvent args)
+    {
+        if (ent.Comp.SessionActive)
+            AddViewer(ent, args.Actor);
+
         RefreshUiState(ent);
     }
 

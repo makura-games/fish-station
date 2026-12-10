@@ -178,7 +178,11 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
 
         _confirm?.Close();
 
-        var confirmText = new RichTextLabel { HorizontalExpand = true };
+        var confirmText = new RichTextLabel
+        {
+            HorizontalExpand = true,
+            VerticalExpand = true,
+        };
         confirmText.SetMessage(Loc.GetString("obr-nadzor-confirm-text"));
 
         var cancelButton = new Button
@@ -198,12 +202,16 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
         var confirm = new DefaultWindow
         {
             Title = Loc.GetString("obr-nadzor-confirm-title"),
-            MinSize = new Vector2(360, 160),
+            MinSize = new Vector2(400, 180),
+            SetWidth = 460,
+            MaxWidth = 520,
         };
 
         confirm.Contents.AddChild(new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
+            HorizontalExpand = true,
+            VerticalExpand = true,
             Margin = new Thickness(12),
             Children =
             {

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using Content.Client._Fish.ObrNadzor;
 using Content.Server._Fish.ObrNadzor;
 using Content.Server.Access.Systems;
 using Content.Server.DeviceNetwork.Systems;
@@ -25,9 +27,13 @@ using Content.Shared.Radio.Components;
 using Content.Shared.Station;
 using Content.Shared.SurveillanceCamera;
 using Content.Shared.SurveillanceCamera.Components;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Server.GameObjects;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
@@ -756,6 +762,8 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(state.Subnets.Contains(engSubnet), Is.True);
             Assert.That(state.Cameras.ContainsValue("Constructed Eng"), Is.True);
             Assert.That(camSys.IsGettingViewed(camConstructedEng), Is.True);
+            var session = playerMan.Sessions.First();
+            Assert.That(session.ViewSubscriptions.Contains(camConstructedEng), Is.True);
         });
 
         // Закрытие первой консоли не снимает подписку просмотра камеры, пока открыта вторая консоль.
@@ -771,6 +779,8 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(uiSys.IsUiOpen(console1, ObrNadzorUiKey.Key, actor), Is.False);
             Assert.That(uiSys.IsUiOpen(console2, ObrNadzorUiKey.Key, actor), Is.True);
             Assert.That(camSys.IsGettingViewed(camConstructedEng), Is.True);
+            var session = playerMan.Sessions.First();
+            Assert.That(session.ViewSubscriptions.Contains(camConstructedEng), Is.True);
         });
 
         // Отключение камеры на второй консоли полностью снимает подписку зрителя.
@@ -786,11 +796,46 @@ public sealed class ObrNadzorIntegrationTests
         {
             Assert.That(disconnectResult, Is.True);
             Assert.That(camSys.IsGettingViewed(camConstructedEng), Is.False);
+            var session = playerMan.Sessions.First();
+            Assert.That(session.ViewSubscriptions.Contains(camConstructedEng), Is.False);
         });
 
-        // Отзыв доступа у зрителя закрывает UI на ближайшем периодическом обновлении.
+        // Смена управляемого тела должна снимать PVS-подписку на камеру даже без ActorComponent на старом теле.
         await server.WaitPost(() =>
         {
+            var engAddress = entMan.GetComponent<DeviceNetworkComponent>(camConstructedEng).Address;
+            var c2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
+            Assert.That(nadzor.TrySwitchCamera((console2, c2), actor, engAddress, engSubnet), Is.True);
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var session = playerMan.Sessions.First();
+            Assert.That(session.ViewSubscriptions.Contains(camConstructedEng), Is.True);
+        });
+
+        await server.WaitPost(() =>
+        {
+            var session = playerMan.Sessions.First();
+            playerMan.SetAttachedEntity(session, actor2);
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var session = playerMan.Sessions.First();
+            Assert.That(session.ViewSubscriptions.Contains(camConstructedEng), Is.False);
+        });
+
+        // Возвращаем тело и проверяем, что отзыв доступа закрывает UI на ближайшем периодическом обновлении.
+        await server.WaitPost(() =>
+        {
+            var session = playerMan.Sessions.First();
+            playerMan.SetAttachedEntity(session, actor);
+            uiSys.OpenUi(console2, ObrNadzorUiKey.Key, actor);
             var access = entMan.GetComponent<AccessComponent>(actor);
             access.Tags.Remove(CentralCommandAccess);
             entMan.Dirty(actor, access);
@@ -804,6 +849,113 @@ public sealed class ObrNadzorIntegrationTests
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TakeoverButtonOpensConfirmDialogAndStartsTakeover()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var uiSys = server.System<UserInterfaceSystem>();
+        var accessSystem = server.System<AccessSystem>();
+        var stationSys = server.System<StationSystem>();
+        var playerMan = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
+
+        var stationMap = await pair.CreateTestMap();
+        var consoleMap = await pair.CreateTestMap();
+        var station = EntityUid.Invalid;
+        var console = EntityUid.Invalid;
+        var actor = EntityUid.Invalid;
+
+        await server.WaitPost(() =>
+        {
+            station = stationSys.InitializeNewStation(
+                new StationConfig { StationPrototype = "StandardNanotrasenStation", StationComponentOverrides = new() },
+                [stationMap.Grid.Owner]);
+
+            console = entMan.SpawnEntity(ConsoleId, consoleMap.GridCoords);
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            comp.BlackoutDuration = TimeSpan.Zero;
+            comp.OversightDelay = TimeSpan.FromSeconds(10);
+
+            actor = entMan.SpawnEntity("MobHuman", consoleMap.GridCoords);
+            GrantCentralCommandAccess(entMan, accessSystem, actor);
+            var session = playerMan.Sessions.First();
+            playerMan.SetAttachedEntity(session, actor);
+
+            uiSys.OpenUi(console, ObrNadzorUiKey.Key, actor);
+        });
+
+        await pair.RunTicksSync(5);
+
+        await client.WaitAssertion(() =>
+        {
+            var uiMan = client.ResolveDependency<IUserInterfaceManager>();
+            var window = uiMan.WindowRoot.Children.OfType<ObrNadzorWindow>().FirstOrDefault();
+            Assert.That(window, Is.Not.Null);
+            Assert.That(window!.TakeoverButton.Disabled, Is.False);
+
+            // Нажимаем «Взять удалённый контроль» и проверяем открытие окна подтверждения.
+            window.TakeoverButton.Pressed = true;
+            window.TakeoverButton.Pressed = false;
+            var pressMethod = typeof(BaseButton).GetMethod(
+                "DoPressed",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (pressMethod != null)
+            {
+                pressMethod.Invoke(window.TakeoverButton, [null]);
+            }
+            else
+            {
+                var onPressedField = typeof(BaseButton).GetField(
+                    "OnPressed",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var del = (Action<BaseButton.ButtonEventArgs>) onPressedField?.GetValue(window.TakeoverButton);
+                del?.Invoke(new BaseButton.ButtonEventArgs(window.TakeoverButton, default));
+            }
+
+            var confirmTitle = Loc.GetString("obr-nadzor-confirm-title");
+            var confirmWindow = uiMan.WindowRoot.Children
+                .OfType<DefaultWindow>()
+                .FirstOrDefault(w => w.Title == confirmTitle);
+            Assert.That(confirmWindow, Is.Not.Null);
+            Assert.That(confirmWindow!.IsOpen, Is.True);
+
+            var confirmText = Loc.GetString("obr-nadzor-confirm-ok");
+            var confirmButton = FindButtons(confirmWindow).FirstOrDefault(b => b.Text == confirmText);
+            Assert.That(confirmButton, Is.Not.Null);
+
+            var confirmOnPressedField = typeof(BaseButton).GetField(
+                "OnPressed",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var confirmDel = (Action<BaseButton.ButtonEventArgs>) confirmOnPressedField?.GetValue(confirmButton);
+            confirmDel?.Invoke(new BaseButton.ButtonEventArgs(confirmButton!, default));
+        });
+
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
+            Assert.That(comp.SessionActive, Is.True);
+            Assert.That(comp.TargetStation, Is.EqualTo(station));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    private static IEnumerable<Button> FindButtons(Control root)
+    {
+        foreach (var child in root.Children)
+        {
+            if (child is Button btn)
+                yield return btn;
+
+            foreach (var nested in FindButtons(child))
+                yield return nested;
+        }
     }
 
     private static void GrantCentralCommandAccess(IEntityManager entMan, AccessSystem accessSystem, EntityUid actor)

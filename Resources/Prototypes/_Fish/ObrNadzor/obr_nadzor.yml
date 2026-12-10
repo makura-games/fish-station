@@ -48,7 +48,7 @@
 - type: entity
   id: FishActionObrNadzorRelease
   name: end remote control
-  description: End the surveillance session, close console menus, and lift the Surveillance code on the station if no other active surveillance console remains on it.
+  description: "End the surveillance session and lift the Surveillance code on the station if no other active surveillance console remains on it. OOC: Also closes console menus."
   suffix: Fish
   components:
   - type: Action

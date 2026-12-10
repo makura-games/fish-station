@@ -3,6 +3,7 @@ using System.Threading;
 using Content.Server.Power.Components;
 using Content.Shared.AlertLevel;
 using Content.Shared.Chat;
+using Content.Shared.Database;
 using Content.Shared.Station.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -190,6 +191,7 @@ public sealed partial class ObrNadzorSystem
         }
 
         _announcementSpeaker.DispatchAnnouncementToSpeakers(station, announcement);
+        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Station Announcement on {station} from {sender}: {announcement}");
     }
 
     private void RestoreBlackout(HashSet<EntityUid> disabled)
