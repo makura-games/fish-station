@@ -16,9 +16,7 @@ mmi-reset-role-popup = Нейронная активность была прек
 mmi-reset-role-name = Мозго-машинный интерфейс
 mmi-reset-role-description = Служите экипажу станции.
 mmi-reset-role-rules = ghost-role-information-silicon-rules
-
-mmi-reset-role-name = Мозго-машинный интерфейс
-mmi-reset-role-description = Служите экипажу станции.
-mmi-reset-role-rules = ghost-role-information-silicon-rules
+mmi-reset-role-unavailable = Нет активной роли для сброса.
 # Fish-end
+
 positronic-brain-slot-component-slot-name-brain = Мозг
