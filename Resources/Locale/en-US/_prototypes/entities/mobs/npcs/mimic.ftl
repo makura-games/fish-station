@@ -1,2 +1,4 @@
 ent-MobMimic = mimic
-    .desc = Surprise.
+    .desc = { "" }
+ent-MobMimicPrime = prime mimic
+    .desc = { "" }

@@ -1,2 +1,4 @@
 ent-MobMimic = мимик
-    .desc = Сюрприз.
+    .desc = { "" }
+ent-MobMimicPrime = прайм-мимик
+    .desc = { "" }
