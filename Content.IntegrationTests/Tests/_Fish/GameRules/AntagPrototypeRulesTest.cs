@@ -1,21 +1,31 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Content.Client.CharacterInfo;
+using Content.Client.UserInterface.Systems.Character.Windows;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Fixtures;
+using Content.Server.Chat.Managers;
+using Content.Server.Mind;
 using Content.Server.Roles;
 using Content.Shared._Fish.Antag;
 using Content.Shared.Chat;
+using Content.Shared.Input;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Content.Shared.Roles;
 using NUnit.Framework;
+using Robust.Client.GameObjects;
+using Robust.Client.Input;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Server.Player;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.IoC;
 using Robust.Shared.Localization;
 using Robust.Shared.Network;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._Fish.GameRules;
 
@@ -199,6 +209,130 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             Assert.That(received, Has.Count.EqualTo(1));
             Assert.That(received[0].Rules, Is.EqualTo(new[] { "fish-antag-rules-traitor", "fish-antag-rules-thief" }));
             Assert.That(GetAntagRulesChatMessages(), Is.EqualTo(new[] { expectedThiefChat }));
+        });
+    }
+
+    /// <summary>
+    /// Проверяет, что в чате сначала идут исходные сообщения роли/брифинга, а затем правила.
+    /// </summary>
+    [Test]
+    public async Task AntagonistRulesAppearInChatAfterRoleAndBriefingMessages()
+    {
+        var playerManager = Server.ResolveDependency<IPlayerManager>();
+        var session = playerManager.Sessions.Single();
+        var loc = Server.ResolveDependency<ILocalizationManager>();
+        var expectedTraitorChat = loc.GetString("fish-antag-rules-traitor");
+        const string briefingMarker = "Test traitor briefing before rules";
+
+        await Client.WaitPost(() =>
+        {
+            Client.System<AntagRulesListenerSystem>().ReceivedRules.Clear();
+            Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>().History.Clear();
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var mindId = session.ContentData()!.Mind!.Value;
+            var mind = Server.EntMan.GetComponent<MindComponent>(mindId);
+            Server.System<RoleSystem>().MindAddRole(mindId, "MindRoleTraitor", mind, silent: true);
+            Server.ResolveDependency<IChatManager>().DispatchServerMessage(session, briefingMarker);
+        });
+        await RunTicksSync(5);
+
+        await Client.WaitAssertion(() =>
+        {
+            var history = Client.ResolveDependency<IUserInterfaceManager>()
+                .GetUIController<ChatUIController>()
+                .History
+                .Where(entry => entry.Msg.Channel == ChatChannel.Server)
+                .Select(entry => entry.Msg.Message)
+                .ToList();
+
+            var briefingIndex = history.IndexOf(briefingMarker);
+            var roleUpdateIndex = history.FindIndex(msg => msg.StartsWith("Ваша роль:", StringComparison.Ordinal));
+            var rulesIndex = history.IndexOf(expectedTraitorChat);
+
+            Assert.That(briefingIndex, Is.GreaterThanOrEqualTo(0));
+            Assert.That(roleUpdateIndex, Is.GreaterThanOrEqualTo(0));
+            Assert.That(rulesIndex, Is.GreaterThan(briefingIndex));
+            Assert.That(rulesIndex, Is.GreaterThan(roleUpdateIndex));
+        });
+    }
+
+    /// <summary>
+    /// Проверяет отображение правил антагониста внизу меню персонажа (на клавише U) после целей.
+    /// </summary>
+    [Test]
+    public async Task CharacterInfoIncludesAntagonistRulesAfterObjectives()
+    {
+        var playerManager = Server.ResolveDependency<IPlayerManager>();
+        var session = playerManager.Sessions.Single();
+        var loc = Server.ResolveDependency<ILocalizationManager>();
+        var expectedHeader = loc.GetString("fish-antag-rules-character-header");
+        var expectedTraitorRules = loc.GetString("fish-antag-rules-traitor");
+
+        await Server.WaitPost(() =>
+        {
+            var mindId = session.ContentData()!.Mind!.Value;
+            var mind = Server.EntMan.GetComponent<MindComponent>(mindId);
+            var roles = Server.System<RoleSystem>();
+            roles.MindAddRole(mindId, "MindRoleNinja", mind, silent: true);
+        });
+        await RunTicksSync(5);
+
+        await Client.WaitAssertion(() =>
+        {
+            var entity = Client.ResolveDependency<Robust.Client.Player.IPlayerManager>().LocalEntity!.Value;
+            var controls = Client.System<CharacterInfoSystem>().GetCharacterInfoControls(entity);
+            Assert.That(controls.OfType<BoxContainer>().Any(box =>
+                box.Children.OfType<Label>().Any(label => label.Text == expectedHeader)), Is.False);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var mindId = session.ContentData()!.Mind!.Value;
+            var mind = Server.EntMan.GetComponent<MindComponent>(mindId);
+            Server.System<RoleSystem>().MindAddRole(mindId, "MindRoleTraitor", mind, silent: true);
+            Assert.That(Server.System<MindSystem>().TryAddObjective(mindId, mind, "EscapeShuttleObjective"), Is.True);
+        });
+        await RunTicksSync(5);
+
+        await Client.WaitPost(() =>
+        {
+            var inputMan = Client.ResolveDependency<IInputManager>();
+            var inputSys = Client.System<InputSystem>();
+            var timing = Client.ResolveDependency<IGameTiming>();
+            var clientPlayer = Client.ResolveDependency<Robust.Client.Player.IPlayerManager>();
+            var funcId = inputMan.NetworkBindMap.KeyFunctionID(ContentKeyFunctions.OpenCharacterMenu);
+            var message = new ClientFullInputCmdMessage(timing.CurTick, timing.TickFraction, funcId)
+            {
+                State = BoundKeyState.Down,
+            };
+            inputSys.HandleInputCommand(clientPlayer.LocalSession, ContentKeyFunctions.OpenCharacterMenu, message);
+        });
+        await RunTicksSync(5);
+
+        await Client.WaitAssertion(() =>
+        {
+            var uiMan = Client.ResolveDependency<IUserInterfaceManager>();
+            var window = uiMan.WindowRoot.Children.OfType<CharacterWindow>().FirstOrDefault(w => w.IsOpen);
+            var entity = Client.ResolveDependency<Robust.Client.Player.IPlayerManager>().LocalEntity!.Value;
+            var controls = Client.System<CharacterInfoSystem>().GetCharacterInfoControls(entity);
+
+            var rulesBoxes = controls.OfType<BoxContainer>()
+                .Where(box => box.Children.OfType<Label>().Any(label => label.Text == expectedHeader))
+                .ToList();
+            Assert.That(rulesBoxes, Has.Count.EqualTo(1));
+
+            var rulesText = rulesBoxes[0].Children.OfType<RichTextLabel>().Single().GetMessage();
+            Assert.That(rulesText, Is.EqualTo(expectedTraitorRules));
+
+            Assert.That(window, Is.Not.Null);
+            var children = window!.Objectives.Children.ToList();
+            var rulesWindowIndex = children.FindIndex(c => c is BoxContainer box
+                && box.Children.OfType<Label>().Any(label => label.Text == expectedHeader));
+            Assert.That(rulesWindowIndex, Is.GreaterThan(0));
+            Assert.That(rulesWindowIndex, Is.EqualTo(children.Count - 1));
         });
     }
 

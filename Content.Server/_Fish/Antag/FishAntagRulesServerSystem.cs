@@ -6,19 +6,20 @@ using Content.Shared._Fish.Antag;
 using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Content.Shared.Roles;
-using Content.Shared.Roles.Components;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
 
 namespace Content.Server._Fish.Antag;
 
-public sealed partial class FishAntagRulesServerSystem : EntitySystem
+public sealed partial class FishAntagRulesServerSystem : SharedFishAntagRulesSystem
 {
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private ISharedPlayerManager _player = default!;
 
     private readonly Dictionary<EntityUid, (ICommonSession Session, HashSet<string> Rules)> _shownRules = new();
+    private readonly Dictionary<EntityUid, ICommonSession> _pendingRules = new();
+    private readonly List<(EntityUid MindId, ICommonSession Session)> _pendingBuffer = new();
 
     public override void Initialize()
     {
@@ -30,37 +31,59 @@ public sealed partial class FishAntagRulesServerSystem : EntitySystem
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
     }
 
-    /// <summary>
-    /// Показывает правила антагониста после его выбора для игрока.
-    /// </summary>
-    private void OnAntagSelected(ref AfterAntagEntitySelectedEvent args)
+    public override void Update(float frameTime)
     {
-        if (args.Session is not { } session || !_mind.TryGetMind(session, out var mindId, out var mind))
+        base.Update(frameTime);
+
+        if (_pendingRules.Count == 0)
             return;
 
-        ShowNewRules(mindId, mind, session);
+        _pendingBuffer.Clear();
+        foreach (var (mindId, session) in _pendingRules)
+        {
+            _pendingBuffer.Add((mindId, session));
+        }
+        _pendingRules.Clear();
+
+        foreach (var (mindId, session) in _pendingBuffer)
+        {
+            if (!Deleted(mindId) && TryComp<MindComponent>(mindId, out var mind))
+                ShowNewRules(mindId, mind, session);
+        }
+        _pendingBuffer.Clear();
     }
 
     /// <summary>
-    /// Показывает правила, когда игрок получает новую роль.
+    /// Ставит в очередь показ правил антагониста после его выбора для игрока.
+    /// </summary>
+    private void OnAntagSelected(ref AfterAntagEntitySelectedEvent args)
+    {
+        if (args.Session is not { } session || !_mind.TryGetMind(session, out var mindId, out _))
+            return;
+
+        _pendingRules[mindId] = session;
+    }
+
+    /// <summary>
+    /// Ставит в очередь показ правил, когда игрок получает новую роль.
     /// </summary>
     private void OnRoleAdded(RoleAddedEvent args)
     {
         if (args.Mind.UserId is not { } userId || !_player.TryGetSessionById(userId, out var session))
             return;
 
-        ShowNewRules(args.MindId, args.Mind, session);
+        _pendingRules[args.MindId] = session;
     }
 
     /// <summary>
-    /// Повторно показывает правила после подключения игрока к разуму.
+    /// Ставит в очередь повторный показ правил после подключения игрока к разуму.
     /// </summary>
     private void OnPlayerAttached(PlayerAttachedEvent args)
     {
-        if (!_mind.TryGetMind(args.Player, out var mindId, out var mind))
+        if (!_mind.TryGetMind(args.Player, out var mindId, out _))
             return;
 
-        ShowNewRules(mindId, mind, args.Player);
+        _pendingRules[mindId] = args.Player;
     }
 
     /// <summary>
@@ -71,7 +94,7 @@ public sealed partial class FishAntagRulesServerSystem : EntitySystem
         if (!_shownRules.TryGetValue(args.MindId, out var shownRules))
             return;
 
-        shownRules.Rules.IntersectWith(GetMindRules(args.Mind));
+        shownRules.Rules.IntersectWith(GetMindRuleIds(args.Mind));
         if (shownRules.Rules.Count == 0)
             _shownRules.Remove(args.MindId);
     }
@@ -81,6 +104,8 @@ public sealed partial class FishAntagRulesServerSystem : EntitySystem
     /// </summary>
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent args)
     {
+        _pendingRules.Clear();
+        _pendingBuffer.Clear();
         _shownRules.Clear();
     }
 
@@ -92,7 +117,7 @@ public sealed partial class FishAntagRulesServerSystem : EntitySystem
         if (session.Status is SessionStatus.Disconnected or SessionStatus.Zombie)
             return;
 
-        var rules = GetMindRules(mind);
+        var rules = GetMindRuleIds(mind);
         if (rules.Count == 0)
             return;
 
@@ -123,24 +148,5 @@ public sealed partial class FishAntagRulesServerSystem : EntitySystem
 
         if (chatMessages.Count > 0)
             _chat.DispatchServerMessage(session, string.Join("\n\n", chatMessages));
-    }
-
-    /// <summary>
-    /// Собирает уникальные правила антагонистических ролей разума.
-    /// </summary>
-    private List<string> GetMindRules(MindComponent mind)
-    {
-        var rules = new List<string>();
-        foreach (var role in mind.MindRoleContainer.ContainedEntities)
-        {
-            if (!TryComp<MindRoleComponent>(role, out var mindRole) || mindRole.AntagPrototype is not { } antagId)
-                continue;
-
-            var locId = ProtoMan.Index(antagId).Rules?.Id;
-            if (!string.IsNullOrWhiteSpace(locId) && !rules.Contains(locId))
-                rules.Add(locId);
-        }
-
-        return rules;
     }
 }
