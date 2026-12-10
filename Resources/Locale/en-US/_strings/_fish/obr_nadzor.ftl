@@ -26,5 +26,5 @@ obr-nadzor-session-active = A remote control session is already active.
 obr-nadzor-no-station = Target station was not found.
 
 ent-FishActionObrNadzorRelease = end remote control
-    .desc = End the surveillance session, lift the Surveillance code on the station, and close console menus.
+    .desc = End the surveillance session, close console menus, and lift the Surveillance code on the station if no other active surveillance console remains on it.
     .suffix = Fish

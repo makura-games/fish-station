@@ -13,6 +13,7 @@ using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Actions;
 using Content.Shared.AlertLevel;
+using Content.Shared.DeviceNetwork;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.DeviceNetwork.Events;
 using Content.Shared.Medical.SuitSensors;
@@ -22,9 +23,12 @@ using Content.Shared.Power;
 using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Content.Shared.Station;
+using Content.Shared.SurveillanceCamera;
 using Content.Shared.SurveillanceCamera.Components;
 using Robust.Server.GameObjects;
+using Robust.Shared;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Fish.ObrNadzor;
@@ -163,6 +167,9 @@ public sealed class ObrNadzorIntegrationTests
         var camSys = server.System<SurveillanceCameraSystem>();
         var powerSys = server.System<PowerReceiverSystem>();
         var singletonServer = server.System<SingletonDeviceNetServerSystem>();
+        var client = pair.Client;
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(CVars.NetPVS, true));
 
         var stationMap = await pair.CreateTestMap();
         var consoleMap = await pair.CreateTestMap();
@@ -173,6 +180,7 @@ public sealed class ObrNadzorIntegrationTests
         var actor = EntityUid.Invalid;
         var apc = EntityUid.Invalid;
         var camera = EntityUid.Invalid;
+        var offCameraProp = EntityUid.Invalid;
         var crewServer = EntityUid.Invalid;
         var foreignSource = EntityUid.Invalid;
 
@@ -199,6 +207,9 @@ public sealed class ObrNadzorIntegrationTests
             var camComp = entMan.GetComponent<SurveillanceCameraComponent>(camera);
             camSys.SetActive(camera, true, camComp);
 
+            // Сущность далеко вне зоны обзора камеры проверяет отсутствие рекурсивного PVS-override на сетке станции.
+            offCameraProp = entMan.SpawnEntity("ToolboxElectrical", new EntityCoordinates(stationMap.Grid.Owner, 100, 100));
+
             crewServer = entMan.SpawnEntity("CrewMonitoringServer", stationCoords);
             powerSys.SetNeedsPower(crewServer, false);
             var consoleCoords = consoleMap.GridCoords;
@@ -218,6 +229,7 @@ public sealed class ObrNadzorIntegrationTests
         await server.WaitPost(() =>
         {
             var stationCoords = stationMap.GridCoords;
+            singletonServer.TryGetActiveServerAddress<CrewMonitoringServerComponent>(station, out _);
             var crewServerDevNet = entMan.GetComponent<DeviceNetworkComponent>(crewServer);
             var sensorPacket = new DeviceNetworkPacketEvent<SuitSensorStatusPayload>(
                 0,
@@ -299,9 +311,17 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(state.TargetStationId, Is.EqualTo(station.Id));
             Assert.That(state.ActiveCamera, Is.EqualTo(entMan.GetNetEntity(camera)));
             Assert.That(state.Cameras.ContainsKey(cameraAddress), Is.True);
-            Assert.That(state.HasCrewServer, Is.EqualTo(singletonServer.IsActiveServer(crewServer)));
-            if (state.HasCrewServer)
-                Assert.That(state.CrewSensors.Any(s => s.Name == "Test Crew"), Is.True);
+            Assert.That(singletonServer.IsActiveServer(crewServer), Is.True);
+            Assert.That(state.HasCrewServer, Is.True);
+            Assert.That(state.CrewSensors.Any(s => s.Name == "Test Crew"), Is.True);
+        });
+
+        await client.WaitAssertion(() =>
+        {
+            var gridNet = entMan.GetNetEntity(stationMap.Grid.Owner);
+            var offCameraNet = entMan.GetNetEntity(offCameraProp);
+            Assert.That(client.EntMan.TryGetEntity(gridNet, out _), Is.True);
+            Assert.That(client.EntMan.TryGetEntity(offCameraNet, out _), Is.False);
         });
 
         // После завершения блэкаута свет возвращён, но код Надзор ещё отсрочен на OversightDelay.
@@ -608,6 +628,179 @@ public sealed class ObrNadzorIntegrationTests
             Assert.That(comp.OperatorBody, Is.Null);
             Assert.That(alertLevel.IsLevelActive(station, NadzorLevelId), Is.False);
             Assert.That(entMan.HasComponent<ObrNadzorSessionComponent>(actor), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ConstructedCameraSubnetDisambiguationSharedViewersAndAccessRevocation()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var uiSys = server.System<UserInterfaceSystem>();
+        var nadzor = server.System<ObrNadzorSystem>();
+        var accessSystem = server.System<AccessSystem>();
+        var stationSys = server.System<StationSystem>();
+        var camSys = server.System<SurveillanceCameraSystem>();
+        var powerSys = server.System<PowerReceiverSystem>();
+        var playerMan = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
+
+        var stationMap = await pair.CreateTestMap();
+        var consoleMap = await pair.CreateTestMap();
+        var station = EntityUid.Invalid;
+        var console1 = EntityUid.Invalid;
+        var console2 = EntityUid.Invalid;
+        var actor = EntityUid.Invalid;
+        var actor2 = EntityUid.Invalid;
+        var camGeneral = EntityUid.Invalid;
+        var camConstructedEng = EntityUid.Invalid;
+
+        ProtoId<DeviceFrequencyPrototype> generalSubnet = "SurveillanceCameraGeneral";
+        ProtoId<DeviceFrequencyPrototype> engSubnet = "SurveillanceCameraEngineering";
+        ProtoId<DeviceFrequencyPrototype> secSubnet = "SurveillanceCameraSecurity";
+
+        var wrongSubnetSwitchResult = true;
+        var switchEngResult = false;
+        var invalidSubnetResult = true;
+        var refreshResult = false;
+        var disconnectResult = false;
+
+        await server.WaitPost(() =>
+        {
+            station = stationSys.InitializeNewStation(
+                new StationConfig { StationPrototype = "StandardNanotrasenStation", StationComponentOverrides = new() },
+                [stationMap.Grid.Owner]);
+
+            var stationCoords = stationMap.GridCoords;
+            entMan.SpawnEntity("CableApcExtension", stationCoords);
+            camGeneral = entMan.SpawnEntity("SurveillanceCameraGeneral", stationCoords);
+            powerSys.SetNeedsPower(camGeneral, false);
+            camSys.SetActive(camGeneral, true, entMan.GetComponent<SurveillanceCameraComponent>(camGeneral));
+
+            // Настраиваем построенную камеру через стандартный BUI (у неё ReceiveFrequency задаётся без ReceiveFrequencyId).
+            camConstructedEng = entMan.SpawnEntity("SurveillanceCameraConstructed", stationCoords);
+            powerSys.SetNeedsPower(camConstructedEng, false);
+            var engCamComp = entMan.GetComponent<SurveillanceCameraComponent>(camConstructedEng);
+            camSys.SetActive(camConstructedEng, true, engCamComp);
+
+            console1 = entMan.SpawnEntity(ConsoleId, consoleMap.GridCoords);
+            var c1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
+            c1.BlackoutDuration = TimeSpan.Zero;
+            c1.OversightDelay = TimeSpan.FromSeconds(10);
+
+            console2 = entMan.SpawnEntity(ConsoleId, consoleMap.GridCoords);
+            var c2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
+            c2.BlackoutDuration = TimeSpan.Zero;
+            c2.OversightDelay = TimeSpan.FromSeconds(10);
+
+            actor = entMan.SpawnEntity("MobHuman", consoleMap.GridCoords);
+            GrantCentralCommandAccess(entMan, accessSystem, actor);
+            var session = playerMan.Sessions.First();
+            playerMan.SetAttachedEntity(session, actor);
+
+            actor2 = entMan.SpawnEntity("MobHuman", consoleMap.GridCoords);
+            GrantCentralCommandAccess(entMan, accessSystem, actor2);
+        });
+
+        await pair.RunTicksSync(3);
+
+        await server.WaitPost(() =>
+        {
+            var c1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
+            var c2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
+
+            uiSys.OpenUi(camConstructedEng, SurveillanceCameraSetupUiKey.Camera, actor);
+            uiSys.RaiseUiMessage(camConstructedEng, SurveillanceCameraSetupUiKey.Camera,
+                new SurveillanceCameraSetupSetName("Constructed Eng") { Actor = actor, UiKey = SurveillanceCameraSetupUiKey.Camera });
+            // SurveillanceCameraEngineering — первый элемент setupAvailableNetworks у SurveillanceCameraConstructed.
+            uiSys.RaiseUiMessage(camConstructedEng, SurveillanceCameraSetupUiKey.Camera,
+                new SurveillanceCameraSetupSetNetwork(0) { Actor = actor, UiKey = SurveillanceCameraSetupUiKey.Camera });
+            var engDevNet = entMan.GetComponent<DeviceNetworkComponent>(camConstructedEng);
+            Assert.That(engDevNet.ReceiveFrequencyId, Is.Null);
+            Assert.That(engDevNet.ReceiveFrequency, Is.Not.Null);
+            Assert.That(engDevNet.Address, Is.Not.Empty);
+            var engAddress = engDevNet.Address;
+
+            uiSys.OpenUi(console1, ObrNadzorUiKey.Key, actor);
+            uiSys.OpenUi(console2, ObrNadzorUiKey.Key, actor);
+            Assert.That(nadzor.TryStartTakeover((console1, c1), actor, station.Id), Is.True);
+            Assert.That(nadzor.TryStartTakeover((console2, c2), actor2, station.Id), Is.True);
+
+            // Явно переданная неверная подсеть не должна подхватывать камеру из другой подсети.
+            wrongSubnetSwitchResult = nadzor.TrySwitchCamera((console1, c1), actor, engAddress, generalSubnet);
+            switchEngResult = nadzor.TrySwitchCamera((console1, c1), actor, engAddress, engSubnet);
+            Assert.That(nadzor.TrySwitchCamera((console2, c2), actor, engAddress, engSubnet), Is.True);
+
+            // Попытка выбрать несуществующую подсеть не должна отключать текущую камеру.
+            invalidSubnetResult = nadzor.TrySelectSubnet((console1, c1), actor, secSubnet);
+            refreshResult = nadzor.TryRefreshUi((console1, c1), actor);
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(wrongSubnetSwitchResult, Is.False);
+            Assert.That(switchEngResult, Is.True);
+            Assert.That(invalidSubnetResult, Is.False);
+            Assert.That(refreshResult, Is.True);
+
+            var c1 = entMan.GetComponent<ObrNadzorConsoleComponent>(console1);
+            Assert.That(c1.ActiveCamera, Is.EqualTo(camConstructedEng));
+
+            Assert.That(uiSys.TryGetUiState<ObrNadzorBuiState>(console1, ObrNadzorUiKey.Key, out var state), Is.True);
+            Assert.That(state, Is.Not.Null);
+            Assert.That(state!.Subnets.Contains(generalSubnet), Is.True);
+            Assert.That(state.Subnets.Contains(engSubnet), Is.True);
+            Assert.That(state.Cameras.ContainsValue("Constructed Eng"), Is.True);
+            Assert.That(camSys.IsGettingViewed(camConstructedEng), Is.True);
+        });
+
+        // Закрытие первой консоли не снимает подписку просмотра камеры, пока открыта вторая консоль.
+        await server.WaitPost(() =>
+        {
+            uiSys.CloseUi(console1, ObrNadzorUiKey.Key, actor);
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(uiSys.IsUiOpen(console1, ObrNadzorUiKey.Key, actor), Is.False);
+            Assert.That(uiSys.IsUiOpen(console2, ObrNadzorUiKey.Key, actor), Is.True);
+            Assert.That(camSys.IsGettingViewed(camConstructedEng), Is.True);
+        });
+
+        // Отключение камеры на второй консоли полностью снимает подписку зрителя.
+        await server.WaitPost(() =>
+        {
+            var c2 = entMan.GetComponent<ObrNadzorConsoleComponent>(console2);
+            disconnectResult = nadzor.TryDisconnectCamera((console2, c2), actor);
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(disconnectResult, Is.True);
+            Assert.That(camSys.IsGettingViewed(camConstructedEng), Is.False);
+        });
+
+        // Отзыв доступа у зрителя закрывает UI на ближайшем периодическом обновлении.
+        await server.WaitPost(() =>
+        {
+            var access = entMan.GetComponent<AccessComponent>(actor);
+            access.Tags.Remove(CentralCommandAccess);
+            entMan.Dirty(actor, access);
+        });
+
+        await pair.RunSeconds(2.2f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(uiSys.IsUiOpen(console2, ObrNadzorUiKey.Key, actor), Is.False);
         });
 
         await pair.CleanReturnAsync();

@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Client._Starlight;
 using Content.Client.Eye;
 using Content.Client.SurveillanceCamera;
@@ -5,6 +6,8 @@ using Content.Shared._Fish.ObrNadzor;
 using Content.Shared.DeviceNetwork;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client._Fish.ObrNadzor;
@@ -12,17 +15,17 @@ namespace Content.Client._Fish.ObrNadzor;
 [UsedImplicitly]
 public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
 {
-    private readonly EyeLerpingSystem _eyeLerpingSystem;
+    private readonly ObrNadzorCameraEyeSystem _cameraEyeSystem;
     private readonly SurveillanceCameraMonitorSystem _cameraMonitorSystem;
 
     private ObrNadzorWindow? _window;
-    private ObrNadzorConfirmWindow? _confirm;
+    private DefaultWindow? _confirm;
     private int? _selectedStationId;
     private EntityUid? _currentCamera;
 
     public ObrNadzorBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
-        _eyeLerpingSystem = EntMan.System<EyeLerpingSystem>();
+        _cameraEyeSystem = EntMan.System<ObrNadzorCameraEyeSystem>();
         _cameraMonitorSystem = EntMan.System<SurveillanceCameraMonitorSystem>();
     }
 
@@ -142,13 +145,13 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
 
         if (_currentCamera == null)
         {
-            _eyeLerpingSystem.AddEye(active.Value);
+            _cameraEyeSystem.AcquireCameraEye(Owner, active.Value);
             _currentCamera = active;
         }
         else if (_currentCamera != active)
         {
-            _eyeLerpingSystem.RemoveEye(_currentCamera.Value);
-            _eyeLerpingSystem.AddEye(active.Value);
+            _cameraEyeSystem.ReleaseCameraEye(Owner, _currentCamera.Value);
+            _cameraEyeSystem.AcquireCameraEye(Owner, active.Value);
             _currentCamera = active;
         }
 
@@ -164,7 +167,7 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
             return;
 
         _cameraMonitorSystem.RemoveTimer(Owner);
-        _eyeLerpingSystem.RemoveEye(_currentCamera.Value);
+        _cameraEyeSystem.ReleaseCameraEye(Owner, _currentCamera.Value);
         _currentCamera = null;
     }
 
@@ -174,15 +177,56 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
             return;
 
         _confirm?.Close();
-        _confirm = new ObrNadzorConfirmWindow();
-        _confirm.ConfirmText.SetMessage(Loc.GetString("obr-nadzor-confirm-text"));
-        _confirm.CancelButton.OnPressed += _ => _confirm.Close();
-        _confirm.ConfirmButton.OnPressed += _ =>
+
+        var confirmText = new RichTextLabel { HorizontalExpand = true };
+        confirmText.SetMessage(Loc.GetString("obr-nadzor-confirm-text"));
+
+        var cancelButton = new Button
+        {
+            Text = Loc.GetString("obr-nadzor-confirm-cancel"),
+            HorizontalExpand = true,
+            StyleClasses = { "OpenRight" },
+        };
+
+        var confirmButton = new Button
+        {
+            Text = Loc.GetString("obr-nadzor-confirm-ok"),
+            HorizontalExpand = true,
+            StyleClasses = { "Caution", "OpenLeft" },
+        };
+
+        var confirm = new DefaultWindow
+        {
+            Title = Loc.GetString("obr-nadzor-confirm-title"),
+            MinSize = new Vector2(360, 160),
+        };
+
+        confirm.Contents.AddChild(new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            Margin = new Thickness(12),
+            Children =
+            {
+                confirmText,
+                new BoxContainer
+                {
+                    Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                    HorizontalExpand = true,
+                    Margin = new Thickness(0, 16, 0, 0),
+                    Children = { cancelButton, confirmButton },
+                },
+            },
+        });
+
+        cancelButton.OnPressed += _ => confirm.Close();
+        confirmButton.OnPressed += _ =>
         {
             SendMessage(new ObrNadzorTakeoverBuiMsg(stationId));
-            _confirm.Close();
+            confirm.Close();
         };
-        _confirm.OpenCentered();
+
+        _confirm = confirm;
+        confirm.OpenCentered();
     }
 
     private void OnCameraSelected(string address, ProtoId<DeviceFrequencyPrototype>? subnet)
@@ -221,5 +265,61 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
         ClearActiveCamera();
         _confirm?.Close();
         _window = null;
+    }
+}
+
+/// <summary>
+/// Учёт открытых окон консоли надзора для одной камеры, чтобы закрытие одного окна
+/// не снимало клиентскую интерполяцию глаза, пока камеру показывает другое окно.
+/// </summary>
+public sealed class ObrNadzorCameraEyeSystem : EntitySystem
+{
+    [Dependency] private EyeLerpingSystem _eyeLerping = default!;
+
+    private readonly Dictionary<EntityUid, HashSet<EntityUid>> _cameraLeases = new();
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _cameraLeases.Clear();
+    }
+
+    public void AcquireCameraEye(EntityUid consoleOwner, EntityUid camera)
+    {
+        if (!Exists(camera))
+            return;
+
+        if (!_cameraLeases.TryGetValue(camera, out var owners))
+        {
+            owners = new HashSet<EntityUid>();
+            _cameraLeases[camera] = owners;
+        }
+        else
+        {
+            owners.RemoveWhere(id => !Exists(id) || Terminating(id));
+        }
+
+        var hadOwners = owners.Count > 0;
+        owners.Add(consoleOwner);
+
+        if (!hadOwners || !HasComp<LerpingEyeComponent>(camera))
+            _eyeLerping.AddEye(camera);
+    }
+
+    public void ReleaseCameraEye(EntityUid consoleOwner, EntityUid camera)
+    {
+        if (!_cameraLeases.TryGetValue(camera, out var owners))
+            return;
+
+        owners.Remove(consoleOwner);
+        owners.RemoveWhere(id => !Exists(id) || Terminating(id));
+
+        if (owners.Count > 0)
+            return;
+
+        _cameraLeases.Remove(camera);
+
+        if (Exists(camera))
+            _eyeLerping.RemoveEye(camera);
     }
 }

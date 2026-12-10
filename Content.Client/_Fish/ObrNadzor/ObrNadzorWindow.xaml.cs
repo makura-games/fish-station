@@ -455,6 +455,10 @@ public sealed partial class ObrNadzorWindow : DefaultWindow
             if (MathHelper.CloseToPercent(CrewSensorScroller.VScroll, CrewSensorScroller.VScrollTarget))
                 _tryToScrollToCrewFocus = false;
         }
+        else
+        {
+            _tryToScrollToCrewFocus = false;
+        }
     }
 
     private bool TryGetNextCrewScrollPosition([NotNullWhen(true)] out float? nextScrollPosition)

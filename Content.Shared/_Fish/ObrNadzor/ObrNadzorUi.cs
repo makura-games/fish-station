@@ -1,3 +1,4 @@
+using Content.Shared.Actions;
 using Content.Shared.DeviceNetwork;
 using Content.Shared.Medical.SuitSensors;
 using Robust.Shared.Prototypes;
@@ -73,3 +74,5 @@ public sealed class ObrNadzorDisconnectCameraBuiMsg : BoundUserInterfaceMessage;
 
 [Serializable, NetSerializable]
 public sealed class ObrNadzorRefreshBuiMsg : BoundUserInterfaceMessage;
+
+public sealed partial class ObrNadzorReleaseSessionEvent : InstantActionEvent;

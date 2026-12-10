@@ -7,13 +7,23 @@ using Content.Shared.Medical.SuitSensors;
 using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Content.Shared.SurveillanceCamera.Components;
-using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._Fish.ObrNadzor;
 
 public sealed partial class ObrNadzorSystem
 {
+    private static readonly HashSet<EntityUid> EmptyViewerSet = new();
+
+    private readonly Dictionary<(EntityUid Camera, EntityUid Player), HashSet<EntityUid>> _cameraViewerLeases = new();
+    private Dictionary<uint, ProtoId<DeviceFrequencyPrototype>>? _frequencyLookup;
+
+    private void OnPrototypesReloaded(PrototypesReloadedEventArgs ev)
+    {
+        if (ev.WasModified<DeviceFrequencyPrototype>())
+            _frequencyLookup = null;
+    }
+
     private void OnSwitchCameraMsg(Entity<ObrNadzorConsoleComponent> ent, ref ObrNadzorSwitchCameraBuiMsg args)
     {
         TrySwitchCamera(ent, args.Actor, args.Address, args.Subnet);
@@ -26,18 +36,12 @@ public sealed partial class ObrNadzorSystem
 
     private void OnDisconnectCameraMsg(Entity<ObrNadzorConsoleComponent> ent, ref ObrNadzorDisconnectCameraBuiMsg args)
     {
-        if (!CanControlConsole(ent, args.Actor))
-            return;
-
-        DisconnectCamera(ent, refreshUi: true);
+        TryDisconnectCamera(ent, args.Actor);
     }
 
     private void OnRefreshMsg(Entity<ObrNadzorConsoleComponent> ent, ref ObrNadzorRefreshBuiMsg args)
     {
-        if (!CanControlConsole(ent, args.Actor))
-            return;
-
-        RefreshUiState(ent);
+        TryRefreshUi(ent, args.Actor);
     }
 
     private void OnSurveillanceCameraDeactivate(Entity<ObrNadzorConsoleComponent> ent, ref SurveillanceCameraDeactivateEvent args)
@@ -53,7 +57,49 @@ public sealed partial class ObrNadzorSystem
         if (!ent.Comp.SessionActive || ent.Comp.TargetStation == null)
             return false;
 
-        return actor == ent.Comp.OperatorBody || HasConsoleAccess(ent, actor);
+        return HasConsoleAccess(ent, actor);
+    }
+
+    public bool CanDisconnectCamera(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        return CanControlConsole(ent, actor);
+    }
+
+    public bool TryDisconnectCamera(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        if (!CanDisconnectCamera(ent, actor))
+            return false;
+
+        DisconnectCamera(ent, refreshUi: true);
+        return true;
+    }
+
+    public bool CanRefreshUi(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        return CanControlConsole(ent, actor);
+    }
+
+    public bool TryRefreshUi(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    {
+        if (!CanRefreshUi(ent, actor))
+            return false;
+
+        RefreshUiState(ent);
+        return true;
+    }
+
+    public bool CanSelectSubnet(
+        Entity<ObrNadzorConsoleComponent> ent,
+        EntityUid actor,
+        ProtoId<DeviceFrequencyPrototype> subnet)
+    {
+        if (!CanControlConsole(ent, actor))
+            return false;
+
+        if (ent.Comp.TargetStation is not { } targetStation || !Exists(targetStation))
+            return false;
+
+        return HasOperationalCameraInSubnet(targetStation, subnet);
     }
 
     public bool TrySelectSubnet(
@@ -61,8 +107,12 @@ public sealed partial class ObrNadzorSystem
         EntityUid actor,
         ProtoId<DeviceFrequencyPrototype> subnet)
     {
-        if (!CanControlConsole(ent, actor))
+        if (!CanSelectSubnet(ent, actor, subnet))
+        {
+            if (CanControlConsole(ent, actor))
+                RefreshUiState(ent);
             return false;
+        }
 
         if (ent.Comp.ActiveSubnet == subnet)
             return true;
@@ -88,8 +138,17 @@ public sealed partial class ObrNadzorSystem
         if (string.IsNullOrEmpty(address))
             return false;
 
-        if (!TryFindStationCameraByAddress(targetStation, address, out var cameraUid, out var cameraComp, out var cameraSubnet))
+        if (!TryFindStationCameraByAddress(
+                targetStation,
+                address,
+                subnet ?? ent.Comp.ActiveSubnet,
+                strictSubnet: subnet != null,
+                out var cameraUid,
+                out var cameraComp,
+                out var cameraSubnet))
+        {
             return false;
+        }
 
         if (!IsCameraOperational(cameraUid, cameraComp))
             return false;
@@ -109,11 +168,17 @@ public sealed partial class ObrNadzorSystem
 
         if (oldCamera != null && Exists(oldCamera.Value))
         {
-            _surveillanceCameras.SwitchActiveViewers(oldCamera.Value, cameraUid, ent.Comp.ActiveViewers, ent.Owner);
+            foreach (var viewer in ent.Comp.ActiveViewers)
+            {
+                ReleaseCameraLease(ent.Owner, oldCamera.Value, viewer);
+            }
+
+            _surveillanceCameras.RemoveActiveViewers(oldCamera.Value, EmptyViewerSet, ent.Owner);
         }
-        else
+
+        foreach (var viewer in ent.Comp.ActiveViewers)
         {
-            _surveillanceCameras.AddActiveViewers(cameraUid, ent.Comp.ActiveViewers, ent.Owner);
+            AcquireCameraLease(ent.Owner, cameraUid, viewer);
         }
 
         ent.Comp.ActiveCamera = cameraUid;
@@ -125,7 +190,14 @@ public sealed partial class ObrNadzorSystem
     private void DisconnectCamera(Entity<ObrNadzorConsoleComponent> ent, bool refreshUi)
     {
         if (ent.Comp.ActiveCamera is { } activeCam && Exists(activeCam))
-            _surveillanceCameras.RemoveActiveViewers(activeCam, ent.Comp.ActiveViewers, ent.Owner);
+        {
+            foreach (var viewer in ent.Comp.ActiveViewers)
+            {
+                ReleaseCameraLease(ent.Owner, activeCam, viewer);
+            }
+
+            _surveillanceCameras.RemoveActiveViewers(activeCam, EmptyViewerSet, ent.Owner);
+        }
 
         ent.Comp.ActiveCamera = null;
         ent.Comp.ActiveCameraAddress = string.Empty;
@@ -150,73 +222,114 @@ public sealed partial class ObrNadzorSystem
         if (!ent.Comp.ActiveViewers.Add(player))
             return;
 
-        if (ent.Comp.TargetStation is { } station
-            && Exists(station)
-            && _station.GetLargestGrid(station) is { } grid
-            && Exists(grid))
-        {
-            ent.Comp.PvsOverrideGrid = grid;
-            if (_actorQuery.TryComp(player, out var actor))
-                _pvsOverride.AddSessionOverride(grid, actor.PlayerSession);
-        }
-
         if (ent.Comp.ActiveCamera is { } activeCam && Exists(activeCam))
-            _surveillanceCameras.AddActiveViewer(activeCam, player, ent.Owner);
+            AcquireCameraLease(ent.Owner, activeCam, player);
     }
 
-    private void RemoveViewer(Entity<ObrNadzorConsoleComponent> ent, EntityUid player, ICommonSession? sessionOverride = null)
+    private void RemoveViewer(Entity<ObrNadzorConsoleComponent> ent, EntityUid player)
     {
         if (!ent.Comp.ActiveViewers.Remove(player))
             return;
 
-        var session = sessionOverride;
-        if (session == null && _actorQuery.TryComp(player, out var actor))
-            session = actor.PlayerSession;
-
-        if (session != null && ent.Comp.PvsOverrideGrid is { } grid && Exists(grid))
-            _pvsOverride.RemoveSessionOverride(grid, session);
-
         if (ent.Comp.ActiveCamera is { } activeCam && Exists(activeCam))
-            _surveillanceCameras.RemoveActiveViewer(activeCam, player);
+        {
+            ReleaseCameraLease(ent.Owner, activeCam, player);
+            if (ent.Comp.ActiveViewers.Count == 0)
+                _surveillanceCameras.RemoveActiveViewers(activeCam, EmptyViewerSet, ent.Owner);
+        }
     }
 
     private void ClearAllViewers(Entity<ObrNadzorConsoleComponent> ent)
     {
         if (ent.Comp.ActiveViewers.Count == 0)
-        {
-            ent.Comp.PvsOverrideGrid = null;
             return;
-        }
 
-        var grid = ent.Comp.PvsOverrideGrid;
-        foreach (var viewer in ent.Comp.ActiveViewers)
+        if (ent.Comp.ActiveCamera is { } activeCam && Exists(activeCam))
         {
-            if (grid != null && Exists(grid.Value) && _actorQuery.TryComp(viewer, out var actor))
-                _pvsOverride.RemoveSessionOverride(grid.Value, actor.PlayerSession);
+            foreach (var viewer in ent.Comp.ActiveViewers)
+            {
+                ReleaseCameraLease(ent.Owner, activeCam, viewer);
+            }
+
+            _surveillanceCameras.RemoveActiveViewers(activeCam, EmptyViewerSet, ent.Owner);
         }
 
         ent.Comp.ActiveViewers.Clear();
-        ent.Comp.PvsOverrideGrid = null;
     }
 
-    private void UpdatePvsOverrideGrid(Entity<ObrNadzorConsoleComponent> ent, EntityUid newGrid)
+    private void AcquireCameraLease(EntityUid console, EntityUid camera, EntityUid player)
     {
-        if (ent.Comp.PvsOverrideGrid == newGrid)
-            return;
-
-        var oldGrid = ent.Comp.PvsOverrideGrid;
-        foreach (var viewer in ent.Comp.ActiveViewers)
+        var key = (camera, player);
+        if (!_cameraViewerLeases.TryGetValue(key, out var consoles))
         {
-            if (!_actorQuery.TryComp(viewer, out var actor))
-                continue;
-
-            if (oldGrid != null && Exists(oldGrid.Value))
-                _pvsOverride.RemoveSessionOverride(oldGrid.Value, actor.PlayerSession);
-
-            _pvsOverride.AddSessionOverride(newGrid, actor.PlayerSession);
+            consoles = new HashSet<EntityUid>();
+            _cameraViewerLeases[key] = consoles;
+        }
+        else
+        {
+            consoles.RemoveWhere(id => !Exists(id) || Terminating(id));
         }
 
-        ent.Comp.PvsOverrideGrid = newGrid;
+        consoles.Add(console);
+        _surveillanceCameras.AddActiveViewer(camera, player, console);
+    }
+
+    private void ReleaseCameraLease(EntityUid console, EntityUid camera, EntityUid player)
+    {
+        var key = (camera, player);
+        if (_cameraViewerLeases.TryGetValue(key, out var consoles))
+        {
+            consoles.Remove(console);
+            consoles.RemoveWhere(id => !Exists(id) || Terminating(id));
+            if (consoles.Count > 0)
+                return;
+
+            _cameraViewerLeases.Remove(key);
+        }
+
+        _surveillanceCameras.RemoveActiveViewer(camera, player, console);
+    }
+
+    private bool HasOperationalCameraInSubnet(EntityUid targetStation, ProtoId<DeviceFrequencyPrototype> subnet)
+    {
+        var query = AllEntityQuery<SurveillanceCameraComponent, DeviceNetworkComponent>();
+        while (query.MoveNext(out var camUid, out var camComp, out var devNet))
+        {
+            if (!IsCameraOperational(camUid, camComp))
+                continue;
+
+            if (_station.GetOwningStation(camUid) != targetStation)
+                continue;
+
+            if (ResolveCameraSubnet(devNet) == subnet)
+                return true;
+        }
+
+        return false;
+    }
+
+    private ProtoId<DeviceFrequencyPrototype>? ResolveCameraSubnet(DeviceNetworkComponent devNet)
+    {
+        if (devNet.ReceiveFrequencyId != null)
+            return devNet.ReceiveFrequencyId;
+
+        if (devNet.ReceiveFrequency is not { } numericFreq)
+            return null;
+
+        if (_frequencyLookup == null)
+        {
+            var lookup = new Dictionary<uint, ProtoId<DeviceFrequencyPrototype>>();
+            foreach (var proto in _proto.EnumeratePrototypes<DeviceFrequencyPrototype>())
+            {
+                lookup.TryAdd(proto.Frequency, proto.ID);
+            }
+
+            _frequencyLookup = lookup;
+        }
+
+        return _frequencyLookup.TryGetValue(numericFreq, out var protoId)
+            ? (ProtoId<DeviceFrequencyPrototype>?) protoId
+            : null;
     }
 
     private void CollectStationCameras(
@@ -234,7 +347,7 @@ public sealed partial class ObrNadzorSystem
             if (_station.GetOwningStation(camUid) != targetStation)
                 continue;
 
-            if (devNet.ReceiveFrequencyId is not { } freqId)
+            if (ResolveCameraSubnet(devNet) is not { } freqId)
                 continue;
 
             subnets.Add(freqId);
@@ -259,7 +372,7 @@ public sealed partial class ObrNadzorSystem
             if (_station.GetOwningStation(camUid) != targetStation)
                 continue;
 
-            if (devNet.ReceiveFrequencyId != activeSubnet)
+            if (ResolveCameraSubnet(devNet) != activeSubnet)
                 continue;
 
             if (string.IsNullOrEmpty(devNet.Address))
@@ -289,6 +402,8 @@ public sealed partial class ObrNadzorSystem
     private bool TryFindStationCameraByAddress(
         EntityUid targetStation,
         string address,
+        ProtoId<DeviceFrequencyPrototype>? preferredSubnet,
+        bool strictSubnet,
         out EntityUid cameraUid,
         out SurveillanceCameraComponent cameraComp,
         out ProtoId<DeviceFrequencyPrototype>? subnet)
@@ -296,6 +411,10 @@ public sealed partial class ObrNadzorSystem
         cameraUid = default;
         cameraComp = default!;
         subnet = null;
+
+        EntityUid? fallbackUid = null;
+        SurveillanceCameraComponent? fallbackComp = null;
+        ProtoId<DeviceFrequencyPrototype>? fallbackSubnet = null;
 
         var query = AllEntityQuery<SurveillanceCameraComponent, DeviceNetworkComponent>();
         while (query.MoveNext(out var uid, out var cam, out var devNet))
@@ -306,9 +425,36 @@ public sealed partial class ObrNadzorSystem
             if (_station.GetOwningStation(uid) != targetStation)
                 continue;
 
-            cameraUid = uid;
-            cameraComp = cam;
-            subnet = devNet.ReceiveFrequencyId;
+            var camSubnet = ResolveCameraSubnet(devNet);
+            if (preferredSubnet != null)
+            {
+                if (camSubnet == preferredSubnet)
+                {
+                    cameraUid = uid;
+                    cameraComp = cam;
+                    subnet = camSubnet;
+                    return true;
+                }
+
+                if (strictSubnet)
+                    continue;
+            }
+
+            if (fallbackUid == null)
+            {
+                fallbackUid = uid;
+                fallbackComp = cam;
+                fallbackSubnet = camSubnet;
+                if (preferredSubnet == null)
+                    break;
+            }
+        }
+
+        if (fallbackUid != null && fallbackComp != null)
+        {
+            cameraUid = fallbackUid.Value;
+            cameraComp = fallbackComp;
+            subnet = fallbackSubnet;
             return true;
         }
 

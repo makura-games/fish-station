@@ -1,7 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server._Sunrise.AnnouncementSpeaker;
 using Content.Server.Actions;
-using Content.Server.Chat.Systems;
+using Content.Server.Chat.Managers;
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.Medical.CrewMonitoring;
 using Content.Server.Power.Components;
@@ -12,6 +13,8 @@ using Content.Shared._Fish.ObrNadzor;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.AlertLevel;
+using Content.Shared.Chat;
+using Content.Shared.DeviceNetwork;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs;
@@ -26,11 +29,11 @@ using Content.Shared.SurveillanceCamera.Components;
 using Content.Shared.Tag;
 using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
-using Robust.Server.GameStates;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._Fish.ObrNadzor;
 
@@ -39,12 +42,12 @@ public sealed partial class ObrNadzorSystem : EntitySystem
     [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private ActionsSystem _actions = default!;
     [Dependency] private AlertLevelSystem _alertLevel = default!;
+    [Dependency] private AnnouncementSpeakerSystem _announcementSpeaker = default!;
     [Dependency] private ApcSystem _apc = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
-    [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private IChatManager _chatManager = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IPrototypeManager _proto = default!;
-    [Dependency] private PvsOverrideSystem _pvsOverride = default!;
     [Dependency] private SingletonDeviceNetServerSystem _singletonServer = default!;
     [Dependency] private SharedStationSystem _station = default!;
     [Dependency] private SurveillanceCameraSystem _surveillanceCameras = default!;
@@ -54,7 +57,6 @@ public sealed partial class ObrNadzorSystem : EntitySystem
 
     [Dependency] private EntityQuery<AccessReaderComponent> _accessReaderQuery = default!;
     [Dependency] private EntityQuery<ActiveRadioComponent> _activeRadioQuery = default!;
-    [Dependency] private EntityQuery<ActorComponent> _actorQuery = default!;
     [Dependency] private EntityQuery<ApcComponent> _apcQuery = default!;
     [Dependency] private EntityQuery<ApcPowerReceiverComponent> _powerReceiverQuery = default!;
     [Dependency] private EntityQuery<DeviceNetworkComponent> _deviceNetQuery = default!;
@@ -106,6 +108,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         SubscribeLocalEvent<PlayerDetachedEvent>(OnAnyPlayerDetached);
         SubscribeLocalEvent<RadioReceiveAttemptEvent>(OnRadioReceiveAttempt);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        _proto.PrototypesReloaded += OnPrototypesReloaded;
     }
 
     public override void Update(float frameTime)
@@ -121,25 +124,29 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         var query = EntityQueryEnumerator<ObrNadzorConsoleComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
-            if (!comp.SessionActive)
-                continue;
-
             if (!_ui.IsUiOpen(uid, ObrNadzorUiKey.Key))
                 continue;
 
-            RefreshUiState((uid, comp));
+            RevokeUnauthorizedViewers((uid, comp));
+
+            if (comp.SessionActive && _ui.IsUiOpen(uid, ObrNadzorUiKey.Key))
+                RefreshUiState((uid, comp));
         }
     }
 
     public override void Shutdown()
     {
         base.Shutdown();
+        _proto.PrototypesReloaded -= OnPrototypesReloaded;
         CancelPendingBlackouts();
+        _cameraViewerLeases.Clear();
+        _frequencyLookup = null;
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
         CancelPendingBlackouts();
+        _cameraViewerLeases.Clear();
     }
 
     private void OnAnyPlayerDetached(PlayerDetachedEvent ev)
@@ -148,7 +155,7 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         while (query.MoveNext(out var uid, out var comp))
         {
             if (comp.ActiveViewers.Contains(ev.Entity))
-                RemoveViewer((uid, comp), ev.Entity, ev.Player);
+                RemoveViewer((uid, comp), ev.Entity);
 
             if (comp.OperatorBody == ev.Entity)
                 EndSession((uid, comp));
@@ -290,11 +297,23 @@ public sealed partial class ObrNadzorSystem : EntitySystem
             {
                 EnsureComp<NavMapComponent>(targetGrid.Value);
                 EnsureComp<SurveillanceCameraMapComponent>(targetGrid.Value);
-                UpdatePvsOverrideGrid(ent, targetGrid.Value);
+            }
+
+            if (ent.Comp.ActiveCamera is { } currentCam
+                && (!Exists(currentCam)
+                    || !_cameraQuery.TryComp(currentCam, out var currentCamComp)
+                    || _station.GetOwningStation(currentCam) != targetStation
+                    || !IsCameraOperational(currentCam, currentCamComp)))
+            {
+                DisconnectCamera(ent, refreshUi: false);
             }
 
             CollectStationCameras(ent, targetStation, subnets, cameras);
             crewSensors = CollectStationCrewSensors(targetStation, out hasCrewServer);
+        }
+        else if (ent.Comp.ActiveCamera != null)
+        {
+            DisconnectCamera(ent, refreshUi: false);
         }
 
         NetEntity? activeCameraNet = null;
@@ -370,5 +389,17 @@ public sealed partial class ObrNadzorSystem : EntitySystem
         var access = _access.FindAccessTags(actor, accessSources);
         _access.FindStationRecordKeys(actor, out var stationKeys, accessSources);
         return _access.IsAllowed(access, stationKeys, ent.Owner, reader);
+    }
+
+    private void RevokeUnauthorizedViewers(Entity<ObrNadzorConsoleComponent> ent)
+    {
+        var actors = _ui.GetActors(ent.Owner, ObrNadzorUiKey.Key).ToList();
+        foreach (var viewer in actors)
+        {
+            if (HasConsoleAccess(ent, viewer))
+                continue;
+
+            _ui.CloseUi(ent.Owner, ObrNadzorUiKey.Key, viewer);
+        }
     }
 }

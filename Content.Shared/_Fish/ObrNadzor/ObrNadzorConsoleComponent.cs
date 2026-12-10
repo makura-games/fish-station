@@ -88,16 +88,10 @@ public sealed partial class ObrNadzorConsoleComponent : Component
     public ProtoId<DeviceFrequencyPrototype>? ActiveSubnet;
 
     /// <summary>
-    /// Игроки, у которых сейчас открыт интерфейс консоли и подключён обзор активной камеры / PVS целевого грида.
+    /// Игроки, у которых сейчас открыт интерфейс консоли и подключён обзор активной камеры.
     /// </summary>
     [ViewVariables]
     public HashSet<EntityUid> ActiveViewers = new();
-
-    /// <summary>
-    /// Сетка целевой станции, для которой выдан PVS-оверрайд активным зрителям.
-    /// </summary>
-    [ViewVariables]
-    public EntityUid? PvsOverrideGrid;
 }
 
 /// <summary>
@@ -117,4 +111,41 @@ public sealed partial class ObrNadzorSessionComponent : Component
     /// </summary>
     [ViewVariables]
     public bool Ending;
+}
+
+/// <summary>
+/// Хранит временный перехват станционных радиоканалов, выданный оператору консоли надзора на время активной сессии.
+/// </summary>
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+public sealed partial class ObrNadzorOperatorComponent : Component
+{
+    /// <summary>
+    /// Консоль надзора, управляющая этой сессией оператора.
+    /// </summary>
+    [ViewVariables, AutoNetworkedField]
+    public EntityUid Console;
+
+    /// <summary>
+    /// Целевая станция, каналы которой перехватывает оператор.
+    /// </summary>
+    [ViewVariables]
+    public EntityUid? TargetStation;
+
+    [ViewVariables]
+    public bool HadIntrinsicRadioReceiver;
+
+    [ViewVariables]
+    public bool HadActiveRadio;
+
+    [ViewVariables]
+    public HashSet<ProtoId<RadioChannelPrototype>> ObservedChannels = new();
+
+    [ViewVariables]
+    public HashSet<ProtoId<RadioChannelPrototype>> PreviousChannels = new();
+
+    [ViewVariables]
+    public bool PreviousReceiveAllChannels;
+
+    [ViewVariables]
+    public bool PreviousGlobalReceive;
 }

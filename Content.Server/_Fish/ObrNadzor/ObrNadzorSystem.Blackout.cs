@@ -1,7 +1,11 @@
+using System.Linq;
 using System.Threading;
 using Content.Server.Power.Components;
 using Content.Shared.AlertLevel;
+using Content.Shared.Chat;
+using Content.Shared.Station.Components;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 using Timer = Robust.Shared.Timing.Timer;
 
 namespace Content.Server._Fish.ObrNadzor;
@@ -173,14 +177,19 @@ public sealed partial class ObrNadzorSystem
             ("name", detail.LocalizedName),
             ("announcement", _alertLevel.AlertLevelAnnouncement(detail)));
 
-        _chat.DispatchStationAnnouncement(
-            station,
-            announcement,
-            sender: sender,
-            playDefault: false,
-            playTts: true,
-            playDefaultSound: false,
-            colorOverride: detail.Color);
+        // Отправляем сообщение в чат всем игрокам станции напрямую, чтобы отсутствие рабочих динамиков не блокировало оповещение.
+        if (TryComp(station, out StationDataComponent? stationData))
+        {
+            var wrappedMessage = Loc.GetString(
+                "chat-manager-sender-announcement-wrap-message",
+                ("sender", sender),
+                ("message", FormattedMessage.EscapeText(announcement)));
+            var filter = _station.GetInStation(stationData);
+            if (filter.Recipients.Any())
+                _chatManager.ChatMessageToManyFiltered(filter, ChatChannel.Radio, announcement, wrappedMessage, station, false, true, detail.Color);
+        }
+
+        _announcementSpeaker.DispatchAnnouncementToSpeakers(station, announcement);
     }
 
     private void RestoreBlackout(HashSet<EntityUid> disabled)
