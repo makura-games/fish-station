@@ -47,6 +47,8 @@
   - type: Action
     useDelay: 120
     itemIconStyle: NoItem
-    icon: Interface/Actions/zombie-turn.png
+  - type: Sprite
+    layers:
+    - texture: Interface/Actions/zombie-turn.png
   - type: InstantAction
     event: !type:MimicReproduceActionEvent
