@@ -144501,15 +144501,7 @@ entities:
           ents:
           - 33154
           - 33153
-          - 32785
-          - 19822
           - 10986
-          - 10992
-          - 10991
-          - 10990
-          - 10989
-          - 10997
-          - 10996
           - 10993
           - 10988
           - 10984
@@ -147687,40 +147679,6 @@ entities:
       pos: -43.5,-10.5
     - type: OreSilo
       range: 200
-- proto: MagazineBatteryLr60
-  entities:
-  - uid: 10989
-    components:
-    - type: Transform
-      parent: 10982
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 10982
-  - uid: 10990
-    components:
-    - type: Transform
-      parent: 10982
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 10982
-  - uid: 10991
-    components:
-    - type: Transform
-      parent: 10982
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 10982
-  - uid: 10992
-    components:
-    - type: Transform
-      parent: 10982
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 10982
 - proto: MaintenanceFluffSpawner
   entities:
   - uid: 19334
@@ -240741,24 +240699,6 @@ entities:
     - type: Transform
       parent: 32164
       pos: 13.5,-0.5
-- proto: WeaponDisablerSMG
-  entities:
-  - uid: 19822
-    components:
-    - type: Transform
-      parent: 10982
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 10982
-  - uid: 32785
-    components:
-    - type: Transform
-      parent: 10982
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 10982
 - proto: WeaponEnergyGunPistol
   entities:
   - uid: 33153
@@ -240961,24 +240901,6 @@ entities:
       - 31339
       - 31341
       - 31342
-- proto: WeaponGunLaserCarbineAutomatic
-  entities:
-  - uid: 10996
-    components:
-    - type: Transform
-      parent: 10982
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 10982
-  - uid: 10997
-    components:
-    - type: Transform
-      parent: 10982
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 10982
 - proto: WeaponLaserCarbinePractice
   entities:
   - uid: 31346

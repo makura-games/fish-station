@@ -195,7 +195,7 @@
     slots:
       cell_slot:
         name: power-cell-slot-component-slot-name-default
-        startingItem: PowerCellNanoTrasen
+        startingItem: PowerCellHigh # Fish-edit - ставим батарейку высокой ёмкости
         whitelist:
           tags:
             - PowerCell

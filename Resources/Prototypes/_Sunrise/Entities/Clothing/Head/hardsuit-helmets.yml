@@ -74,7 +74,7 @@
     lightingColor: '#D61B1B26'
 
 - type: entity
-  parent: [ ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase, BaseSunriseHardsuitHelmetNVD, FishHardsuitHelmetNightVisionCyan ] # Fish-edit - ПНВ для командирского костюма химзащиты.
+  parent: [ ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase, BaseSunriseHardsuitHelmetNVD, FishHardsuitHelmetNightVisionAmber ] # Fish-edit - ПНВ для командирского костюма химзащиты.
   id: ClothingHeadHelmetCBURNLeader
   categories: [ HideSpawnMenu ]
   name: cburn commander helmet
@@ -96,8 +96,13 @@
       - state: equipped-head
       - state: equipped-head-unshaded
         shader: unshaded
+  # Fish-start
   - type: PointLight
-    color: orange
+    # color: orange
+    color: "#ffc267"
+    radius: 6
+    energy: 2
+  # Fish-end
   - type: PressureProtection
     highPressureMultiplier: 0.08
     lowPressureMultiplier: 1000

@@ -114777,10 +114777,7 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 8774
-          - 877
-          - 968
-          - 969
+          - 46347
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -114810,10 +114807,7 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 8873
-          - 25305
-          - 25306
-          - 25300
+          - 46348
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -191345,52 +191339,6 @@ entities:
       pos: -26.5,-29.5
     - type: OreSilo
       range: 300
-- proto: MagazineBatteryLr60
-  entities:
-  - uid: 877
-    components:
-    - type: Transform
-      parent: 43097
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 43097
-  - uid: 968
-    components:
-    - type: Transform
-      parent: 43097
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 43097
-  - uid: 970
-    components:
-    - type: Transform
-      parent: 969
-    - type: Physics
-      canCollide: False
-  - uid: 25300
-    components:
-    - type: Transform
-      parent: 43099
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 43099
-  - uid: 25305
-    components:
-    - type: Transform
-      parent: 43099
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 43099
-  - uid: 25974
-    components:
-    - type: Transform
-      parent: 25306
-    - type: Physics
-      canCollide: False
 - proto: MagazineBoxBelt127Artillery
   entities:
   - uid: 34502
@@ -306171,24 +306119,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 29.365171,20.496206
-- proto: WeaponDisablerSMG
-  entities:
-  - uid: 8774
-    components:
-    - type: Transform
-      parent: 43097
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 43097
-  - uid: 8873
-    components:
-    - type: Transform
-      parent: 43099
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 43099
 - proto: WeaponEnergyTurretAI
   entities:
   - uid: 21689
@@ -306662,36 +306592,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -68.534836,-7.313898
-- proto: WeaponGunLaserCarbineAutomatic
-  entities:
-  - uid: 969
-    components:
-    - type: Transform
-      parent: 43097
-    - type: ContainerContainer
-      containers:
-        gun_magazine: !type:ContainerSlot
-          ent: 970
-          showEnts: False
-          occludes: True
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 43097
-  - uid: 25306
-    components:
-    - type: Transform
-      parent: 43099
-    - type: ContainerContainer
-      containers:
-        gun_magazine: !type:ContainerSlot
-          ent: 25974
-          showEnts: False
-          occludes: True
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 43099
 - proto: WeaponLaserCarbinePractice
   entities:
   - uid: 1215
@@ -309908,4 +309808,22 @@ entities:
     - type: Transform
       parent: 2
       pos: -25.763002,58.31005
+- proto: WeaponEnergyGunPistol
+  entities:
+  - uid: 46347
+    components:
+    - type: Transform
+      parent: 43097
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 43097
+  - uid: 46348
+    components:
+    - type: Transform
+      parent: 43099
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 43099
 ...

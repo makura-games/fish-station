@@ -23,7 +23,7 @@
           - FitsHardsuit
 
 - type: entity
-  parent: ClothingOuterHardsuitCBURN
+  parent: [ HardsuitSlotAmpulaCombat, ClothingOuterHardsuitCBURN ]  # Fish-edit
   id: ClothingOuterHardsuitCBURNLeader
   name: CBURN commander exosuit
   description: A lightweight yet strong exosuit used for special cleanup operations.

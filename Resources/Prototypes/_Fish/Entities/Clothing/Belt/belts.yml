@@ -1,0 +1,28 @@
+- type: entity
+  parent: [ ClothingBeltMedicalEMT, ContentsExplosionResistanceBase ] # защиту от взрывов на поясе получает содержимое, а не носитель
+  id: FishClothingBeltMedicalSpecial
+  name: special medical belt
+  suffix: Fish, Filled
+  components:
+  - type: ExplosionResistance
+    damageCoefficient: 0.01
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+      - 0,0,7,1
+      - 9,0,9,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: Gauze
+        - id: RedBrutePack
+        - id: RedPunctPack
+        - id: RedOintment
+        - id: Blueointment20
+        - id: MedicatedSuture
+        - id: PillCanisterTricordrazine
+        - id: PillCanisterPotassiumIodide
+        - id: PillCanisterDylovene
+        - id: PillCanisterHyronalin
+        - id: AdvancedJetInjector

@@ -21,3 +21,11 @@ ent-FishPouchMedicalBluespace = блюспейс медицинский подс
 ent-FishPouchMedicalSyndicate = медицинский подсумок Синдиката
     .suffix = { ent-FishPouchMedical.suffix }
     .desc = Кроваво-красный подсумок для переноски флаконов с лекарствами и не только.
+
+ent-FishPouchMedicalNanotrasenFilled = { ent-FishPouchMedicalNanotrasen }
+    .desc = { ent-FishPouchMedicalNanotrasen.desc }
+    .suffix = Fish, Заполненный
+
+ent-FishPouchMedicalBluespaceFilled = { ent-FishPouchMedicalBluespace }
+    .desc = { ent-FishPouchMedicalBluespace.desc }
+    .suffix = Fish, Заполненный

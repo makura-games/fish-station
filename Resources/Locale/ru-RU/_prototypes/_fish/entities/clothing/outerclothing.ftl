@@ -6,6 +6,10 @@ ent-ClothingOuterHardsuitDeathsquadFish = { ent-ClothingOuterHardsuitDeathsquad 
     .desc = { ent-ClothingOuterHardsuitDeathsquad.desc }
     .suffix = Fish
 
+ent-FishClothingOuterHardsuitQuartermaster = скафандр квартирмейстера
+    .desc = Улучшенная версия утилизаторского скафандра, созданная специально для квартирмейстеров для защиты от космических угроз.
+    .suffix = Fish
+
 ent-ClothingOuterRobesSectoralJudgeFish = Мантия Секторального Суда
     .desc = Мантия Секторального Суда. Она придаёт огромный авторитет своему владельцу.
     .suffix = Fish
@@ -20,4 +24,32 @@ ent-FishClothingOuterHardsuitCentcomBlack = скафандр C-115M
 
 ent-FishClothingOuterCoatSpecOps = бронированная шинель
     .desc = Шинель, сотканная специально под Офицера, из качественной тёмной ткани со скрытой защитой из карбонита кремния. На правом нагрудном кармане изображена величественная эмблема NanoTrasen. Такую шинель носят только достойные.
+    .suffix = Fish
+
+ent-FishClothingOuterHardsuitCBURN = { ent-ClothingOuterHardsuitCBURN }
+    .desc = { ent-ClothingOuterHardsuitCBURN.desc }
+    .suffix = Fish
+
+ent-FishClothingOuterHardsuitERTLeader = { ent-ClothingOuterHardsuitERTLeader }
+    .desc = { ent-ClothingOuterHardsuitERTLeader.desc }
+    .suffix = Fish
+
+ent-FishClothingOuterHardsuitERTChaplain = { ent-ClothingOuterHardsuitERTChaplain }
+    .desc = { ent-ClothingOuterHardsuitERTChaplain.desc }
+    .suffix = Fish
+
+ent-FishClothingOuterHardsuitERTEngineer = { ent-ClothingOuterHardsuitERTEngineer }
+    .desc = { ent-ClothingOuterHardsuitERTEngineer.desc }
+    .suffix = Fish
+
+ent-FishClothingOuterHardsuitERTMedical = { ent-ClothingOuterHardsuitERTMedical }
+    .desc = { ent-ClothingOuterHardsuitERTMedical.desc }
+    .suffix = Fish
+
+ent-FishClothingOuterHardsuitERTSecurity = { ent-ClothingOuterHardsuitERTSecurity }
+    .desc = { ent-ClothingOuterHardsuitERTSecurity.desc }
+    .suffix = Fish
+
+ent-FishClothingOuterHardsuitERTJanitor = { ent-ClothingOuterHardsuitERTJanitor }
+    .desc = { ent-ClothingOuterHardsuitERTJanitor.desc }
     .suffix = Fish
