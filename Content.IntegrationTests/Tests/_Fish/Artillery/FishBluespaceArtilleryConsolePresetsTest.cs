@@ -3,11 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._Fish.Artillery;
+using Content.Server.Salvage.Expeditions;
 using Content.Shared._Fish.Artillery;
 using Content.Shared._Sunrise.BluespaceArtillery;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Roles;
+using Content.Shared.Shuttles.Components;
+using Content.Shared.Shuttles.Systems;
+using Content.Shared.Station.Components;
 using Content.Shared.Tag;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -86,7 +90,12 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
 
         EntityUid console = default;
         EntityUid actor = default;
-        Entity<MapGridComponent> nearGrid = default;
+        Entity<MapGridComponent> asteroidGrid = default;
+        Entity<MapGridComponent> stationGrid = default;
+        Entity<MapGridComponent> iffShuttleGrid = default;
+        Entity<MapGridComponent> salvageShuttleGrid = default;
+        Entity<MapGridComponent> podShuttleGrid = default;
+        Entity<MapGridComponent> stealthShuttleGrid = default;
         Entity<MapGridComponent> farGrid = default;
 
         var selectValidMode = false;
@@ -96,8 +105,13 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
         var logCountBeforeCanFire = 0;
         var canFireResult = true;
         var logCountAfterCanFire = -1;
-        var selectNearResult = false;
+        var selectAsteroidResult = true;
+        var selectStealthResult = true;
         var selectFarResult = true;
+        var selectStationResult = false;
+        var selectSalvageShuttleResult = false;
+        var selectPodShuttleResult = false;
+        var selectIffShuttleResult = false;
         var setCoordsInvalidResult = true;
         var setCoordsValidResult = false;
         var setPreviewResult = false;
@@ -107,6 +121,7 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
             var artillerySys = entMan.System<BluespaceArtillerySystem>();
             var accessSys = entMan.System<SharedAccessSystem>();
             var mapSys = entMan.System<SharedMapSystem>();
+            var shuttleSys = entMan.System<SharedShuttleSystem>();
             var xformSys = entMan.System<SharedTransformSystem>();
 
             console = entMan.SpawnEntity("FishBluespaceArtilleryConsole", new MapCoordinates(Vector2.Zero, map.MapId));
@@ -125,18 +140,41 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
             canFireResult = artillerySys.CanFire((console, consoleComp), actor, quiet: true);
             logCountAfterCanFire = accessReader.AccessLog.Count;
 
-            nearGrid = mapSys.CreateGridEntity(map.MapId);
+            asteroidGrid = mapSys.CreateGridEntity(map.MapId);
+            stationGrid = mapSys.CreateGridEntity(map.MapId);
+            entMan.EnsureComponent<StationMemberComponent>(stationGrid);
+
+            iffShuttleGrid = mapSys.CreateGridEntity(map.MapId);
+            shuttleSys.SetIFFColor(iffShuttleGrid, IFFComponent.IFFColor);
+
+            salvageShuttleGrid = mapSys.CreateGridEntity(map.MapId);
+            entMan.EnsureComponent<SalvageShuttleComponent>(salvageShuttleGrid);
+
+            podShuttleGrid = mapSys.CreateGridEntity(map.MapId);
+
+            stealthShuttleGrid = mapSys.CreateGridEntity(map.MapId);
+            shuttleSys.AddIFFFlag(stealthShuttleGrid, IFFFlags.HideLabel);
+
             farGrid = mapSys.CreateGridEntity(map.MapId);
+            shuttleSys.SetIFFColor(farGrid, IFFComponent.IFFColor);
             xformSys.SetWorldPosition(farGrid, new Vector2(SharedBluespaceArtillerySystem.MaxRadarRange + 500f, 0f));
 
             for (var x = 0; x < 5; x++)
             {
                 for (var y = 0; y < 5; y++)
                 {
-                    mapSys.SetTile(nearGrid, nearGrid, new Vector2i(x, y), new Tile(1));
+                    mapSys.SetTile(asteroidGrid, asteroidGrid, new Vector2i(x, y), new Tile(1));
+                    mapSys.SetTile(stationGrid, stationGrid, new Vector2i(x, y), new Tile(1));
+                    mapSys.SetTile(iffShuttleGrid, iffShuttleGrid, new Vector2i(x, y), new Tile(1));
+                    mapSys.SetTile(salvageShuttleGrid, salvageShuttleGrid, new Vector2i(x, y), new Tile(1));
+                    mapSys.SetTile(podShuttleGrid, podShuttleGrid, new Vector2i(x, y), new Tile(1));
+                    mapSys.SetTile(stealthShuttleGrid, stealthShuttleGrid, new Vector2i(x, y), new Tile(1));
                     mapSys.SetTile(farGrid, farGrid, new Vector2i(x, y), new Tile(1));
                 }
             }
+
+            entMan.SpawnEntity("ComputerShuttleSyndie", new EntityCoordinates(podShuttleGrid, 2.5f, 2.5f));
+            entMan.SpawnEntity("ComputerShuttle", new EntityCoordinates(stealthShuttleGrid, 2.5f, 2.5f));
         });
 
         await server.WaitRunTicks(2);
@@ -146,8 +184,13 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
             var artillerySys = entMan.System<BluespaceArtillerySystem>();
             var consoleComp = entMan.GetComponent<BluespaceArtilleryConsoleComponent>(console);
 
-            selectNearResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, nearGrid);
+            selectAsteroidResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, asteroidGrid);
+            selectStealthResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, stealthShuttleGrid);
             selectFarResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, farGrid);
+            selectStationResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, stationGrid);
+            selectSalvageShuttleResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, salvageShuttleGrid);
+            selectPodShuttleResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, podShuttleGrid);
+            selectIffShuttleResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, iffShuttleGrid);
         });
 
         await server.WaitAssertion(() =>
@@ -164,9 +207,14 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
                 Assert.That(canFireResult, Is.False);
                 Assert.That(logCountAfterCanFire, Is.EqualTo(logCountBeforeCanFire));
 
-                Assert.That(selectNearResult, Is.True);
+                Assert.That(selectAsteroidResult, Is.False);
+                Assert.That(selectStealthResult, Is.False);
                 Assert.That(selectFarResult, Is.False);
-                Assert.That(consoleComp.TargetObject, Is.EqualTo(nearGrid.Owner));
+                Assert.That(selectStationResult, Is.True);
+                Assert.That(selectSalvageShuttleResult, Is.True);
+                Assert.That(selectPodShuttleResult, Is.True);
+                Assert.That(selectIffShuttleResult, Is.True);
+                Assert.That(consoleComp.TargetObject, Is.EqualTo(iffShuttleGrid.Owner));
             });
         });
 
@@ -199,7 +247,10 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
         await server.WaitPost(() =>
         {
             entMan.DeleteEntity(actor);
-            entMan.DeleteEntity(nearGrid);
+            entMan.DeleteEntity(asteroidGrid);
+            entMan.DeleteEntity(stationGrid);
+            entMan.DeleteEntity(iffShuttleGrid);
+            entMan.DeleteEntity(stealthShuttleGrid);
             entMan.DeleteEntity(farGrid);
             entMan.DeleteEntity(console);
         });

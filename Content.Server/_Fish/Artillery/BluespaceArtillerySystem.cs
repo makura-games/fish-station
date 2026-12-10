@@ -4,6 +4,8 @@ using Content.Server.Chat.Systems;
 using Content.Server.DeviceLinking.Systems;
 using Content.Server.Explosion.EntitySystems;
 using Content.Server.Power.Components;
+using Content.Server.Salvage.Expeditions;
+using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
 using Content.Shared._Fish.Artillery;
@@ -65,6 +67,9 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
     [Dependency] private EntityQuery<IFFComponent> _iffQuery = default!;
     [Dependency] private EntityQuery<MapGridComponent> _gridQuery = default!;
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
+    [Dependency] private EntityQuery<StationMemberComponent> _stationMemberQuery = default!;
+    [Dependency] private EntityQuery<SalvageShuttleComponent> _salvageShuttleQuery = default!;
+    [Dependency] private EntityQuery<ArrivalsShuttleComponent> _arrivalsShuttleQuery = default!;
 
     private float _uiUpdateAccumulator;
     private readonly Dictionary<EntityUid, CancellationTokenSource> _activeCharges = new();
@@ -796,6 +801,64 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         return worldAabb.Intersects(radarBounds);
     }
 
+    private void CollectGridsWithComponent<TComp>(MapId targetMapId, HashSet<EntityUid> grids) where TComp : IComponent
+    {
+        var query = EntityQueryEnumerator<TComp, TransformComponent>();
+        while (query.MoveNext(out _, out _, out var xform))
+        {
+            if (xform.Anchored && xform.MapID == targetMapId && xform.GridUid is { } gridUid)
+                grids.Add(gridUid);
+        }
+    }
+
+    private bool HasAnchoredComponentOnGrid<TComp>(EntityUid gridUid) where TComp : IComponent
+    {
+        var query = EntityQueryEnumerator<TComp, TransformComponent>();
+        while (query.MoveNext(out _, out _, out var xform))
+        {
+            if (xform.Anchored && xform.GridUid == gridUid)
+                return true;
+        }
+
+        return false;
+    }
+
+    private HashSet<EntityUid> BuildShuttleGridSet(MapId targetMapId)
+    {
+        var shuttleGrids = new HashSet<EntityUid>();
+        CollectGridsWithComponent<ShuttleConsoleComponent>(targetMapId, shuttleGrids);
+        CollectGridsWithComponent<IFFConsoleComponent>(targetMapId, shuttleGrids);
+        CollectGridsWithComponent<ThrusterComponent>(targetMapId, shuttleGrids);
+        CollectGridsWithComponent<EmergencyShuttleConsoleComponent>(targetMapId, shuttleGrids);
+        return shuttleGrids;
+    }
+
+    private bool IsShuttleGrid(EntityUid gridUid, HashSet<EntityUid>? shuttleGrids = null)
+    {
+        if (_salvageShuttleQuery.HasComp(gridUid) || _arrivalsShuttleQuery.HasComp(gridUid))
+            return true;
+
+        if (shuttleGrids != null)
+            return shuttleGrids.Contains(gridUid);
+
+        return HasAnchoredComponentOnGrid<ShuttleConsoleComponent>(gridUid) ||
+               HasAnchoredComponentOnGrid<IFFConsoleComponent>(gridUid) ||
+               HasAnchoredComponentOnGrid<ThrusterComponent>(gridUid) ||
+               HasAnchoredComponentOnGrid<EmergencyShuttleConsoleComponent>(gridUid);
+    }
+
+    private bool IsAllowedTargetGrid(EntityUid gridUid, IFFComponent? iff, HashSet<EntityUid>? shuttleGrids = null)
+    {
+        if (_stationMemberQuery.HasComp(gridUid))
+            return true;
+
+        // Если IFF-компонент присутствует, уважаем флаги скрытия; если он отсутствует, у шаттлов IFF включён по умолчанию.
+        if (iff != null)
+            return (iff.Flags & (IFFFlags.HideLabel | IFFFlags.Hide)) == 0;
+
+        return IsShuttleGrid(gridUid, shuttleGrids);
+    }
+
     private bool IsValidTargetObject(EntityUid targetUid, MapId targetMapId, Box2 radarBounds)
     {
         if (targetMapId == MapId.Nullspace || !Exists(targetUid) || Deleted(targetUid))
@@ -814,7 +877,10 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
             return false;
 
         _iffQuery.TryComp(targetUid, out var iff);
-        return _shuttle.CanDraw(targetUid, body, iff);
+        if (!_shuttle.CanDraw(targetUid, body, iff))
+            return false;
+
+        return IsAllowedTargetGrid(targetUid, iff);
     }
 
     private bool TryGetTargetObjectWorldPosition(EntityUid targetUid, out MapCoordinates mapCoords)
@@ -897,6 +963,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         if (targetMapId == MapId.Nullspace)
             return candidates;
 
+        var shuttleGrids = BuildShuttleGridSet(targetMapId);
         var gridQuery = EntityQueryEnumerator<MapGridComponent, TransformComponent, PhysicsComponent, FixturesComponent>();
         while (gridQuery.MoveNext(out var gridUid, out var grid, out var gridXform, out var gridBody, out _))
         {
@@ -904,10 +971,12 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
                 continue;
 
             _iffQuery.TryComp(gridUid, out var iff);
-            if (!_shuttle.CanDraw(gridUid, gridBody, iff))
+            if (!_shuttle.CanDraw(gridUid, gridBody, iff) || !IsAllowedTargetGrid(gridUid, iff, shuttleGrids))
                 continue;
 
             var label = _shuttle.GetIFFLabel(gridUid, self: false, iff);
+            if (string.IsNullOrWhiteSpace(label))
+                label = MetaData(gridUid).EntityName;
             if (string.IsNullOrWhiteSpace(label))
                 label = Loc.GetString("shuttle-console-unknown");
 
