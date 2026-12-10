@@ -295,6 +295,7 @@
     - id: ClothingHeadsetAltScience
     - id: DoorRemoteResearch
     - id: HandTeleporter
+    - id: FishHandheldResearchConsole # Fish-edit: портативная исследовательская консоль НРа
     - id: RubberStampRd
     - id: PlushieLizardJobResearchdirector
       prob: 0.02

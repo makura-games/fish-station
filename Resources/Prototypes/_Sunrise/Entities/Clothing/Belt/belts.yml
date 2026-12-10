@@ -427,7 +427,7 @@
     delay: 0.5
 
 - type: entity
-  parent: ClothingBeltMedical
+  parent: [ ClothingBeltMedical, ContentsExplosionResistanceBase ]  # Fish-edit: защиту от взрывов на поясе должен получать не носитель а его содержимое
   id: ClothingBeltMedicalElite
   name: elite medical belt
   description: A sterile belt with many pockets for pills and other medications.
