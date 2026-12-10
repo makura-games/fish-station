@@ -11,7 +11,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._Fish.Antag;
 
-public sealed class FishAntagRulesClientSystem : SharedFishAntagRulesSystem
+public sealed partial class FishAntagRulesClientSystem : SharedFishAntagRulesSystem
 {
     [Dependency] private CharacterInfoSystem _characterInfo = default!;
     [Dependency] private SharedMindSystem _mind = default!;
