@@ -76,3 +76,26 @@
   - type: Sprite
     sprite: _Sunrise/Objects/Misc/stamps.rsi
     state: stamp-specops
+
+- type: entity
+  name: investigative officer's rubber stamp
+  parent: [RubberStampBase, BaseSecurityContraband]
+  id: RubberStampInvestigativeOfficer
+  categories: [ DoNotMap ]
+  components:
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-investigative-officer
+    stampedColor: "#5b0000"
+    stampState: "paper_stamp-warden"
+  - type: Sprite
+    state: stamp-warden
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: stamp-inhand-left
+      - state: handle-inhand-left
+        color: "#7b1d1f"
+      right:
+      - state: stamp-inhand-right
+      - state: handle-inhand-right
+        color: "#7b1d1f"

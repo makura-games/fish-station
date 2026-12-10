@@ -62,6 +62,27 @@
   - Contributors
 
 - type: roleLoadout
+  id: SunriseJobInvestigativeOfficer
+  groups:
+  - SecurityHead
+  - SecurityJumpsuit
+  - SecurityBackpack
+  - SecurityGlasses
+  - SunriseSecurityOuterClothing
+  - SunriseSecurityShoes
+  - SecurityBelt
+  - SunriseSurvivalSecurity
+  - SunriseTrinkets
+  - SecurityJobTrinkets
+  - SunriseGroupSpeciesBreathToolSecurity
+  - SecurityTrinkets
+  - SunriseSecurityGun
+  - Bra
+  - Pants
+  - Socks
+  - Contributors
+
+- type: roleLoadout
   id: SunriseJobDetective
   groups:
   - DetectiveHead

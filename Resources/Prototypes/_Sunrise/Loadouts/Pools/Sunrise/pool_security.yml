@@ -4,6 +4,7 @@
   roleLoadouts:
     JobHeadOfSecurity: SunriseJobHeadOfSecurity
     JobWarden: SunriseJobWarden
+    JobInvestigativeOfficer: SunriseJobInvestigativeOfficer
     JobSecurityOfficer: SunriseJobSecurityOfficer
     JobDetective: SunriseJobDetective
     JobSecurityCadet: SunriseJobSecurityCadet

@@ -52,3 +52,20 @@
     - AllAccess
   - type: PresetIdCard
     job: CentcommBlueShield
+
+- type: entity
+  parent: IDCardStandard
+  id: InvestigativeOfficerIDCard
+  name: investigative officer ID card
+  components:
+  - type: Sprite
+    sprite: _Sunrise/Objects/Misc/id_cards.rsi
+    layers:
+    - state: default
+    - state: department-side
+      color: "#c9142b"
+    - sprite: _Fish/Interface/Misc/job_icons.rsi
+      offset: -0.19, 0
+      state: InvestigativeOfficer
+  - type: PresetIdCard
+    job: InvestigativeOfficer
