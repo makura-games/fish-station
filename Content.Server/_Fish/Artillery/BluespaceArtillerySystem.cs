@@ -199,53 +199,53 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         args.PushMarkup(Loc.GetString("power-receiver-component-on-examine-main", ("stateText", stateText)));
     }
 
-    private void OnArtilleryNewLink(EntityUid uid, BluespaceArtilleryComponent comp, ref NewLinkEvent args)
+    private void OnArtilleryNewLink(Entity<BluespaceArtilleryComponent> ent, ref NewLinkEvent args)
     {
-        if (args.SinkPort != comp.LinkingPort || !HasComp<BluespaceArtilleryConsoleComponent>(args.Source))
+        if (args.SinkPort != ent.Comp.LinkingPort || !HasComp<BluespaceArtilleryConsoleComponent>(args.Source))
             return;
 
-        comp.LinkedConsole = args.Source;
+        ent.Comp.LinkedConsole = args.Source;
         if (TryComp<BluespaceArtilleryConsoleComponent>(args.Source, out var console))
         {
-            console.LinkedArtillery = uid;
+            console.LinkedArtillery = ent.Owner;
             UpdateUI((args.Source, console));
         }
     }
 
-    private void OnConsoleNewLink(EntityUid uid, BluespaceArtilleryConsoleComponent comp, ref NewLinkEvent args)
+    private void OnConsoleNewLink(Entity<BluespaceArtilleryConsoleComponent> ent, ref NewLinkEvent args)
     {
-        if (args.SourcePort != comp.LinkingPort || !HasComp<BluespaceArtilleryComponent>(args.Sink))
+        if (args.SourcePort != ent.Comp.LinkingPort || !HasComp<BluespaceArtilleryComponent>(args.Sink))
             return;
 
-        comp.LinkedArtillery = args.Sink;
+        ent.Comp.LinkedArtillery = args.Sink;
         if (TryComp<BluespaceArtilleryComponent>(args.Sink, out var artillery))
         {
-            artillery.LinkedConsole = uid;
-            UpdateUI((uid, comp));
+            artillery.LinkedConsole = ent.Owner;
+            UpdateUI(ent);
         }
     }
 
-    private void OnArtilleryLinkAttempt(EntityUid uid, BluespaceArtilleryComponent comp, ref LinkAttemptEvent args)
+    private void OnArtilleryLinkAttempt(Entity<BluespaceArtilleryComponent> ent, ref LinkAttemptEvent args)
     {
-        if (comp.LinkedConsole != null)
+        if (ent.Comp.LinkedConsole != null)
             args.Cancel();
     }
 
-    private void OnConsoleLinkAttempt(EntityUid uid, BluespaceArtilleryConsoleComponent comp, ref LinkAttemptEvent args)
+    private void OnConsoleLinkAttempt(Entity<BluespaceArtilleryConsoleComponent> ent, ref LinkAttemptEvent args)
     {
-        if (comp.LinkedArtillery != null)
+        if (ent.Comp.LinkedArtillery != null)
             args.Cancel();
     }
 
-    private void OnArtilleryPortDisconnected(EntityUid uid, BluespaceArtilleryComponent comp, ref PortDisconnectedEvent args)
+    private void OnArtilleryPortDisconnected(Entity<BluespaceArtilleryComponent> ent, ref PortDisconnectedEvent args)
     {
-        if (args.Port != comp.LinkingPort || comp.LinkedConsole == null)
+        if (args.Port != ent.Comp.LinkingPort || ent.Comp.LinkedConsole == null)
             return;
 
-        AbortCharging(uid, comp);
+        AbortCharging(ent.Owner, ent.Comp);
 
-        var linkedConsole = comp.LinkedConsole.Value;
-        comp.LinkedConsole = null;
+        var linkedConsole = ent.Comp.LinkedConsole.Value;
+        ent.Comp.LinkedConsole = null;
 
         if (TryComp<BluespaceArtilleryConsoleComponent>(linkedConsole, out var console))
         {
@@ -254,19 +254,19 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         }
     }
 
-    private void OnConsolePortDisconnected(EntityUid uid, BluespaceArtilleryConsoleComponent comp, ref PortDisconnectedEvent args)
+    private void OnConsolePortDisconnected(Entity<BluespaceArtilleryConsoleComponent> ent, ref PortDisconnectedEvent args)
     {
-        if (args.Port != comp.LinkingPort || comp.LinkedArtillery == null)
+        if (args.Port != ent.Comp.LinkingPort || ent.Comp.LinkedArtillery == null)
             return;
 
-        if (TryComp<BluespaceArtilleryComponent>(comp.LinkedArtillery, out var artillery))
+        if (TryComp<BluespaceArtilleryComponent>(ent.Comp.LinkedArtillery, out var artillery))
         {
-            AbortCharging(comp.LinkedArtillery.Value, artillery);
+            AbortCharging(ent.Comp.LinkedArtillery.Value, artillery);
             artillery.LinkedConsole = null;
         }
 
-        comp.LinkedArtillery = null;
-        UpdateUI((uid, comp));
+        ent.Comp.LinkedArtillery = null;
+        UpdateUI(ent);
     }
 
     private void OnFireMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtilleryFireMessage args)
@@ -276,26 +276,10 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
     private void OnSelectTargetStationMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtillerySelectTargetStationMessage args)
     {
-        if (!HasAccess(ent, args.Actor))
+        if (!TryGetEntity(args.Station, out var stationUid))
             return;
 
-        if (TryGetEntity(args.Station, out var stationUid) &&
-            TryComp<StationDataComponent>(stationUid, out var data))
-        {
-            LogConsoleAccess(ent, args.Actor);
-            ent.Comp.TargetStation = stationUid;
-            ent.Comp.TargetObject = null;
-            var mainGrid = _station.GetLargestGrid((stationUid.Value, data));
-            if (mainGrid != null)
-            {
-                var xform = Transform(mainGrid.Value);
-                ent.Comp.TargetMapId = xform.MapID;
-                var pos = _transform.GetWorldPosition(mainGrid.Value);
-                ent.Comp.TargetCoordinates = new ArtilleryVector2(pos.X, pos.Y);
-            }
-
-            UpdateUI(ent);
-        }
+        TrySelectTargetStation(ent, args.Actor, stationUid.Value);
     }
 
     private void OnSelectTargetObjectMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtillerySelectTargetObjectMessage args)
@@ -312,16 +296,7 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
     private void OnSetCoordsMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtillerySetCoordsMessage args)
     {
-        if (!HasAccess(ent, args.Actor))
-            return;
-
-        if (!float.IsFinite(args.Coordinates.X) || !float.IsFinite(args.Coordinates.Y))
-            return;
-
-        LogConsoleAccess(ent, args.Actor);
-        ent.Comp.TargetObject = null;
-        ent.Comp.TargetCoordinates = args.Coordinates;
-        UpdateUI(ent);
+        TrySetCoords(ent, args.Actor, args.Coordinates);
     }
 
     private void OnSelectFireModeMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtillerySelectFireModeMessage args)
@@ -331,41 +306,36 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
 
     private void OnPreviewMessage(Entity<BluespaceArtilleryConsoleComponent> ent, ref BluespaceArtilleryPreviewMessage args)
     {
-        if (!HasAccess(ent, args.Actor))
-            return;
+        TrySetPreview(ent, args.Actor, args.Enabled);
+    }
 
-        LogConsoleAccess(ent, args.Actor);
-        ent.Comp.PreviewEnabled = args.Enabled;
+    private void OnAfterActivatableUIOpen(Entity<BluespaceArtilleryConsoleComponent> ent, ref AfterActivatableUIOpenEvent args)
+    {
+        if (ent.Comp.TargetStation == null || ent.Comp.TargetMapId == null)
+            InitTargetStation(ent.Owner, ent.Comp);
+
         UpdateUI(ent);
     }
 
-    private void OnAfterActivatableUIOpen(EntityUid uid, BluespaceArtilleryConsoleComponent console, AfterActivatableUIOpenEvent args)
+    private void OnConsoleShutdown(Entity<BluespaceArtilleryConsoleComponent> ent, ref ComponentShutdown args)
     {
-        if (console.TargetStation == null || console.TargetMapId == null)
-            InitTargetStation(uid, console);
-
-        UpdateUI((uid, console));
-    }
-
-    private void OnConsoleShutdown(EntityUid uid, BluespaceArtilleryConsoleComponent console, ComponentShutdown args)
-    {
-        if (console.LinkedArtillery != null && TryComp<BluespaceArtilleryComponent>(console.LinkedArtillery.Value, out var artillery))
+        if (ent.Comp.LinkedArtillery != null && TryComp<BluespaceArtilleryComponent>(ent.Comp.LinkedArtillery.Value, out var artillery))
         {
-            AbortCharging(console.LinkedArtillery.Value, artillery);
+            AbortCharging(ent.Comp.LinkedArtillery.Value, artillery);
             artillery.LinkedConsole = null;
         }
     }
 
-    private void OnArtilleryShutdown(EntityUid uid, BluespaceArtilleryComponent artillery, ComponentShutdown args)
+    private void OnArtilleryShutdown(Entity<BluespaceArtilleryComponent> ent, ref ComponentShutdown args)
     {
-        CancelPendingChargeTimer(uid);
-        artillery.IsCharging = false;
-        SetArtilleryPowerDraw(uid, artillery.IdlePowerDraw);
+        CancelPendingChargeTimer(ent.Owner);
+        ent.Comp.IsCharging = false;
+        SetArtilleryPowerDraw(ent.Owner, ent.Comp.IdlePowerDraw);
 
-        if (artillery.LinkedConsole != null && TryComp<BluespaceArtilleryConsoleComponent>(artillery.LinkedConsole.Value, out var console))
+        if (ent.Comp.LinkedConsole != null && TryComp<BluespaceArtilleryConsoleComponent>(ent.Comp.LinkedConsole.Value, out var console))
         {
             console.LinkedArtillery = null;
-            UpdateUI((artillery.LinkedConsole.Value, console));
+            UpdateUI((ent.Comp.LinkedConsole.Value, console));
         }
     }
 
@@ -466,6 +436,89 @@ public sealed partial class BluespaceArtillerySystem : SharedBluespaceArtilleryS
         {
             OnChargeCompleted(ent, artilleryEnt, lockedTarget, fallbackMapId, fallbackCoords, fireMode, cts.Token);
         }, cts.Token);
+    }
+
+    public bool TrySelectTargetStation(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, EntityUid stationUid)
+    {
+        if (!CanSelectTargetStation(ent, actor, stationUid))
+            return false;
+
+        LogConsoleAccess(ent, actor);
+        DoSelectTargetStation(ent, stationUid);
+        return true;
+    }
+
+    public bool CanSelectTargetStation(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, EntityUid stationUid, bool quiet = false)
+    {
+        if (!HasAccess(ent, actor, quiet))
+            return false;
+
+        return HasComp<StationDataComponent>(stationUid);
+    }
+
+    private void DoSelectTargetStation(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid stationUid)
+    {
+        if (!TryComp<StationDataComponent>(stationUid, out var data))
+            return;
+
+        ent.Comp.TargetStation = stationUid;
+        ent.Comp.TargetObject = null;
+        var mainGrid = _station.GetLargestGrid((stationUid, data));
+        if (mainGrid != null)
+        {
+            var xform = Transform(mainGrid.Value);
+            ent.Comp.TargetMapId = xform.MapID;
+            var pos = _transform.GetWorldPosition(mainGrid.Value);
+            ent.Comp.TargetCoordinates = new ArtilleryVector2(pos.X, pos.Y);
+        }
+
+        UpdateUI(ent);
+    }
+
+    public bool TrySetCoords(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, ArtilleryVector2 coordinates)
+    {
+        if (!CanSetCoords(ent, actor, coordinates))
+            return false;
+
+        LogConsoleAccess(ent, actor);
+        DoSetCoords(ent, coordinates);
+        return true;
+    }
+
+    public bool CanSetCoords(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, ArtilleryVector2 coordinates, bool quiet = false)
+    {
+        if (!HasAccess(ent, actor, quiet))
+            return false;
+
+        return float.IsFinite(coordinates.X) && float.IsFinite(coordinates.Y);
+    }
+
+    private void DoSetCoords(Entity<BluespaceArtilleryConsoleComponent> ent, ArtilleryVector2 coordinates)
+    {
+        ent.Comp.TargetObject = null;
+        ent.Comp.TargetCoordinates = coordinates;
+        UpdateUI(ent);
+    }
+
+    public bool TrySetPreview(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, bool enabled)
+    {
+        if (!CanSetPreview(ent, actor, enabled))
+            return false;
+
+        LogConsoleAccess(ent, actor);
+        DoSetPreview(ent, enabled);
+        return true;
+    }
+
+    public bool CanSetPreview(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, bool enabled, bool quiet = false)
+    {
+        return HasAccess(ent, actor, quiet);
+    }
+
+    private void DoSetPreview(Entity<BluespaceArtilleryConsoleComponent> ent, bool enabled)
+    {
+        ent.Comp.PreviewEnabled = enabled;
+        UpdateUI(ent);
     }
 
     public bool TrySelectFireMode(Entity<BluespaceArtilleryConsoleComponent> ent, EntityUid actor, int fireModeIndex)

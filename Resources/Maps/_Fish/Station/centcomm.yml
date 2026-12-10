@@ -36126,6 +36126,18 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 11268
+- proto: FishComputerCommsSpecOps
+  entities:
+  - uid: 788
+    components:
+    - type: MetaData
+      name: коммуникационный компьютер Штаба спецопераций
+    - type: Transform
+      parent: 2
+      rot: -4.71238898038469 rad
+      pos: 2.5,-5.5
+    - type: CommunicationsConsole
+      title: Департамент специальных операций
 - proto: FishComputerCommsCentComm
   entities:
   - uid: 785
@@ -36147,16 +36159,6 @@ entities:
       pos: 28.5,42.5
     - type: CommunicationsConsole
       title: Секторальный суд
-  - uid: 788
-    components:
-    - type: MetaData
-      name: коммуникационный компьютер Штаба спецопераций
-    - type: Transform
-      parent: 2
-      rot: -4.71238898038469 rad
-      pos: 2.5,-5.5
-    - type: CommunicationsConsole
-      title: Департамент специальных операций
   - uid: 789
     components:
     - type: Transform

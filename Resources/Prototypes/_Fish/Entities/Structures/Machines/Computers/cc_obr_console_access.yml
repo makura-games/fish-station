@@ -53,6 +53,7 @@
     breakOnAccessBreaker: false
   - type: Tag
     tags:
+    - Structure
     - EmagImmune
     - AccessBreakerImmune
 
@@ -71,6 +72,7 @@
     breakOnAccessBreaker: false
   - type: Tag
     tags:
+    - Structure
     - EmagImmune
     - AccessBreakerImmune
 

@@ -1,15 +1,19 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.Server._Fish.Artillery;
 using Content.Shared._Fish.Artillery;
 using Content.Shared._Sunrise.BluespaceArtillery;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
+using Content.Shared.Roles;
+using Content.Shared.Tag;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Fish.Artillery;
 
@@ -17,6 +21,8 @@ namespace Content.IntegrationTests.Tests._Fish.Artillery;
 [TestOf(typeof(BluespaceArtilleryConsoleComponent))]
 public sealed class FishBluespaceArtilleryConsolePresetsTest
 {
+    private static readonly ProtoId<TagPrototype> StructureTag = "Structure";
+
     [Test]
     public async Task DesignatorAndConsole_HaveUpdatedPresets()
     {
@@ -26,6 +32,8 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
 
         await server.WaitAssertion(() =>
         {
+            var protoMan = server.ProtoMan;
+
             var designator = entMan.SpawnEntity("BluespaceArtilleryDesignator", MapCoordinates.Nullspace);
             Assert.That(entMan.TryGetComponent(designator, out BluespaceArtilleryDesignatorComponent? designatorComp), Is.True);
             AssertModesMatchUpdatedPresets(designatorComp!.FireModes);
@@ -46,6 +54,23 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
             Assert.That(entMan.TryGetComponent(artillery, out BluespaceArtilleryComponent? artilleryComp), Is.True);
             Assert.That(artilleryComp!.CooldownDuration, Is.EqualTo(300f));
             entMan.DeleteEntity(artillery);
+
+            // Проверка, что ЛЦУ БСА выдан только лидеру Гамма
+            AssertHasDesignator(protoMan, "ERTLeaderGearGamma", true);
+            AssertHasDesignator(protoMan, "ERTLeaderGearAmber", false);
+            AssertHasDesignator(protoMan, "ERTLeaderGearRed", false);
+            AssertHasDesignator(protoMan, "ERTLeaderGearEVA", false);
+            AssertHasDesignator(protoMan, "ERTLeaderGearArmed", false);
+            AssertHasDesignator(protoMan, "CBURNLeaderGear", false);
+
+            // Проверка сохранения тега Structure у новых консолей связи
+            var tagSys = entMan.System<TagSystem>();
+            var dsoComms = entMan.SpawnEntity("FishComputerCommsDso", MapCoordinates.Nullspace);
+            var specOpsComms = entMan.SpawnEntity("FishComputerCommsSpecOps", MapCoordinates.Nullspace);
+            Assert.That(tagSys.HasTag(dsoComms, StructureTag), Is.True);
+            Assert.That(tagSys.HasTag(specOpsComms, StructureTag), Is.True);
+            entMan.DeleteEntity(dsoComms);
+            entMan.DeleteEntity(specOpsComms);
         });
 
         await pair.CleanReturnAsync();
@@ -64,6 +89,19 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
         Entity<MapGridComponent> nearGrid = default;
         Entity<MapGridComponent> farGrid = default;
 
+        var selectValidMode = false;
+        var modeAfterValid = -1;
+        var selectInvalidMode = true;
+        var modeAfterInvalid = -1;
+        var logCountBeforeCanFire = 0;
+        var canFireResult = true;
+        var logCountAfterCanFire = -1;
+        var selectNearResult = false;
+        var selectFarResult = true;
+        var setCoordsInvalidResult = true;
+        var setCoordsValidResult = false;
+        var setPreviewResult = false;
+
         await server.WaitPost(() =>
         {
             var artillerySys = entMan.System<BluespaceArtillerySystem>();
@@ -78,16 +116,14 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
             actor = entMan.SpawnEntity("MobHuman", new MapCoordinates(Vector2.Zero, map.MapId));
             accessSys.TrySetTags(actor, ["FishSpecOpsOfficer"], entMan.EnsureComponent<AccessComponent>(actor));
 
-            // Проверка выбора режима через TrySelectFireMode / CanSelectFireMode
-            Assert.That(artillerySys.TrySelectFireMode((console, consoleComp), actor, 2), Is.True);
-            Assert.That(consoleComp.SelectedFireMode, Is.EqualTo(2));
-            Assert.That(artillerySys.TrySelectFireMode((console, consoleComp), actor, 99), Is.False);
-            Assert.That(consoleComp.SelectedFireMode, Is.EqualTo(2));
+            selectValidMode = artillerySys.TrySelectFireMode((console, consoleComp), actor, 2);
+            modeAfterValid = consoleComp.SelectedFireMode;
+            selectInvalidMode = artillerySys.TrySelectFireMode((console, consoleComp), actor, 99);
+            modeAfterInvalid = consoleComp.SelectedFireMode;
 
-            // Проверка, что неуспешный CanFire не пишет в AccessLog
-            var logCountBeforeCanFire = accessReader.AccessLog.Count;
-            Assert.That(artillerySys.CanFire((console, consoleComp), actor, quiet: true), Is.False);
-            Assert.That(accessReader.AccessLog.Count, Is.EqualTo(logCountBeforeCanFire));
+            logCountBeforeCanFire = accessReader.AccessLog.Count;
+            canFireResult = artillerySys.CanFire((console, consoleComp), actor, quiet: true);
+            logCountAfterCanFire = accessReader.AccessLog.Count;
 
             nearGrid = mapSys.CreateGridEntity(map.MapId);
             farGrid = mapSys.CreateGridEntity(map.MapId);
@@ -105,16 +141,63 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
 
         await server.WaitRunTicks(2);
 
-        await server.WaitAssertion(() =>
+        await server.WaitPost(() =>
         {
             var artillerySys = entMan.System<BluespaceArtillerySystem>();
             var consoleComp = entMan.GetComponent<BluespaceArtilleryConsoleComponent>(console);
 
-            // Проверка ограничения захвата областью радара (MaxRadarRange)
-            Assert.That(artillerySys.TrySelectTargetObject((console, consoleComp), actor, nearGrid), Is.True);
-            Assert.That(artillerySys.TrySelectTargetObject((console, consoleComp), actor, farGrid), Is.False);
-            Assert.That(consoleComp.TargetObject, Is.EqualTo(nearGrid.Owner));
+            selectNearResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, nearGrid);
+            selectFarResult = artillerySys.TrySelectTargetObject((console, consoleComp), actor, farGrid);
+        });
 
+        await server.WaitAssertion(() =>
+        {
+            var consoleComp = entMan.GetComponent<BluespaceArtilleryConsoleComponent>(console);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(selectValidMode, Is.True);
+                Assert.That(modeAfterValid, Is.EqualTo(2));
+                Assert.That(selectInvalidMode, Is.False);
+                Assert.That(modeAfterInvalid, Is.EqualTo(2));
+
+                Assert.That(canFireResult, Is.False);
+                Assert.That(logCountAfterCanFire, Is.EqualTo(logCountBeforeCanFire));
+
+                Assert.That(selectNearResult, Is.True);
+                Assert.That(selectFarResult, Is.False);
+                Assert.That(consoleComp.TargetObject, Is.EqualTo(nearGrid.Owner));
+            });
+        });
+
+        await server.WaitPost(() =>
+        {
+            var artillerySys = entMan.System<BluespaceArtillerySystem>();
+            var consoleComp = entMan.GetComponent<BluespaceArtilleryConsoleComponent>(console);
+
+            setCoordsInvalidResult = artillerySys.TrySetCoords((console, consoleComp), actor, new ArtilleryVector2(float.NaN, 0f));
+            setCoordsValidResult = artillerySys.TrySetCoords((console, consoleComp), actor, new ArtilleryVector2(10f, 20f));
+            setPreviewResult = artillerySys.TrySetPreview((console, consoleComp), actor, true);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            var consoleComp = entMan.GetComponent<BluespaceArtilleryConsoleComponent>(console);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(setCoordsInvalidResult, Is.False);
+                Assert.That(setCoordsValidResult, Is.True);
+                Assert.That(consoleComp.TargetObject, Is.Null);
+                Assert.That(consoleComp.TargetCoordinates.X, Is.EqualTo(10f));
+                Assert.That(consoleComp.TargetCoordinates.Y, Is.EqualTo(20f));
+                Assert.That(setPreviewResult, Is.True);
+                Assert.That(consoleComp.PreviewEnabled, Is.True);
+            });
+        });
+
+        await server.WaitPost(() =>
+        {
             entMan.DeleteEntity(actor);
             entMan.DeleteEntity(nearGrid);
             entMan.DeleteEntity(farGrid);
@@ -122,6 +205,13 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    private static void AssertHasDesignator(IPrototypeManager protoMan, string gearId, bool expected)
+    {
+        var gear = protoMan.Index<StartingGearPrototype>(gearId);
+        var hasDesignator = gear.Storage.Values.Any(items => items.Contains("BluespaceArtilleryDesignator"));
+        Assert.That(hasDesignator, Is.EqualTo(expected), $"StartingGear '{gearId}' designator mismatch.");
     }
 
     private static void AssertModesMatchUpdatedPresets(IReadOnlyList<BluespaceArtilleryFireMode> modes)
