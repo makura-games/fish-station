@@ -22,6 +22,21 @@
         components:
         - Brain
   - type: BorgBrain
+  - type: ToggleableGhostRole
+    examineTextMindPresent: mmi-installed
+    examineTextMindSearching: mmi-still-searching
+    examineTextNoMind: mmi-off
+    beginSearchingText: mmi-searching
+    roleName: mmi-role-name
+    roleDescription: mmi-role-description
+    roleRules: ghost-role-information-silicon-rules
+    mindRoles:
+    - MindRoleGhostRoleSilicon
+    wipeVerbText: mmi-wipe-device-verb-text
+    wipeVerbPopup: mmi-wiped-device
+    stopSearchVerbText: mmi-stop-searching-verb-text
+    stopSearchVerbPopup: mmi-stopped-searching
+    job: Borg
   - type: BlockMovement
     blockInteraction: false
   - type: Examiner

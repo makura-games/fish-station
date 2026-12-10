@@ -13,3 +13,15 @@ positronic-brain-stop-searching-verb-text = Stop searching
 positronic-brain-stopped-searching = Neuron descrambling halted.
 
 positronic-brain-slot-component-slot-name-brain = Brain
+
+mmi-installed = Neural activity detected.
+mmi-off = No neural activity detected.
+mmi-still-searching = Neuron descrambling in progress...
+mmi-searching = Beginning neuron descrambling...
+mmi-role-name = Man-Machine Interface
+mmi-role-description = Serve the station crew.
+mmi-wipe-device-verb-text = Wipe Brain
+mmi-wiped-device = The neural activity was terminated.
+mmi-stop-searching-verb-text = Stop searching
+mmi-stopped-searching = Neuron descrambling halted.
+mmi-no-brain = There is no brain inside the interface.

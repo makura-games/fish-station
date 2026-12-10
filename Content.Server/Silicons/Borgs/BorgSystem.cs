@@ -1,5 +1,6 @@
 using Content.Server.Administration.Managers;
 using Content.Server.DeviceNetwork.Systems;
+using Content.Server.Ghost.Roles;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emag.Systems;
@@ -33,8 +34,16 @@ public sealed partial class BorgSystem : SharedBorgSystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private PowerCellSystem _powerCell = default!;
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private ToggleableGhostRoleSystem _toggleableGhostRole = default!;
 
     public static readonly ProtoId<JobPrototype> BorgJobId = "Borg";
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        InitializeMMIServer();
+    }
 
     public override bool CanPlayerBeBorged(ICommonSession session)
     {

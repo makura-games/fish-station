@@ -9,3 +9,15 @@ positronic-brain-wiped-device = Нейронная активность была
 positronic-brain-stop-searching-verb-text = Прекратить поиск
 positronic-brain-stopped-searching = Нейронное дескремблирование прекращено.
 positronic-brain-slot-component-slot-name-brain = Мозг
+
+mmi-installed = Обнаружена нейронная активность.
+mmi-off = Нейронная активность не обнаружена.
+mmi-still-searching = Идёт процесс нейронного дескремблирования...
+mmi-searching = Начинается процесс нейронного дескремблирования...
+mmi-role-name = Мозгомашинный интерфейс
+mmi-role-description = Служите экипажу станции.
+mmi-wipe-device-verb-text = Стереть мозг
+mmi-wiped-device = Нейронная активность была прекращена.
+mmi-stop-searching-verb-text = Прекратить поиск
+mmi-stopped-searching = Нейронное дескремблирование прекращено.
+mmi-no-brain = В интерфейсе нет мозга.
