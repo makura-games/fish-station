@@ -272,7 +272,7 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
 /// Учёт открытых окон консоли надзора для одной камеры, чтобы закрытие одного окна
 /// не снимало клиентскую интерполяцию глаза, пока камеру показывает другое окно.
 /// </summary>
-public sealed class ObrNadzorCameraEyeSystem : EntitySystem
+public sealed partial class ObrNadzorCameraEyeSystem : EntitySystem
 {
     [Dependency] private EyeLerpingSystem _eyeLerping = default!;
 
