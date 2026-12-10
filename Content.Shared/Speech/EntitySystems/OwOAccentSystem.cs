@@ -1,8 +1,8 @@
 using System.Collections.Frozen;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Speech.Components;
-// using Robust.Shared.Random;  // Fish-edit: отключение замены !
-// using Robust.Shared.Timing;  // Fish-edit: отключение замены !
+using Robust.Shared.Random;
+using Robust.Shared.Timing;
 
 namespace Content.Shared.Speech.EntitySystems;
 
@@ -30,12 +30,12 @@ public sealed partial class OwOAccentSystem : RelayAccentSystem<OwOAccentCompone
 //        var random = ent.HasValue
 //            ? SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(ent.Value))
 //            : _random;
-
-//        foreach (var (word, repl) in SpecialWords)
-//        {
-//            message = message.Replace(word, repl);
-//        }
 // Fish-end: отключение замены !
+
+        foreach (var (word, repl) in SpecialWords)
+        {
+            message = message.Replace(word, repl);
+        }
 
         return AccentuateSunrise(message //.Replace("!", random.Pick(Faces))// Fish-edit: отключение замены !
             .Replace("r", "w")
