@@ -1,0 +1,52 @@
+- type: entity
+  parent: BaseAction
+  id: ActionMimicJump
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 60
+    itemIconStyle: NoItem
+  - type: Sprite
+    sprite: _Sunrise/Actions/zombie.rsi
+    layers:
+    - state: jump
+  - type: TargetAction
+    range: 200
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:MimicJumpActionEvent
+
+- type: entity
+  parent: ActionMimicJump
+  id: ActionMimicJumpWeak
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: BaseAction
+  id: ActionMimicDisguise
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 5
+    itemIconStyle: NoItem
+  - type: Sprite
+    sprite: Interface/Actions/changeling2.rsi
+    layers:
+    - state: mimicry
+  - type: TargetAction
+    range: 3
+    checkCanAccess: true
+  - type: EntityTargetAction
+    event: !type:MimicDisguiseActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionMimicReproduce
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 120
+    itemIconStyle: NoItem
+    icon: Interface/Actions/zombie-turn.png
+  - type: InstantAction
+    event: !type:MimicReproduceActionEvent

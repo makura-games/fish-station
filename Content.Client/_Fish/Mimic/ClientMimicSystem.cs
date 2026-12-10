@@ -1,0 +1,49 @@
+using Content.Shared._Fish.Mimic;
+using Robust.Client.GameObjects;
+using Robust.Shared.Prototypes;
+
+namespace Content.Client._Fish.Mimic;
+
+/// <summary>
+/// Updates mimic sprite visuals on the client to match <see cref="MimicComponent.DisguiseProto"/>.
+/// </summary>
+public sealed partial class ClientMimicSystem : EntitySystem
+{
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IComponentFactory _factory = default!;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<MimicComponent, ComponentStartup>(OnStartup);
+        SubscribeLocalEvent<MimicComponent, AfterAutoHandleStateEvent>(OnHandleState);
+    }
+
+    private void OnStartup(Entity<MimicComponent> ent, ref ComponentStartup args)
+    {
+        UpdateSprite(ent);
+    }
+
+    private void OnHandleState(Entity<MimicComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        UpdateSprite(ent);
+    }
+
+    private void UpdateSprite(Entity<MimicComponent> ent)
+    {
+        if (ent.Comp.DisguiseProto is not { } protoId)
+            return;
+
+        if (!_proto.TryIndex(protoId, out var proto))
+            return;
+
+        if (!TryComp<SpriteComponent>(ent, out var sprite)
+            || !proto.TryComp<SpriteComponent>(out var otherSprite, _factory))
+        {
+            return;
+        }
+
+        sprite.CopyFrom(otherSprite);
+    }
+}
