@@ -43,10 +43,38 @@
   id: FishComputerCommsDso
   name: DSO communications computer
   suffix: DSO, Locked
-  description: A Central Command communications computer with access to the Epsilon alert level.
+  description: A Central Command communications computer with access to the Epsilon alert level. Requires Special Operations Officer access.
+  categories: [ HideSpawnMenu ]
   components:
   - type: CommunicationsConsole
     allowedAlertLevels: [Green, Blue, Violet, Yellow, Red, FishNadzor, Gamma, DeltaNuke, Sierra, Epsilon]
+  - type: AccessReader
+    access: [["FishSpecOpsOfficer"]]
+    breakOnAccessBreaker: false
+  - type: Tag
+    tags:
+    - Structure
+    - EmagImmune
+    - AccessBreakerImmune
+
+- type: entity
+  parent: FishComputerCommsCentComm
+  id: FishComputerCommsSpecOps
+  name: specops communications computer
+  suffix: SpecOps, Locked, Fish
+  description: A Special Operations HQ communications computer. Requires Special Operations Officer access.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: CommunicationsConsole
+    title: fish-comms-console-announcement-title-specops
+  - type: AccessReader
+    access: [["FishSpecOpsOfficer"]]
+    breakOnAccessBreaker: false
+  - type: Tag
+    tags:
+    - Structure
+    - EmagImmune
+    - AccessBreakerImmune
 
 - type: entity
   parent: CentcommComputerComms

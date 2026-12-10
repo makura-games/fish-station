@@ -3,6 +3,7 @@
   parent: BaseComputerAiAccess
   name: console bluespace artillery
   description: Bluespace artillery control center. Requires a link to a cannon.
+  categories: [ HideSpawnMenu ]
   placement:
     mode: SnapgridCenter
   components:
@@ -32,5 +33,32 @@
         enum.BluespaceArtilleryConsoleUiKey.Key:
           type: BluespaceArtilleryConsoleBoundUserInterface
     - type: BluespaceArtilleryConsole
+      fireModes:
+      - name: bluespace-artillery-mode-he
+        explosionType: BluespaceArtilleryHE
+        totalIntensity: 2000
+        intensitySlope: 15
+        maxIntensity: 80
+        tileBreakScale: 1.5
+        canCreateVacuum: true
+      - name: bluespace-artillery-mode-frag
+        explosionType: BluespaceArtilleryFrag
+        totalIntensity: 1700
+        intensitySlope: 5
+        maxIntensity: 25
+        tileBreakScale: 1
+        canCreateVacuum: false
+      - name: bluespace-artillery-mode-cluster
+        explosionType: BluespaceArtilleryCluster
+        totalIntensity: 3300
+        intensitySlope: 15
+        maxIntensity: 15
+        tileBreakScale: 0.5
+        canCreateVacuum: false
     - type: AccessReader
-      access: [["BluespaceArtilleryOperator"]]
+      access: [["FishSpecOpsOfficer"]]
+      breakOnAccessBreaker: false
+    - type: Tag
+      tags:
+        - EmagImmune
+        - AccessBreakerImmune
