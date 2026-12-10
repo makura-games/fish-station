@@ -22,10 +22,14 @@
     clothingPrototype: ClothingHeadHelmetVoidParamedFish
 
 - type: entity
-  parent: ClothingOuterHardsuitDeathsquad
+  parent: [ HardsuitSlotAmpulaCombat, ClothingOuterHardsuitDeathsquad ]
   id: ClothingOuterHardsuitDeathsquadFish
   suffix: Fish
   components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/deathsquad.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/deathsquad.rsi
   - type: StaminaResistance
     damageCoefficient: 0.1
   - type: Armor
@@ -40,6 +44,9 @@
         Poison: 0.1
         Cellular: 0.1
         Shock: 0.1
+        Bloodloss: 0.2
+  - type: ClothingSlowOnDamageModifier
+    modifier: 0.9
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitDeathsquadFish
 
@@ -78,3 +85,87 @@
     clothingPrototype: FishClothingHeadHelmetHardsuitCentcomBlack
   - type: Item
     size: Huge
+
+- type: entity
+  parent: [ HardsuitSlotAmpulaCombat, ClothingOuterHardsuitCBURN ]
+  id: FishClothingOuterHardsuitCBURN
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/cburn.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/cburn.rsi
+  - type: ToggleableClothing
+    clothingPrototype: FishClothingHeadHelmetCBURN
+
+- type: entity
+  parent: ClothingOuterHardsuitERTLeader
+  id: FishClothingOuterHardsuitERTLeader
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertleader.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertleader.rsi
+  - type: ToggleableClothing
+    clothingPrototype: FishClothingHeadHelmetHardsuitERTLeader
+
+- type: entity
+  parent: ClothingOuterHardsuitERTChaplain
+  id: FishClothingOuterHardsuitERTChaplain
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertchaplain.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertchaplain.rsi
+  - type: ToggleableClothing
+    clothingPrototype: FishClothingHeadHelmetHardsuitERTChaplain
+
+- type: entity
+  parent: ClothingOuterHardsuitERTEngineer
+  id: FishClothingOuterHardsuitERTEngineer
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertengineer.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertengineer.rsi
+  - type: ToggleableClothing
+    clothingPrototype: FishClothingHeadHelmetHardsuitERTEngineer
+
+- type: entity
+  parent: ClothingOuterHardsuitERTMedical
+  id: FishClothingOuterHardsuitERTMedical
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertmedical.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertmedical.rsi
+  - type: ToggleableClothing
+    clothingPrototype: FishClothingHeadHelmetHardsuitERTMedical
+
+- type: entity
+  parent: ClothingOuterHardsuitERTSecurity
+  id: FishClothingOuterHardsuitERTSecurity
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertsecurity.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertsecurity.rsi
+  - type: ToggleableClothing
+    clothingPrototype: FishClothingHeadHelmetHardsuitERTSecurity
+
+- type: entity
+  parent: ClothingOuterHardsuitERTJanitor
+  id: FishClothingOuterHardsuitERTJanitor
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertjanitor.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Hardsuits/ERTSuits/ertjanitor.rsi
+  - type: ToggleableClothing
+    clothingPrototype: FishClothingHeadHelmetHardsuitERTJanitor

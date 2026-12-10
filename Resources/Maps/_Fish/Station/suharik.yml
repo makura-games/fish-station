@@ -204579,7 +204579,7 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 25574
+          - 50181
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -204603,7 +204603,7 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 25576
+          - 50182
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -336598,22 +336598,6 @@ entities:
       pos: 20.526308,39.641354
 - proto: WeaponDisablerSMG
   entities:
-  - uid: 25574
-    components:
-    - type: Transform
-      parent: 25573
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 25573
-  - uid: 25576
-    components:
-    - type: Transform
-      parent: 25575
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 25575
   - uid: 42050
     components:
     - type: Transform
@@ -343597,4 +343581,22 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: 43.47908,-66.6074
+- proto: WeaponEnergyGunPistol
+  entities:
+  - uid: 50181
+    components:
+    - type: Transform
+      parent: 25573
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 25573
+  - uid: 50182
+    components:
+    - type: Transform
+      parent: 25575
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 25575
 ...

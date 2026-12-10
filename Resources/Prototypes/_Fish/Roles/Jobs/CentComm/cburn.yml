@@ -1,0 +1,76 @@
+- type: startingGear
+  id: FishCBURNGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBrown
+    back: ClothingBackpackDuffelCBURN
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErt
+    ears: ClothingHeadsetAltERT
+    neck: ClothingNeckScarfStripedGreen
+    gloves: FishClothingHandsPowerGlovesUplinkNTERTCBURN
+    outerClothing: FishClothingOuterHardsuitCBURN
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
+    id: CBURNPDA
+    pocket1: PouchExplosiveFilled
+    pocket2: DoubleEmergencyOxygenTankFilled
+    belt: ClothingBeltSalvageWebbing
+    suitstorage: WeaponAdvancedLaser
+  storage:
+    back:
+    - BoxErtBaseKit
+    - FishBoxSyringeAmbuzol
+    - PillAmbuzolPlus
+    - WeaponAdvancedTaser
+    - MedkitBurnFilled
+    - MedkitToxinFilled
+    - FishMedipenCaseCburnFilled
+    - WelderMini
+    - BoxShotgunIncendiary
+    - ToyFigurineCburn
+    belt:
+    - RadioHandheld
+    - RadioHandheldSecurity
+    - FireExtinguisherMini
+    - HoloprojectorSecurity
+    - MedkitCombatFilled
+    - TelescopicShield
+
+- type: startingGear
+  parent: FishCBURNGear
+  id: FishCBURNGearEVA
+  equipment:
+    outerClothing: ClothingOuterSoftsuitCBURN
+    head: ClothingHeadSoftsuitCBURN
+
+- type: startingGear
+  parent: FishCBURNGear
+  id: FishCBURNLeaderGear
+  equipment:
+    outerClothing: ClothingOuterHardsuitCBURNLeader
+    suitstorage: WeaponEarthGovLaserRifle
+    gloves: FishClothingHandsPowerGlovesUplinkNTERTCBURNLeader
+  storage:
+    back:
+    - BoxErtBaseKit
+    - FishBoxSyringeAmbuzol
+    - PillAmbuzolPlus
+    - WeaponAdvancedTaser
+    - FishMedipenCaseCburnFilled
+    - FishBoxPillFilled
+    - WelderMini
+    - WeaponAdvancedLaser
+    - RadioHandheld
+    - RadioHandheldSecurity
+    - BoxShotgunIncendiary
+    - Omnitool
+    - BluespaceArtilleryDesignator
+    - PhoneInstrument
+    - ToyFigurineCburn
+    belt:
+    - Handcuffs
+    - Handcuffs
+    - FireExtinguisherMini
+    - HoloprojectorField
+    - HolofanProjector
+    - HoloprojectorSecurity
+    - MedkitCombatFilled
