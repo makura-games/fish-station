@@ -52,13 +52,14 @@ public sealed partial class ForceMakeGhostRoleSystem : EntitySystem
         if (makeSentient)
             _mind.MakeSentient(uid, allowMovement, allowSpeech);
 
+        // Fish-edit: роль пересоздана администратором — снимаем метку ММИ, чтобы при извлечении её не удалили.
+        RemComp<MmiGhostRoleComponent>(uid);
+
         // Уже есть роль (в т.ч. Taken) — снимаем и создаём заново, не трогая Taken/Allow* (Access).
         if (HasComp<GhostRoleComponent>(uid) || HasComp<GhostTakeoverAvailableComponent>(uid))
         {
             RemComp<GhostRoleComponent>(uid);
             RemComp<GhostTakeoverAvailableComponent>(uid);
-            // Fish-edit: роль пересоздана администратором — снимаем метку ММИ, чтобы при извлечении её не удалили
-            RemComp<MmiGhostRoleComponent>(uid);
         }
 
         var ghostRole = AddComp<GhostRoleComponent>(uid);
