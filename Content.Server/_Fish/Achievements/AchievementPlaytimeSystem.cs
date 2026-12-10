@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Content.Server.Players.PlayTimeTracking;
 using Content.Shared._Fish.Achievements;
 using Content.Shared.CCVar;
@@ -68,12 +69,24 @@ public sealed partial class AchievementPlaytimeSystem : EntitySystem
         var overall = _playTime.GetPlayTimeForTracker(session, PlayTimeTrackingShared.TrackerOverall);
         var minutes = (int)overall.TotalMinutes;
 
-        _ = _achievements.ContributeAsync(
-            session,
-            AchievementConditionKeys.PlaytimeMinutes,
-            new AchievementTriggerContext(
-                PlaytimeMinutes: minutes,
-                EventKey: $"playtime:{session.UserId}:{minutes / 60}h",
-                RequireInRound: false));
+        _ = ContributePlaytimeSafeAsync(session, minutes);
+    }
+
+    private async Task ContributePlaytimeSafeAsync(ICommonSession session, int minutes)
+    {
+        try
+        {
+            await _achievements.ContributeAsync(
+                session,
+                AchievementConditionKeys.PlaytimeMinutes,
+                new AchievementTriggerContext(
+                    PlaytimeMinutes: minutes,
+                    EventKey: $"playtime:{session.UserId}:{minutes / 60}h",
+                    RequireInRound: false));
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Unhandled exception in achievement playtime handler:\n{ex}");
+        }
     }
 }

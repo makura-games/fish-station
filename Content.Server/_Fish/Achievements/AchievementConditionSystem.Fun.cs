@@ -38,13 +38,14 @@ public sealed partial class AchievementConditionSystem
         if (!IsIntactFloorTile(tileDef))
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.TilePry,
             new AchievementTriggerContext(
                 EntityPrototypeId: GetPrototypeId(args.Tool),
                 VerifiedTag: "IntactFloor",
-                EventKey: $"tile-pry:{GetNetEntity(args.Grid)}:{args.Tile}:{actor.PlayerSession.UserId}"));
+                EventKey: $"tile-pry:{GetNetEntity(args.Grid)}:{args.Tile}:{actor.PlayerSession.UserId}"),
+            nameof(OnFishTilePried));
     }
 
     /// <summary>Исключает повреждённые/сгоревшие варианты (см. FTL Misclick).</summary>

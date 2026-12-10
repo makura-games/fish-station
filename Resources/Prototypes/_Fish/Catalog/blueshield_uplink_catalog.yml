@@ -1179,11 +1179,27 @@
       - BlueShield
 
 - type: listing
-  id: FishBlueShieldUplinkEnergyDomeBackpackNT
-  productEntity: EnergyDomeGeneratorBackpackNT
+  id: FishBlueShieldUplinkEnergyDomeGrenade
+  productEntity: SunriseEnergyDomeGrenadeERT
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_back }
   cost:
-    Crystallite: 14
+    Crystallite: 10
+  categories:
+    - NTAdditional
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - BlueShield
+
+- type: listing
+  id: FishBlueShieldUplinkEnergyDomePersonalNT
+  productEntity: EnergyDomeGeneratorPersonalNT
+  icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_belt }
+  cost:
+    Crystallite: 15
   categories:
     - NTEquipment
   conditions:
