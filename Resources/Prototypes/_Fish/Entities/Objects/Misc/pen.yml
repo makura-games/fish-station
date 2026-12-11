@@ -1,0 +1,13 @@
+- type: entity
+  name: investigative officer's pen
+  parent: CEPen
+  id: FishInvestigativeOfficerPen
+  suffix: Fish
+  description: A dark crimson pen issued to the Investigative Officer for signing warrants and verdicts.
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Misc/pens.rsi
+    state: pen_investigative
+  - type: Item
+    sprite: _Sunrise/Objects/Misc/pens.rsi
+    heldPrefix: pen_hos

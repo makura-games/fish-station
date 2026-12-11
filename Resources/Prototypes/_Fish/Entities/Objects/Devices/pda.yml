@@ -38,3 +38,19 @@
   components:
   - type: Pda
     id: FishCentcommBlueShieldIDCard
+
+- type: entity
+  parent: WardenPDA
+  id: FishInvestigativeOfficerPDA
+  name: investigative officer PDA
+  suffix: Fish
+  description: The OS appears to have been jailbroken and configured for legal casework.
+  components:
+  - type: Pda
+    id: FishInvestigativeOfficerIDCard
+    penSlot:
+      startingItem: FishInvestigativeOfficerPen
+      priority: -1
+      whitelist:
+        tags:
+        - Write

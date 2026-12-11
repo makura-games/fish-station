@@ -47,6 +47,7 @@
     SecurityCadet: 0
     SecurityOfficer: 10
     Warden: 70
+    FishInvestigativeOfficer: 70 # Fish-edit
     Psychologist: 10
     Reporter: 0
     TramDriver: 0

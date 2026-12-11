@@ -1,0 +1,55 @@
+- type: job
+  id: FishInvestigativeOfficer
+  name: job-name-investigative-officer
+  description: job-description-investigative-officer
+  playTimeTracker: FishJobInvestigativeOfficer
+  requirements:
+    - !type:RoleTimeRequirement
+      role: JobSecurityOfficer
+      time: 5h
+    - !type:DepartmentTimeRequirement
+      department: Security
+      time: 15h
+  startingGear: FishInvestigativeOfficerGear
+  icon: "FishJobIconInvestigativeOfficer"
+  supervisors: job-supervisors-hos
+  access:
+  - Security
+  - Brig
+  - Armory
+  - External
+  - Detective
+  - Cryogenics
+  - GenpopEnter
+  - GenpopLeave
+  - Lawyer
+  - Service
+  special:
+  - !type:AddImplantSpecial
+    implants: [ MindShieldImplant ]
+
+- type: startingGear
+  id: FishInvestigativeOfficerGear
+  equipment:
+    id: FishInvestigativeOfficerPDA
+    ears: ClothingHeadsetSecurity
+    pocket1: Flash
+    pocket2: HyperLinkBookCorporateLaw
+  storage:
+    back:
+    - FishRubberStampInvestigativeOfficer
+    - Paper
+
+- type: chameleonOutfit
+  id: FishInvestigativeOfficerChameleonOutfit
+  job: FishInvestigativeOfficer
+  hasMindShield: true
+  equipment:
+    head: ClothingHeadHatWarden
+    mask: ClothingMaskGasSecurity
+    outerClothing: ClothingOuterCoatWarden
+    jumpsuit: ClothingUniformJumpsuitSeniorOfficer
+    neck: Dinkystar
+    belt: ClothingBeltSecurity
+    gloves: ClothingHandsGlovesCombat
+    shoes: ClothingShoesBootsJack

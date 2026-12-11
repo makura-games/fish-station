@@ -7,3 +7,4 @@ job-description-centcom-oversightofficer = Отвечает за справед�
 job-description-specopsofficer = Вы офицер специальных операций, отвечающий за стратегическую безопасность сектора.
 job-description-oversightofficer = Смотрите за соблюдением закона, тех кто смотрит за соблюдением закона
 job-description-centcom-maid = Специально подготовленная горничная для уборки объектов Центрального командования.
+job-description-investigative-officer = A legally trained Security officer. Issues warrants and sentences, oversees interrogation, represents prosecution in court, and can substitute for the Warden or Detective.
