@@ -131,6 +131,26 @@ public sealed partial class ObrNadzorSystem
         cts.Dispose();
     }
 
+    private void ReleaseStationOversight(EntityUid station, ProtoId<AlertLevelPrototype> oversightLevel)
+    {
+        if (_blackoutStates.Remove(station, out var blackoutState))
+        {
+            blackoutState.Cts?.Cancel();
+            blackoutState.Cts?.Dispose();
+            RestoreBlackout(blackoutState.DisabledApcs);
+        }
+
+        CancelPendingOversightActivation(station);
+
+        if (!Exists(station) || TerminatingOrDeleted(station))
+            return;
+
+        if (!_alertLevel.IsLevelActive(station, oversightLevel))
+            return;
+
+        _alertLevel.TrySetAdditionalLevel(station, oversightLevel, enabled: false, playSound: false, announce: true, force: true);
+    }
+
     private void PlayOversightStartSound(EntityUid station, ProtoId<AlertLevelPrototype> oversightLevel)
     {
         if (!_proto.Resolve(oversightLevel, out var detail) || detail.Sound == null)
@@ -146,7 +166,7 @@ public sealed partial class ObrNadzorSystem
             return;
 
         // FishNadzor имеет selectable: false, поэтому требуется force: true; звук nadzor.ogg уже проигран при перехвате контроля.
-        // Отключаем announce в AlertLevelSystem, чтобы не запускать TTS через DispatchStationAnnouncement и не резать по динамикам.
+        // Вызываем DispatchStationAnnouncement напрямую, чтобы использовать собственный текст "дополнительный код" и озвучить его через TTS динамиков станции.
         if (!_alertLevel.TrySetAdditionalLevel(station, oversightLevel, enabled: true, playSound: false, announce: false, force: true))
             return;
 
@@ -157,14 +177,20 @@ public sealed partial class ObrNadzorSystem
         var announcement = Loc.GetString("alert-level-fish-nadzor-code-announcement",
             ("name", detail.LocalizedName),
             ("announcement", _alertLevel.AlertLevelAnnouncement(detail)));
-        var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message",
-            ("sender", sender),
-            ("message", FormattedMessage.EscapeText(announcement)));
 
-        var filter = _station.GetInOwningStation(station);
-        if (filter.Recipients.Any())
-            _chatManager.ChatMessageToManyFiltered(filter, ChatChannel.Radio, announcement, wrappedMessage, station, false, true, detail.Color);
+        // Отправляем сообщение в чат всем игрокам станции напрямую, чтобы отсутствие рабочих динамиков не блокировало оповещение.
+        if (TryComp(station, out StationDataComponent? stationData))
+        {
+            var wrappedMessage = Loc.GetString(
+                "chat-manager-sender-announcement-wrap-message",
+                ("sender", sender),
+                ("message", FormattedMessage.EscapeText(announcement)));
+            var filter = _station.GetInStation(stationData);
+            if (filter.Recipients.Any())
+                _chatManager.ChatMessageToManyFiltered(filter, ChatChannel.Radio, announcement, wrappedMessage, station, false, true, detail.Color);
+        }
 
+        _announcementSpeaker.DispatchAnnouncementToSpeakers(station, announcement);
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Station Announcement on {station} from {sender}: {announcement}");
     }
 

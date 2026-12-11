@@ -2,29 +2,115 @@
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client._Fish.ObrNadzor"
     xmlns:cc="clr-namespace:Content.Client.Administration.UI.CustomControls"
-    MinSize="420 420">
+    xmlns:viewport="clr-namespace:Content.Client.Viewport"
+    xmlns:camui="clr-namespace:Content.Client.SurveillanceCamera.UI"
+    xmlns:crewui="clr-namespace:Content.Client.Medical.CrewMonitoring"
+    MinSize="980 620"
+    SetSize="1180 700">
     <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
-        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="0 0 0 10">
-            <Button Name="StationsButton" Access="Public" Text="{Loc 'obr-nadzor-ui-stations'}"
-                    HorizontalExpand="True" StyleClasses="OpenBoth" />
-            <Button Name="BeaconsButton" Access="Public" Text="{Loc 'obr-nadzor-ui-beacons'}"
-                    HorizontalExpand="True" StyleClasses="OpenBoth" />
-            <Button Name="ControlButton" Access="Public" Text="{Loc 'obr-nadzor-ui-control'}"
-                    HorizontalExpand="True" StyleClasses="OpenBoth" />
+        <!-- Панель выбора станции до начала надзора -->
+        <BoxContainer Name="SetupPanel" Access="Public" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="8" Visible="True">
+            <Label Name="SetupStatus" Access="Public" Text="{Loc 'obr-nadzor-status-idle'}" HorizontalExpand="True" Margin="0 0 0 8" />
+            <cc:HSeparator />
+            <ScrollContainer VScrollEnabled="True" HorizontalExpand="True" VerticalExpand="True" Margin="0 8 0 8">
+                <BoxContainer Name="Stations" Access="Public" Orientation="Vertical" HorizontalExpand="True" />
+            </ScrollContainer>
+            <Button Name="TakeoverButton" Access="Public" Text="{Loc 'obr-nadzor-ui-takeover'}"
+                    HorizontalExpand="True" Disabled="True" />
         </BoxContainer>
-        <cc:HSeparator />
-        <ScrollContainer VScrollEnabled="True" HorizontalExpand="True" VerticalExpand="True">
-            <BoxContainer Name="Stations" Access="Public" Orientation="Vertical" Visible="False" />
-            <BoxContainer Name="Beacons" Access="Public" Orientation="Vertical" Visible="False" />
-            <BoxContainer Name="ControlPanel" Access="Public" Orientation="Vertical" Visible="False" Margin="8">
-                <Label Name="ControlStatus" Access="Public" HorizontalExpand="True" />
-                <Button Name="TakeoverButton" Access="Public" Text="{Loc 'obr-nadzor-ui-takeover'}"
-                        HorizontalExpand="True" Margin="0 8 0 0" />
-                <Button Name="StopObserveButton" Access="Public" Text="{Loc 'obr-nadzor-ui-stop-observe'}"
-                        HorizontalExpand="True" Margin="0 4 0 0" />
+
+        <!-- Активная сессия надзора: верхняя панель управления + вкладки камер и мониторинга экипажа -->
+        <BoxContainer Name="SessionPanel" Access="Public" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Visible="False">
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="6 4 6 6">
+                <Label Name="SessionStationLabel" Access="Public" HorizontalExpand="True" VerticalAlignment="Center" StyleClasses="LabelBig" />
                 <Button Name="ReleaseButton" Access="Public" Text="{Loc 'obr-nadzor-ui-release'}"
-                        HorizontalExpand="True" Margin="0 4 0 0" />
+                        StyleClasses="Caution" MinWidth="180" />
             </BoxContainer>
-        </ScrollContainer>
+            <cc:HSeparator />
+            <TabContainer Name="MainTabs" Access="Public" HorizontalExpand="True" VerticalExpand="True" Margin="0 4 0 0">
+                <!-- Вкладка 1: Камеры наблюдения -->
+                <BoxContainer Name="{Loc 'obr-nadzor-ui-tab-cameras'}" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
+                    <BoxContainer Orientation="Vertical" MinWidth="340">
+                        <TabContainer Name="CameraViewModeTabs" VerticalExpand="True">
+                            <!-- Список камер по подсетям -->
+                            <BoxContainer Name="{Loc 'surveillance-camera-monitor-ui-tab-list'}" Orientation="Vertical">
+                                <OptionButton Name="SubnetSelector" Access="Public" />
+                                <Button Name="SubnetRefreshButton" Access="Public" Text="{Loc 'surveillance-camera-monitor-ui-refresh-subnets'}" />
+                                <ScrollContainer VerticalExpand="True">
+                                    <ItemList Name="SubnetList" Access="Public" />
+                                </ScrollContainer>
+                                <Button Name="CameraRefreshButton" Access="Public" Text="{Loc 'surveillance-camera-monitor-ui-refresh-cameras'}" />
+                            </BoxContainer>
+
+                            <!-- Карта камер -->
+                            <BoxContainer Name="{Loc 'surveillance-camera-monitor-ui-tab-map'}" Orientation="Vertical" VerticalExpand="True">
+                                <camui:SurveillanceCameraNavMapControl Name="CameraMap" Access="Public"
+                                                                       VerticalExpand="True"
+                                                                       HorizontalExpand="True"
+                                                                       MinSize="330 330" />
+                                <BoxContainer Name="LegendContainer" Margin="0 8">
+                                    <TextureRect Stretch="KeepAspectCentered"
+                                                 TexturePath="/Textures/Interface/NavMap/beveled_triangle.png"
+                                                 Modulate="#FF00FF"
+                                                 SetSize="18 18"
+                                                 Margin="6 0 4 0" />
+                                    <Label Text="{Loc 'surveillance-camera-monitor-ui-legend-active'}" />
+
+                                    <TextureRect Stretch="KeepAspectCentered"
+                                                 TexturePath="/Textures/Interface/NavMap/beveled_triangle.png"
+                                                 SetSize="18 18"
+                                                 Modulate="#fbff19ff"
+                                                 Margin="6 0 4 0" />
+                                    <Label Text="{Loc 'surveillance-camera-monitor-ui-legend-selected'}" />
+
+                                    <TextureRect Stretch="KeepAspectCentered"
+                                                 TexturePath="/Textures/Interface/NavMap/beveled_circle.png"
+                                                 SetSize="18 18"
+                                                 Modulate="#a09f9fff"
+                                                 Margin="6 0 4 0" />
+                                    <Label Text="{Loc 'surveillance-camera-monitor-ui-legend-inactive'}" />
+
+                                    <TextureRect Stretch="KeepAspectCentered"
+                                                 TexturePath="/Textures/Interface/NavMap/beveled_square.png"
+                                                 SetSize="18 18"
+                                                 Modulate="#fa1f1fff"
+                                                 Margin="6 0 4 0" />
+                                    <Label Text="{Loc 'surveillance-camera-monitor-ui-legend-invalid'}" />
+                                </BoxContainer>
+                                <Button Name="SubnetRefreshButtonMap" Access="Public" Text="{Loc 'surveillance-camera-monitor-ui-refresh-subnets'}" />
+                            </BoxContainer>
+                        </TabContainer>
+                        <Button Name="CameraDisconnectButton" Access="Public" Text="{Loc 'surveillance-camera-monitor-ui-disconnect'}" />
+                    </BoxContainer>
+
+                    <!-- Правая панель: видеопоток камеры -->
+                    <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
+                        <Label Name="CameraStatus" Access="Public" Margin="6 2 6 2" />
+                        <Control VerticalExpand="True" HorizontalExpand="True" Margin="5" Name="CameraViewBox">
+                            <viewport:ScalingViewport Name="CameraView" Access="Public" MinSize="500 500" MouseFilter="Ignore" />
+                            <TextureRect MinSize="500 500" Name="CameraViewBackground" Access="Public" />
+                        </Control>
+                    </BoxContainer>
+                </BoxContainer>
+
+                <!-- Вкладка 2: Мониторинг экипажа -->
+                <BoxContainer Name="{Loc 'obr-nadzor-ui-tab-crew'}" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
+                    <crewui:CrewMonitoringNavMapControl Name="CrewNavMap" Access="Public" HorizontalExpand="True" VerticalExpand="True" Margin="5 8" />
+                    <BoxContainer Orientation="Vertical" Margin="4 8 8 8" SetWidth="480">
+                        <LineEdit Name="CrewSearchLineEdit" Access="Public" HorizontalExpand="True"
+                                  PlaceHolder="{Loc 'crew-monitoring-ui-filter-line-placeholder'}" />
+                        <ScrollContainer Name="CrewSensorScroller" Access="Public" VerticalExpand="True" Margin="0 6 0 0">
+                            <BoxContainer Name="CrewSensorsTable" Access="Public" Orientation="Vertical" HorizontalExpand="True" Margin="0 0 8 0" />
+                            <Label Name="CrewNoServerLabel" Access="Public"
+                                   Text="{Loc 'crew-monitoring-ui-no-server-label'}"
+                                   StyleClasses="LabelHeading"
+                                   FontColorOverride="Red"
+                                   HorizontalAlignment="Center"
+                                   Visible="False" />
+                        </ScrollContainer>
+                    </BoxContainer>
+                </BoxContainer>
+            </TabContainer>
+        </BoxContainer>
     </BoxContainer>
 </controls:ObrNadzorWindow>
