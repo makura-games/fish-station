@@ -29,16 +29,16 @@ public sealed partial class CrewMonitoringConsoleSystem
     }
 
     /// <summary>
-    /// A sensor is considered unknown when its owner cannot be identified:
-    /// no name, name matching the unknown-sensor marker, or an unresolvable owner entity.
-    /// Unknown sensors remain visible in the monitor; only the alarm triggered by them is disabled.
+    /// Сенсор считается неизвестным, если владельца нельзя определить:
+    /// имя отсутствует или неизвестно, либо сущность владельца не найдена.
+    /// Неизвестные сенсоры остаются видимыми; отключается только вызванная ими тревога.
     /// </summary>
     private bool IsUnknownSensor(SuitSensorStatus sensor)
     {
         if (string.IsNullOrWhiteSpace(sensor.Name))
             return true;
 
-        if (sensor.Name == _loc.GetString("suit-sensor-component-unknown-name"))
+        if (!sensor.HasKnownName)
             return true;
 
         if (!TryGetEntity(sensor.OwnerUid, out _))
