@@ -11,8 +11,8 @@
 
 - type: entity
   parent: BaseMindRoleAntag
-  id: MindRoleGhostRoleMimic
-  name: Mimic Role
+  id: FishMindRoleGhostRoleMimicFish
+  name: mimic role
   components:
   - type: MindRole
     antagPrototype: Mimic

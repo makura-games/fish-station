@@ -32,7 +32,7 @@ public sealed partial class MimicComponent : Component
     public bool IsPrime;
 
     [DataField]
-    public EntProtoId? JumpAction = "ActionMimicJumpWeak";
+    public EntProtoId? JumpAction = "FishActionMimicJumpWeakFish";
 
     [DataField, AutoNetworkedField]
     public EntityUid? JumpActionEntity;
@@ -101,7 +101,13 @@ public sealed partial class MimicComponent : Component
     /// Prototype spawned by the reproduce ability.
     /// </summary>
     [DataField]
-    public EntProtoId SpawnedChildProto = "MobMimic";
+    public EntProtoId SpawnedChildProto = "FishMobMimicFish";
+
+    /// <summary>
+    /// Tracks whether the current pounce throw has already hit a living mob.
+    /// </summary>
+    [DataField]
+    public bool PounceHitConsumed;
 
     /// <summary>
     /// Optional sound played when ambushing or pouncing.

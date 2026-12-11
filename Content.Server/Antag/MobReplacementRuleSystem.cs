@@ -5,6 +5,7 @@ using Content.Server.Station.Systems;
 using Content.Shared._Fish.Mimic;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Storage.Components;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.VendingMachines.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -15,6 +16,7 @@ namespace Content.Server.Antag;
 public sealed partial class MobReplacementRuleSystem : GameRuleSystem<MobReplacementRuleComponent>
 {
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedEntityStorageSystem _entityStorage = default!;
     [Dependency] private MimicSystem _mimic = default!;
     [Dependency] private StationSystem _station = default!;
 
@@ -39,6 +41,9 @@ public sealed partial class MobReplacementRuleSystem : GameRuleSystem<MobReplace
             var candidate = candidates[i];
             if (TerminatingOrDeleted(candidate.Entity))
                 continue;
+
+            if (TryComp<EntityStorageComponent>(candidate.Entity, out var storage))
+                _entityStorage.EmptyContents(candidate.Entity, storage);
 
             Del(candidate.Entity);
 
