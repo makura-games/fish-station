@@ -54,7 +54,7 @@
 
 - type: entity
   id: PelletShotgunSpreadTraceWM
-  parent: PelletShotgunSpreadTrace
+  parent: SunrisePelletShotgunTraceSpread
   categories: [ HideSpawnMenu ]
   components:
   - type: ProjectileSpread

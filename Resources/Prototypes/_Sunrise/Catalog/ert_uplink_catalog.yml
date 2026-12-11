@@ -1833,17 +1833,17 @@
       - BlueShield # Fish-edit - у Синего Щита отдельный лот с ценой 14 C
 
 - type: listing
-  id: ERTUplinkEnergyDomeGeneratorBackpackNT
-  productEntity: EnergyDomeGeneratorBackpackNT
+  id: ERTUplinkEnergyDomeGrenade
+  productEntity: SunriseEnergyDomeGrenadeERT
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_back }
   cost:
-    Crystallite: 14 # Fish-edit - понижаем стоимость до 14 C
+    Crystallite: 10
   categories:
-    - NTEquipment
+    - NTAdditional
   conditions:
   - !type:ListingLimitedStockCondition
     stock: 1
-  # Fish-start - у Синего Щита отдельный лот с ценой 14 C
+  # Fish-start - у Синего Щита отдельный лот
   - !type:StoreWhitelistCondition
     blacklist:
       tags:
@@ -1855,7 +1855,7 @@
   productEntity: EnergyDomeGeneratorPersonalNT
   icon: { sprite: _Sunrise/Interface/Misc/nt_icons.rsi, state: nanotrasen_belt }
   cost:
-    Crystallite: 14 # Fish-edit - понижаем стоимость до 14 C
+    Crystallite: 15
   categories:
     - NTEquipment
   conditions:

@@ -12,7 +12,9 @@ public sealed partial class AchievementConditionSystem
 {
     [Dependency] private SharedObjectivesSystem _objectives = default!;
 
-    private async void ProcessRoundEndObjectives(RoundEndMessageEvent ev)
+    private void CollectRoundEndObjectives(
+        RoundEndMessageEvent ev,
+        List<PendingAchievementContribution> contributions)
     {
         foreach (var session in _players.Sessions)
         {
@@ -34,26 +36,26 @@ public sealed partial class AchievementConditionSystem
                 if (objectiveProto == null)
                     continue;
 
-                await _achievements.ContributeAsync(
+                contributions.Add(new PendingAchievementContribution(
                     session,
                     AchievementConditionKeys.ObjectiveComplete,
                     new AchievementTriggerContext(
                         ObjectivePrototypeId: objectiveProto,
                         EventKey: $"obj:{session.UserId}:{objectiveProto}:{ev.RoundId}",
-                        RequireInRound: false));
+                        RequireInRound: false)));
             }
 
             // Все objectives выполнены (mission complete).
             if (mind.Objectives.Count > 0 &&
                 mind.Objectives.All(o => _objectives.IsCompleted(o, (mindId, mind))))
             {
-                await _achievements.ContributeAsync(
+                contributions.Add(new PendingAchievementContribution(
                     session,
                     AchievementConditionKeys.ObjectiveComplete,
                     new AchievementTriggerContext(
                         ObjectivePrototypeId: "*",
                         EventKey: $"obj-all:{session.UserId}:{ev.RoundId}",
-                        RequireInRound: false));
+                        RequireInRound: false)));
             }
         }
     }

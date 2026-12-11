@@ -52,13 +52,14 @@ public sealed partial class AchievementConditionSystem
         if (HasComp<MeteorComponent>(args.Examined))
             verifiedTag = "Meteor";
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.Examine,
             new AchievementTriggerContext(
                 EntityPrototypeId: GetPrototypeId(args.Examined),
                 VerifiedTag: verifiedTag,
-                EventKey: $"examine:{GetNetEntity(args.Examined)}:{actor.PlayerSession.UserId}"));
+                EventKey: $"examine:{GetNetEntity(args.Examined)}:{actor.PlayerSession.UserId}"),
+            nameof(OnExamined));
     }
 
     private void OnEventHorizonConsumed(EntityUid uid, ActorComponent actor, ref EventHorizonConsumedEntityEvent args)
@@ -68,11 +69,12 @@ public sealed partial class AchievementConditionSystem
             !HasComp<EventHorizonComponent>(args.EventHorizonUid))
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.SingularityConsumed,
             new AchievementTriggerContext(
-                EventKey: $"singulo:{GetNetEntity(uid)}"));
+                EventKey: $"singulo:{GetNetEntity(uid)}"),
+            nameof(OnEventHorizonConsumed));
     }
 
     private void OnFishCritSuccumb(ref FishCritSuccumbEvent args)
@@ -83,11 +85,12 @@ public sealed partial class AchievementConditionSystem
         if (!TryComp<MobStateComponent>(args.Mob, out var mob) || mob.CurrentState != MobState.Critical)
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.Succumb,
             new AchievementTriggerContext(
-                EventKey: $"succumb:{actor.PlayerSession.UserId}:{_timing.CurTick}"));
+                EventKey: $"succumb:{actor.PlayerSession.UserId}:{_timing.CurTick}"),
+            nameof(OnFishCritSuccumb));
     }
 
     private void OnEmote(EntityUid uid, AchievementTrackedComponent tracked, EmoteEvent args)
@@ -95,12 +98,13 @@ public sealed partial class AchievementConditionSystem
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.Emote,
             new AchievementTriggerContext(
                 EmotePrototypeId: args.Emote.ID,
-                EventKey: $"emote:{args.Emote.ID}:{_timing.CurTick}:{actor.PlayerSession.UserId}"));
+                EventKey: $"emote:{args.Emote.ID}:{_timing.CurTick}:{actor.PlayerSession.UserId}"),
+            nameof(OnEmote));
     }
 
     private void ContributeAiLawChange(EntityUid siliconUid, string suffix)
@@ -124,12 +128,13 @@ public sealed partial class AchievementConditionSystem
             }
         }
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.AiLawChanges,
             new AchievementTriggerContext(
                 JobId: jobId,
-                EventKey: $"law:{GetNetEntity(siliconUid)}:{suffix}"));
+                EventKey: $"law:{GetNetEntity(siliconUid)}:{suffix}"),
+            nameof(ContributeAiLawChange));
     }
 
     private void OnBloodstreamChanged(EntityUid uid, AchievementTrackedComponent component, ref SolutionChangedEvent args)
@@ -154,21 +159,23 @@ public sealed partial class AchievementConditionSystem
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.ChasmFall,
             new AchievementTriggerContext(
-                EventKey: $"chasm:{GetNetEntity(uid)}"));
+                EventKey: $"chasm:{GetNetEntity(uid)}"),
+            nameof(OnChasmFalling));
     }
 
     private void OnBeingGibbed(EntityUid uid, ActorComponent actor, ref BeingGibbedEvent args)
     {
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.Gibbed,
             new AchievementTriggerContext(
                 EntityPrototypeId: GetPrototypeId(uid),
-                EventKey: $"gib:{GetNetEntity(uid)}"));
+                EventKey: $"gib:{GetNetEntity(uid)}"),
+            nameof(OnBeingGibbed));
     }
 
     /// <summary>Один progress за reagent id на игрока за раунд.</summary>
@@ -183,12 +190,13 @@ public sealed partial class AchievementConditionSystem
         if (!set.Add(reagentId))
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             session,
             AchievementConditionKeys.ReagentMetabolize,
             new AchievementTriggerContext(
                 ReagentPrototypeId: reagentId,
-                EventKey: $"reagent:{reagentId}:{session.UserId}"));
+                EventKey: $"reagent:{reagentId}:{session.UserId}"),
+            nameof(NotifyReagentMetabolize));
     }
 
     partial void ClearExplorationRoundState()
