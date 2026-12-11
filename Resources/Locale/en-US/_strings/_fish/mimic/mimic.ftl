@@ -13,17 +13,17 @@ mimic-reproduce-limit-reached = You cannot create any more mimics!
 mimic-reproduce-no-targets = There are no suitable structures or storages nearby to convert.
 mimic-reproduce-success = You convert { $target } into a mimic!
 
-ent-MindRoleGhostRoleMimic = Mimic Role
+ent-FishMindRoleGhostRoleMimicFish = mimic role
     .desc = { ent-BaseMindRoleAntag.desc }
 
-ent-ActionMimicJump = Pounce
+ent-FishActionMimicJumpFish = pounce
     .desc = Leap toward a target location, knocking down and biting the first creature you hit.
 
-ent-ActionMimicJumpWeak = Weak Pounce
+ent-FishActionMimicJumpWeakFish = weak pounce
     .desc = Leap a short distance toward a target location, knocking down and biting the first creature you hit.
 
-ent-ActionMimicDisguise = Copy Appearance
+ent-FishActionMimicDisguiseFish = copy appearance
     .desc = Disguise yourself as a nearby structure, storage, or vending machine.
 
-ent-ActionMimicReproduce = Reproduce
+ent-FishActionMimicReproduceFish = reproduce
     .desc = Convert a random nearby structure or storage into a lesser mimic.

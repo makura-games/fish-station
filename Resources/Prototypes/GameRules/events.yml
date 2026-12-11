@@ -221,6 +221,7 @@
     occursDuringRoundEnd: false
     minimumPlayers: 10
   - type: MobReplacementRule
+    proto: FishMobMimicFish
 
 - type: entity
   parent: BaseAntagGhostRoleRule

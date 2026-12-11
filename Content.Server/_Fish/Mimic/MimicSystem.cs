@@ -1,4 +1,6 @@
+using System.Numerics;
 using Content.Server.NPC.HTN;
+using Content.Server.NPC.Systems;
 using Content.Shared._Fish.Mimic;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
@@ -10,6 +12,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Storage.Components;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Content.Shared.VendingMachines.Components;
@@ -33,9 +36,12 @@ public sealed partial class MimicSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private SharedEntityStorageSystem _entityStorage = default!;
+    [Dependency] private HTNSystem _htn = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private NPCSystem _npc = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -50,7 +56,7 @@ public sealed partial class MimicSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<MimicComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<MimicComponent, MapInitEvent>(OnMapInit, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
         SubscribeLocalEvent<MimicComponent, ComponentShutdown>(OnShutdown);
 
         SubscribeLocalEvent<MimicComponent, InteractHandEvent>(OnInteractHand);
@@ -77,6 +83,9 @@ public sealed partial class MimicSystem : EntitySystem
 
         if (ent.Comp.DisguiseProto is { } protoId)
             ApplyDisguise(ent, protoId);
+
+        if (ent.Comp.IsDormant)
+            SleepMimicAi(ent);
     }
 
     private void OnShutdown(Entity<MimicComponent> ent, ref ComponentShutdown args)
@@ -128,14 +137,14 @@ public sealed partial class MimicSystem : EntitySystem
 
         WakeUp(ent);
 
-        if (!IsJumpOnCooldown(ent))
-        {
-            PounceTowards(ent, _transform.GetMapCoordinates(target).Position);
+        if (!IsJumpOnCooldown(ent) && TryJump(ent, _transform.GetMapCoordinates(target).Position))
             _actions.StartUseDelay(ent.Comp.JumpActionEntity);
-        }
     }
 
-    private void WakeUp(Entity<MimicComponent> ent)
+    /// <summary>
+    /// Wakes a dormant mimic and switches its NPC AI to the hostile compound task.
+    /// </summary>
+    public void WakeUp(Entity<MimicComponent> ent)
     {
         if (!ent.Comp.IsDormant)
             return;
@@ -145,9 +154,32 @@ public sealed partial class MimicSystem : EntitySystem
 
         if (!HasComp<ActorComponent>(ent) && TryComp<HTNComponent>(ent, out var htn))
         {
+            htn.PlanningToken?.Cancel();
+            htn.PlanningToken = null;
+            htn.PlanningJob = null;
+
+            if (htn.Plan != null)
+            {
+                _htn.ShutdownTask(htn.Plan.CurrentOperator, htn.Blackboard, HTNOperatorStatus.Failed);
+                _htn.ShutdownPlan(htn);
+            }
+
             htn.RootTask = new HTNCompoundTask { Task = HostileTask };
-            htn.Plan = null;
+            htn.Enabled = true;
+            _npc.WakeNPC(ent, htn);
         }
+    }
+
+    private void SleepMimicAi(Entity<MimicComponent> ent)
+    {
+        if (HasComp<ActorComponent>(ent) || !TryComp<HTNComponent>(ent, out var htn))
+            return;
+
+        htn.PlanningToken?.Cancel();
+        htn.PlanningToken = null;
+        htn.PlanningJob = null;
+        htn.Enabled = false;
+        _npc.SleepNPC(ent, htn);
     }
 
     private bool IsJumpOnCooldown(Entity<MimicComponent> ent)
@@ -161,37 +193,67 @@ public sealed partial class MimicSystem : EntitySystem
         return action.Cooldown is { } cooldown && _timing.CurTime < cooldown.End;
     }
 
-    private void PounceTowards(Entity<MimicComponent> ent, System.Numerics.Vector2 targetMapPos)
+    private void OnJump(Entity<MimicComponent> ent, ref MimicJumpActionEvent args)
     {
-        var origin = _transform.GetMapCoordinates(ent).Position;
-        var direction = targetMapPos - origin;
-        if (direction.LengthSquared() < 0.0001f)
+        if (args.Handled)
             return;
+
+        var targetPos = _transform.ToMapCoordinates(args.Target).Position;
+        if (TryJump(ent, targetPos))
+            args.Handled = true;
+    }
+
+    /// <summary>
+    /// Attempts to pounce toward the given map coordinates.
+    /// </summary>
+    public bool TryJump(Entity<MimicComponent> ent, Vector2 targetMapPos)
+    {
+        if (!CanJump(ent, targetMapPos, out var direction))
+            return false;
+
+        WakeUp(ent);
+        return DoJump(ent, direction);
+    }
+
+    /// <summary>
+    /// Checks whether the mimic can pounce toward the given map coordinates.
+    /// </summary>
+    public bool CanJump(Entity<MimicComponent> ent, Vector2 targetMapPos, out Vector2 direction)
+    {
+        direction = Vector2.Zero;
+        if (_mobState.IsDead(ent))
+            return false;
+
+        var origin = _transform.GetMapCoordinates(ent).Position;
+        direction = targetMapPos - origin;
+        if (direction.LengthSquared() < 0.0001f)
+            return false;
 
         if (direction.Length() > ent.Comp.MaxJumpDistance)
             direction = direction.Normalized() * ent.Comp.MaxJumpDistance;
 
-        _throwing.TryThrow(ent, direction, ent.Comp.JumpThrowSpeed, ent, 10f);
+        return true;
+    }
+
+    /// <summary>
+    /// Executes a mimic pounce along the given direction vector.
+    /// </summary>
+    public bool DoJump(Entity<MimicComponent> ent, Vector2 direction)
+    {
+        ent.Comp.PounceHitConsumed = false;
+        if (!_throwing.TryThrow(ent, direction, ent.Comp.JumpThrowSpeed, ent, 10f))
+            return false;
 
         if (ent.Comp.AmbushSound != null)
             _audio.PlayPvs(ent.Comp.AmbushSound, ent);
-    }
 
-    private void OnJump(Entity<MimicComponent> ent, ref MimicJumpActionEvent args)
-    {
-        if (args.Handled || _mobState.IsDead(ent))
-            return;
-
-        WakeUp(ent);
-
-        var targetPos = _transform.ToMapCoordinates(args.Target).Position;
-        PounceTowards(ent, targetPos);
-        args.Handled = true;
+        return true;
     }
 
     private void OnThrowDoHit(Entity<MimicComponent> ent, ref ThrowDoHitEvent args)
     {
-        if (_mobState.IsDead(ent)
+        if (ent.Comp.PounceHitConsumed
+            || _mobState.IsDead(ent)
             || args.Target == ent.Owner
             || HasComp<MimicComponent>(args.Target)
             || !_mobState.IsAlive(args.Target))
@@ -199,22 +261,56 @@ public sealed partial class MimicSystem : EntitySystem
             return;
         }
 
+        ent.Comp.PounceHitConsumed = true;
         _stun.TryAddParalyzeDuration(args.Target, ent.Comp.ParalyzeTime);
         _damageable.TryChangeDamage(args.Target, ent.Comp.ThrowDamage, origin: args.Thrown);
     }
 
     private void OnDisguise(Entity<MimicComponent> ent, ref MimicDisguiseActionEvent args)
     {
-        if (args.Handled || !ent.Comp.IsPrime)
+        if (args.Handled)
             return;
 
-        var target = args.Target;
+        if (TryDisguise(ent, args.Target, args.Performer))
+            args.Handled = true;
+    }
+
+    /// <summary>
+    /// Attempts to disguise a Prime mimic as the target entity and enter dormant ambush mode.
+    /// </summary>
+    public bool TryDisguise(Entity<MimicComponent> ent, EntityUid target, EntityUid? popupTarget = null)
+    {
+        if (!CanDisguise(ent, target, popupTarget))
+            return false;
+
+        DoDisguise(ent, target, popupTarget);
+        return true;
+    }
+
+    /// <summary>
+    /// Checks whether a mimic can disguise itself as the given target entity.
+    /// </summary>
+    public bool CanDisguise(Entity<MimicComponent> ent, EntityUid target, EntityUid? popupTarget = null)
+    {
+        if (!ent.Comp.IsPrime)
+            return false;
+
         if (!IsValidMimicTarget(target))
         {
-            _popup.PopupEntity(Loc.GetString("mimic-disguise-invalid-target"), ent, ent, PopupType.SmallCaution);
-            return;
+            if (popupTarget != null)
+                _popup.PopupEntity(Loc.GetString("mimic-disguise-invalid-target"), ent, popupTarget.Value, PopupType.SmallCaution);
+
+            return false;
         }
 
+        return MetaData(target).EntityPrototype != null;
+    }
+
+    /// <summary>
+    /// Applies the target entity's appearance to the mimic and puts it into dormant state.
+    /// </summary>
+    public void DoDisguise(Entity<MimicComponent> ent, EntityUid target, EntityUid? popupTarget = null)
+    {
         var meta = MetaData(target);
         if (meta.EntityPrototype is not { } proto)
             return;
@@ -222,24 +318,52 @@ public sealed partial class MimicSystem : EntitySystem
         ApplyDisguise(ent, proto.ID, meta.EntityName, meta.EntityDescription);
         ent.Comp.IsDormant = true;
         Dirty(ent);
+        SleepMimicAi(ent);
 
-        _popup.PopupEntity(Loc.GetString("mimic-disguise-success", ("target", meta.EntityName)), ent, ent);
-        args.Handled = true;
+        if (popupTarget != null)
+            _popup.PopupEntity(Loc.GetString("mimic-disguise-success", ("target", meta.EntityName)), ent, popupTarget.Value);
     }
 
     private void OnReproduce(Entity<MimicComponent> ent, ref MimicReproduceActionEvent args)
     {
-        if (args.Handled || !ent.Comp.IsPrime)
+        if (args.Handled)
             return;
+
+        if (TryReproduce(ent, args.Performer))
+            args.Handled = true;
+    }
+
+    /// <summary>
+    /// Attempts to convert a nearby structure or storage into a lesser mimic.
+    /// </summary>
+    public bool TryReproduce(Entity<MimicComponent> ent, EntityUid? popupTarget = null)
+    {
+        if (!CanReproduce(ent, out var candidates, popupTarget))
+            return false;
+
+        var chosen = _random.Pick(candidates);
+        DoReproduce(ent, chosen, popupTarget);
+        return true;
+    }
+
+    /// <summary>
+    /// Checks whether a Prime mimic can reproduce and collects valid nearby targets.
+    /// </summary>
+    public bool CanReproduce(Entity<MimicComponent> ent, out List<EntityUid> candidates, EntityUid? popupTarget = null)
+    {
+        candidates = new List<EntityUid>();
+        if (!ent.Comp.IsPrime)
+            return false;
 
         if (ent.Comp.ReproduceSpawnedCount >= ent.Comp.MaxReproduceCount)
         {
-            _popup.PopupEntity(Loc.GetString("mimic-reproduce-limit-reached"), ent, ent, PopupType.SmallCaution);
-            return;
+            if (popupTarget != null)
+                _popup.PopupEntity(Loc.GetString("mimic-reproduce-limit-reached"), ent, popupTarget.Value, PopupType.SmallCaution);
+
+            return false;
         }
 
         var coords = Transform(ent).Coordinates;
-        var candidates = new List<EntityUid>();
         foreach (var candidate in _lookup.GetEntitiesInRange(coords, ent.Comp.ReproduceRadius))
         {
             if (candidate == ent.Owner)
@@ -251,16 +375,28 @@ public sealed partial class MimicSystem : EntitySystem
 
         if (candidates.Count == 0)
         {
-            _popup.PopupEntity(Loc.GetString("mimic-reproduce-no-targets"), ent, ent, PopupType.SmallCaution);
-            return;
+            if (popupTarget != null)
+                _popup.PopupEntity(Loc.GetString("mimic-reproduce-no-targets"), ent, popupTarget.Value, PopupType.SmallCaution);
+
+            return false;
         }
 
-        var chosen = _random.Pick(candidates);
+        return true;
+    }
+
+    /// <summary>
+    /// Replaces the chosen entity with a lesser mimic disguised as it, ejecting any stored contents first.
+    /// </summary>
+    public void DoReproduce(Entity<MimicComponent> ent, EntityUid chosen, EntityUid? popupTarget = null)
+    {
         var chosenMeta = MetaData(chosen);
         var chosenCoords = Transform(chosen).Coordinates;
         var chosenProtoId = chosenMeta.EntityPrototype?.ID;
         var chosenName = chosenMeta.EntityName;
         var chosenDesc = chosenMeta.EntityDescription;
+
+        if (TryComp<EntityStorageComponent>(chosen, out var storage))
+            _entityStorage.EmptyContents(chosen, storage);
 
         Del(chosen);
 
@@ -269,8 +405,8 @@ public sealed partial class MimicSystem : EntitySystem
             ApplyDisguise((child, childMimic), chosenProtoId, chosenName, chosenDesc);
 
         ent.Comp.ReproduceSpawnedCount++;
-        _popup.PopupEntity(Loc.GetString("mimic-reproduce-success", ("target", chosenName)), ent, ent);
-        args.Handled = true;
+        if (popupTarget != null)
+            _popup.PopupEntity(Loc.GetString("mimic-reproduce-success", ("target", chosenName)), ent, popupTarget.Value);
     }
 
     /// <summary>

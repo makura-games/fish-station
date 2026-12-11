@@ -2,13 +2,10 @@
   name: mimic
   id: MobMimic
   parent: [ SimpleMobBase, MobCombat, BaseSlicingRefinable, BaseMobDestructible ]
-  description: Surprise.
+  description: Surprise. # When this gets a proper write this should use the object's actual description >:)
   components:
   - type: Tag
     tags:
-    - DoorBumpOpener
-    - StunImmune
-    - NoPaint
     - FootstepSound
   - type: InputMover
   - type: MobMover
@@ -36,83 +33,14 @@
   - type: AnimationPlayer
   - type: MeleeWeapon
     angle: 0
-    animation: WeaponArcBite
+    animation: WeaponArcFist
     damage:
       types:
-        Piercing: 5
-  - type: StaminaDamageOnHit
-    damage: 12
+        Blunt: 20
   - type: MovementSpeedModifier
-    baseWalkSpeed: 2.2
-    baseSprintSpeed: 2.5
-  - type: Devourer
-    devourTime: 3
-    chemical: Ichor
-    healRate: 15
-    whitelist:
-      components:
-      - MobState
-  - type: TTS
-  - type: VoiceMask
-    isInnate: true
-    overrideIdentity: true
-  - type: UserInterface
-    interfaces:
-      enum.VoiceMaskUIKey.Key:
-        type: VoiceMaskBoundUserInterface
-  - type: GhostRole
-    name: ghost-role-information-mimic-name
-    description: ghost-role-information-mimic-description
-    rules: ghost-role-information-antagonist-rules
-    mindRoles:
-    - MindRoleGhostRoleMimic
-  - type: GhostTakeoverAvailable
-  - type: Mimic
-    isPrime: false
-    jumpAction: ActionMimicJumpWeak
-    maxJumpDistance: 4
-    paralyzeTime: 1.5
-    throwDamage:
-      types:
-        Piercing: 10
+    baseWalkSpeed : 1
+    baseSprintSpeed : 1
   - type: ToolRefinable
     refineResult:
     - id: DrinkChangelingStingCan
       amount: 1
-
-- type: entity
-  name: prime mimic
-  id: MobMimicPrime
-  parent: MobMimic
-  description: Surprise.
-  components:
-  - type: MeleeWeapon
-    angle: 0
-    animation: WeaponArcBite
-    damage:
-      types:
-        Piercing: 8
-  - type: StaminaDamageOnHit
-    damage: 20
-  - type: MovementSpeedModifier
-    baseWalkSpeed: 2.8
-    baseSprintSpeed: 3.0
-  - type: GhostRole
-    name: ghost-role-information-mimic-prime-name
-    description: ghost-role-information-mimic-prime-description
-    rules: ghost-role-information-antagonist-rules
-    mindRoles:
-    - MindRoleGhostRoleMimic
-    raffle:
-      settings: default
-  - type: Mimic
-    isPrime: true
-    jumpAction: ActionMimicJump
-    disguiseAction: ActionMimicDisguise
-    reproduceAction: ActionMimicReproduce
-    maxJumpDistance: 6
-    paralyzeTime: 2.5
-    throwDamage:
-      types:
-        Piercing: 20
-    maxReproduceCount: 5
