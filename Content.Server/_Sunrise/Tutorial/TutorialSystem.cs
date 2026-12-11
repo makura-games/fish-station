@@ -501,9 +501,10 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
             return;
 
         var spawnPoint = GetSpawnPoint(gridUid);
+        // Fish-start - спавним игрока в координатах точки спавна, чтобы ContainerFill на экипировке не выполнялся в nullspace
         if (spawnPoint == EntityUid.Invalid ||
-            !TrySpawnNextTo(sequence.PlayerEntity, spawnPoint, out var uid) ||
-            uid is not { } playerUid)
+            !TrySpawnTutorialPlayer(sequence.PlayerEntity, spawnPoint, out var playerUid))
+        // Fish-end
         {
             QueueDel(gridUid);
             return;
@@ -536,9 +537,10 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
             return false;
 
         var spawnPoint = GetSpawnPoint(grid);
+        // Fish-start - спавним игрока в координатах точки спавна, чтобы ContainerFill на экипировке не выполнялся в nullspace
         if (spawnPoint == EntityUid.Invalid ||
-            !TrySpawnNextTo(sequence.PlayerEntity, spawnPoint, out var spawned) ||
-            spawned is not { } spawnedPlayer)
+            !TrySpawnTutorialPlayer(sequence.PlayerEntity, spawnPoint, out var spawnedPlayer))
+        // Fish-end
         {
             QueueDel(grid);
             return false;
@@ -547,6 +549,19 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         player = spawnedPlayer;
         return true;
     }
+
+    // Fish-start - спавн игрока обучения сразу на сетке, чтобы MapInit и ContainerFill стартовой экипировки работали корректно
+    private bool TrySpawnTutorialPlayer(EntProtoId prototype, EntityUid spawnPoint, out EntityUid player)
+    {
+        player = EntityUid.Invalid;
+
+        if (!TryComp(spawnPoint, out TransformComponent? spawnXform) || !spawnXform.Coordinates.IsValid(EntityManager))
+            return false;
+
+        player = SpawnAttachedTo(prototype, spawnXform.Coordinates);
+        return true;
+    }
+    // Fish-end
 
     private void OnTutorialQuitRequest(TutorialQuitRequestEvent msg, EntitySessionEventArgs args)
     {

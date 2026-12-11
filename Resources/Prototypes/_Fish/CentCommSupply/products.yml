@@ -227,7 +227,7 @@
   maxQuantity: 1
   sortOrder: 23
   contents:
-  - id: EnergyDomeGeneratorBackpackNT
+  - id: SunriseEnergyDomeGrenadeERT
 
 - type: centCommSupplyProduct
   id: FishCentCommSupplyPortableRecharger
