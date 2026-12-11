@@ -57,6 +57,7 @@
   parent: IDCardStandard
   id: FishInvestigativeOfficerIDCard
   name: investigative officer ID card
+  suffix: Fish
   components:
   - type: Sprite
     sprite: _Sunrise/Objects/Misc/id_cards.rsi
@@ -67,5 +68,7 @@
     - sprite: _Fish/Interface/Misc/job_icons.rsi
       offset: -0.19, 0
       state: InvestigativeOfficer
+  - type: Item
+    heldPrefix: black
   - type: PresetIdCard
     job: FishInvestigativeOfficer

@@ -5,3 +5,7 @@ ent-SpawnPointCentCommOfficer = Central Command Officer
 ent-SpawnPointCentCommTrainee = Central Command Trainee
     .desc = { ent-SpawnPointJobBase.desc }
 
+ent-FishSpawnPointInvestigativeOfficer = investigative officer
+    .suffix = Fish
+    .desc = { ent-SpawnPointJobBase.desc }
+

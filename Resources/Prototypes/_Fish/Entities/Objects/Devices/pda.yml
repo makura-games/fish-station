@@ -43,6 +43,7 @@
   parent: WardenPDA
   id: FishInvestigativeOfficerPDA
   name: investigative officer PDA
+  suffix: Fish
   description: The OS appears to have been jailbroken and configured for legal casework.
   components:
   - type: Pda

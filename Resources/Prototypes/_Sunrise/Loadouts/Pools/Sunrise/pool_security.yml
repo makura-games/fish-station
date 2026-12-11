@@ -4,7 +4,7 @@
   roleLoadouts:
     JobHeadOfSecurity: SunriseJobHeadOfSecurity
     JobWarden: SunriseJobWarden
-    FishJobInvestigativeOfficer: FishSunriseJobInvestigativeOfficer # Fish-edit
+    JobFishInvestigativeOfficer: FishSunriseJobInvestigativeOfficer # Fish-edit
     JobSecurityOfficer: SunriseJobSecurityOfficer
     JobDetective: SunriseJobDetective
     JobSecurityCadet: SunriseJobSecurityCadet

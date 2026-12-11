@@ -17,3 +17,7 @@ ent-FishRepresentativeBlueShieldIDCard = ID-карта станционного 
 ent-FishCentcommBlueShieldIDCard = ID-карта оперативника «Синий щит»
     .desc = { ent-IDCardStandard.desc }
     .suffix = Fish
+
+ent-FishInvestigativeOfficerIDCard = ID-карта офицера следственного комитета
+    .desc = { ent-IDCardStandard.desc }
+    .suffix = Fish

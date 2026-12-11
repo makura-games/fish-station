@@ -146,6 +146,7 @@
   id: FishSpawnPointInvestigativeOfficer
   parent: SpawnPointJobBase
   name: investigative officer
+  suffix: Fish
   components:
   - type: SpawnPoint
     job_id: FishInvestigativeOfficer
