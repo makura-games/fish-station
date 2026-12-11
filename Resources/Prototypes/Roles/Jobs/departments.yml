@@ -122,7 +122,7 @@
   - SecurityOfficer
   - Detective
   - Warden
-  - InvestigativeOfficer # Fish-edit
+  - FishInvestigativeOfficer # Fish-edit
   - Brigmedic  # Sunrise-Brigmedic
   - SecurityPilot # Sunrise-SecurityPilot
 

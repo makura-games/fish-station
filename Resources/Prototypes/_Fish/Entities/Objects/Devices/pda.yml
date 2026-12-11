@@ -41,14 +41,14 @@
 
 - type: entity
   parent: WardenPDA
-  id: InvestigativeOfficerPDA
+  id: FishInvestigativeOfficerPDA
   name: investigative officer PDA
   description: The OS appears to have been jailbroken and configured for legal casework.
   components:
   - type: Pda
-    id: InvestigativeOfficerIDCard
+    id: FishInvestigativeOfficerIDCard
     penSlot:
-      startingItem: InvestigativeOfficerPen
+      startingItem: FishInvestigativeOfficerPen
       priority: -1
       whitelist:
         tags:

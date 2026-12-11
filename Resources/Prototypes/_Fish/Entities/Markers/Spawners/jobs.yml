@@ -143,12 +143,12 @@
       - state: jobicon
 
 - type: entity
-  id: SpawnPointInvestigativeOfficer
+  id: FishSpawnPointInvestigativeOfficer
   parent: SpawnPointJobBase
   name: investigative officer
   components:
   - type: SpawnPoint
-    job_id: InvestigativeOfficer
+    job_id: FishInvestigativeOfficer
   - type: Sprite
     sprite: _Sunrise/Markers/jobs.rsi
     layers:

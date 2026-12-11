@@ -106,7 +106,7 @@
 
 - type: jobIcon
   parent: JobIcon
-  id: JobIconInvestigativeOfficer
+  id: FishJobIconInvestigativeOfficer
   icon:
     sprite: /Textures/_Fish/Interface/Misc/job_icons.rsi
     state: InvestigativeOfficer

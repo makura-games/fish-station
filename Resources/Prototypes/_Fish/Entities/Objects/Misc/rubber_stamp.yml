@@ -80,7 +80,7 @@
 - type: entity
   name: investigative officer's rubber stamp
   parent: [RubberStampBase, BaseSecurityContraband]
-  id: RubberStampInvestigativeOfficer
+  id: FishRubberStampInvestigativeOfficer
   categories: [ DoNotMap ]
   components:
   - type: Stamp
