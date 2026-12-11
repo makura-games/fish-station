@@ -58,7 +58,7 @@
     BlueShieldEnsign: 0.65
     SeniorOfficer: 0.70
     Warden: 0.70
-    InvestigativeOfficer: 0.70
+    InvestigativeOfficer: 0.70 # Fish-edit
     HeadOfSecurity: 0.75
     BlueShieldOfficer: 0.75
 

@@ -168,25 +168,6 @@
   - Contributors
 
 - type: roleLoadout
-  id: JobInvestigativeOfficer
-  groups:
-  - SecurityHead
-  - SecurityJumpsuit
-  - SecurityBackpack
-  - SecurityOuterClothing
-  - SecurityBelt
-  - SecurityShoes
-  - SunriseSecurityGun
-  - SunriseSurvivalSecurity
-  - SunriseTrinkets
-  - SecurityTrinkets
-  - GroupSpeciesBreathTool
-  - Bra
-  - Pants
-  - Socks
-  - Contributors
-
-- type: roleLoadout
   id: JobSeniorResearcher
   groups:
   - SunriseGlasses
