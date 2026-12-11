@@ -289,10 +289,17 @@ public abstract partial class SharedPoweredLightSystem : EntitySystem
             return;
         }
 
+        // Fish-start: Проверка временного подавления светильника нетраннером.
+        var enabledEvent = new GetPoweredLightEnabledEvent(light.On);
+        RaiseLocalEvent(uid, ref enabledEvent);
+        // Fish-end
         switch (lightBulb.State)
         {
             case LightBulbState.Normal:
-                if (powerReceiver.Powered && light.On)
+                // Fish-start: Учитываем подавление светильника.
+                // if (powerReceiver.Powered && light.On)
+                if (powerReceiver.Powered && enabledEvent.Enabled)
+                // Fish-end
                 {
                     SetLight(uid, true, lightBulb.Color, light, lightBulb.LightRadius, lightBulb.LightEnergy, lightBulb.LightSoftness);
                     _appearance.SetData(uid, PoweredLightVisuals.BulbState, PoweredLightState.On, appearance);
