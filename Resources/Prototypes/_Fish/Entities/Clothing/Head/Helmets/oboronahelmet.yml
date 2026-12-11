@@ -1,6 +1,6 @@
 - type: entity
   parent: ClothingHeadHelmetMerc
-  id: Fishtraumahelmet1
+  id: FishTraumaHelmet1
   name: Blue helmet of the TRAUMA special unit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -24,7 +24,7 @@
 
 - type: entity
   parent: ClothingHeadHelmetMerc
-  id: Fishtraumahelmet2
+  id: FishTraumaHelmet2
   name: White helmet of the TRAUMA special unit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -48,7 +48,7 @@
 
 - type: entity
   parent: ClothingHeadHelmetMerc
-  id: Fishtraumahelmet3
+  id: FishTraumaHelmet3
   name: TRAUMA impact-resistant helmet for special units
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -72,7 +72,7 @@
 
 - type: entity
   parent: ClothingHeadHelmetMerc
-  id: Fishtraumahelmet4
+  id: FishTraumaHelmet4
   name: TRAUMA impact-resistant helmet for special units
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish

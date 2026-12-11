@@ -1,6 +1,6 @@
 - type: entity
   parent: ClothingOuterHardsuitBase
-  id: FishTRAUMAHardsuit1A
+  id: FishTraumaHardsuit1A
   name: TRAUMA Special Unit Squad-1 Exosuit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -22,14 +22,11 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtraumahardhelmet1
-  - type: Tag
-    tags:
-    - Hardsuit
+    clothingPrototype: FishTraumaHardhelmet1
 
 - type: entity
   parent: ClothingOuterHardsuitBase
-  id: FishTRAUMAHardsuit2A
+  id: FishTraumaHardsuit2A
   name: TRAUMA Special Unit Squad-2 Exosuit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -51,14 +48,11 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtraumahardhelmet2
-  - type: Tag
-    tags:
-    - Hardsuit
+    clothingPrototype: FishTraumaHardhelmet2
 
 - type: entity
   parent: ClothingOuterHardsuitBase
-  id: FishTRAUMAHardsuit3A
+  id: FishTraumaHardsuit3A
   name: TRAUMA Special Unit Squad-3 Exosuit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -80,14 +74,11 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtraumahardhelmet3
-  - type: Tag
-    tags:
-    - Hardsuit
+    clothingPrototype: FishTraumaHardhelmet3
 
 - type: entity
   parent: ClothingOuterHardsuitBase
-  id: FishTRAUMAch1
+  id: FishTraumaCh1
   name: Basic medical spacesuit manufactured by Oboronovich INC.
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -109,14 +100,11 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtraumacivhardhelmet2
-  - type: Tag
-    tags:
-    - Hardsuit
+    clothingPrototype: FishTraumaCivHardhelmet2
 
 - type: entity
   parent: ClothingOuterHardsuitBase
-  id: FishTRAUMAch2
+  id: FishTraumaCh2
   name: Advanced medical spacesuit manufactured by Oboronovich INC.
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -138,7 +126,4 @@
     walkModifier: 0.7
     sprintModifier: 0.7
   - type: ToggleableClothing
-    clothingPrototype: Fishtraumacivhardhelmet1
-  - type: Tag
-    tags:
-    - Hardsuit
+    clothingPrototype: FishTraumaCivHardhelmet1

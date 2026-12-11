@@ -1,6 +1,6 @@
 - type: entity
   parent: ClothingUniformBase
-  id: FishTRAUMAUniform1
+  id: FishTraumaUniform1
   name: TRAUMA unit protective suit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -19,7 +19,7 @@
 
 - type: entity
   parent: ClothingUniformBase
-  id: FishTRAUMAUniform2
+  id: FishTraumaUniform2
   name: TRAUMA unit protective suit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -38,7 +38,7 @@
 
 - type: entity
   parent: ClothingUniformBase
-  id: FishTRAUMAUniform3
+  id: FishTraumaUniform3
   name: TRAUMA unit protective suit
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
@@ -56,8 +56,8 @@
         Heat: 0.9
 
 - type: entity
-  parent: ClothingUniformBase
-  id: FishTRAUMAucm1AA
+  parent: ClothingUniformSkirtBase
+  id: FishTraumaUcm1AA
   name: Civilian-style protective suit manufactured by Oboronovich INC.
   suffix: Fish
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
@@ -75,8 +75,8 @@
         Heat: 0.9
 
 - type: entity
-  parent: ClothingUniformBase
-  id: FishTRAUMAucm2AA
+  parent: ClothingUniformSkirtBase
+  id: FishTraumaUcm2AA
   name: Civilian-style protective suit manufactured by Oboronovich INC.
   description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
   suffix: Fish
