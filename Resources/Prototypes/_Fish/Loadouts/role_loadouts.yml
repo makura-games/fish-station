@@ -221,3 +221,43 @@
   - Socks
   - SunriseTrinkets
   - Contributors
+
+- type: roleLoadout
+  id: JobInvestigativeOfficer
+  groups:
+  - SecurityHead
+  - SecurityJumpsuit
+  - SecurityBackpack
+  - SecurityOuterClothing
+  - SecurityBelt
+  - SecurityShoes
+  - SunriseSecurityGun
+  - SunriseSurvivalSecurity
+  - SunriseTrinkets
+  - SecurityTrinkets
+  - GroupSpeciesBreathTool
+  - Bra
+  - Pants
+  - Socks
+  - Contributors
+
+- type: roleLoadout
+  id: SunriseJobInvestigativeOfficer
+  groups:
+  - SecurityHead
+  - SecurityJumpsuit
+  - SecurityBackpack
+  - SecurityGlasses
+  - SunriseSecurityOuterClothing
+  - SunriseSecurityShoes
+  - SecurityBelt
+  - SunriseSurvivalSecurity
+  - SunriseTrinkets
+  - SecurityJobTrinkets
+  - SunriseGroupSpeciesBreathToolSecurity
+  - SecurityTrinkets
+  - SunriseSecurityGun
+  - Bra
+  - Pants
+  - Socks
+  - Contributors
