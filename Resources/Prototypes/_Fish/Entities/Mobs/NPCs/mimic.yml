@@ -4,6 +4,12 @@
   parent: MobMimic
   description: Surprise.
   components:
+  - type: MeleeWeapon
+    angle: 0
+    animation: WeaponArcBite
+    damage:
+      types:
+        Piercing: 6
   - type: StaminaDamageOnHit
     damage: 12
   - type: MovementSpeedModifier

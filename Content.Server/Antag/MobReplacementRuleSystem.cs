@@ -43,7 +43,11 @@ public sealed partial class MobReplacementRuleSystem : GameRuleSystem<MobReplace
                 continue;
 
             if (TryComp<EntityStorageComponent>(candidate.Entity, out var storage))
+            {
                 _entityStorage.EmptyContents(candidate.Entity, storage);
+                if (storage.Contents.ContainedEntities.Count > 0)
+                    continue;
+            }
 
             Del(candidate.Entity);
 

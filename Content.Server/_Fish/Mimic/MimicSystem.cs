@@ -8,6 +8,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Doors.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Item;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
@@ -58,6 +59,7 @@ public sealed partial class MimicSystem : EntitySystem
 
         SubscribeLocalEvent<MimicComponent, MapInitEvent>(OnMapInit, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
         SubscribeLocalEvent<MimicComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<MimicComponent, PlayerDetachedEvent>(OnPlayerDetached, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
 
         SubscribeLocalEvent<MimicComponent, InteractHandEvent>(OnInteractHand);
         SubscribeLocalEvent<MimicComponent, ActivateInWorldEvent>(OnActivateInWorld);
@@ -152,22 +154,41 @@ public sealed partial class MimicSystem : EntitySystem
         ent.Comp.IsDormant = false;
         Dirty(ent);
 
-        if (!HasComp<ActorComponent>(ent) && TryComp<HTNComponent>(ent, out var htn))
+        WakeMimicAi(ent);
+    }
+
+    private void OnPlayerDetached(Entity<MimicComponent> ent, ref PlayerDetachedEvent args)
+    {
+        if (ent.Comp.IsDormant)
         {
-            htn.PlanningToken?.Cancel();
-            htn.PlanningToken = null;
-            htn.PlanningJob = null;
-
-            if (htn.Plan != null)
-            {
-                _htn.ShutdownTask(htn.Plan.CurrentOperator, htn.Blackboard, HTNOperatorStatus.Failed);
-                _htn.ShutdownPlan(htn);
-            }
-
-            htn.RootTask = new HTNCompoundTask { Task = HostileTask };
-            htn.Enabled = true;
-            _npc.WakeNPC(ent, htn);
+            SleepMimicAi(ent);
+            return;
         }
+
+        if (TryComp<MindContainerComponent>(ent, out var mind) && mind.HasMind)
+            return;
+
+        WakeMimicAi(ent);
+    }
+
+    private void WakeMimicAi(Entity<MimicComponent> ent)
+    {
+        if (HasComp<ActorComponent>(ent) || !TryComp<HTNComponent>(ent, out var htn))
+            return;
+
+        htn.PlanningToken?.Cancel();
+        htn.PlanningToken = null;
+        htn.PlanningJob = null;
+
+        if (htn.Plan != null)
+        {
+            _htn.ShutdownTask(htn.Plan.CurrentOperator, htn.Blackboard, HTNOperatorStatus.Failed);
+            _htn.ShutdownPlan(htn);
+        }
+
+        htn.RootTask = new HTNCompoundTask { Task = HostileTask };
+        htn.Enabled = true;
+        _npc.WakeNPC(ent, htn);
     }
 
     private void SleepMimicAi(Entity<MimicComponent> ent)
@@ -342,8 +363,7 @@ public sealed partial class MimicSystem : EntitySystem
             return false;
 
         var chosen = _random.Pick(candidates);
-        DoReproduce(ent, chosen, popupTarget);
-        return true;
+        return DoReproduce(ent, chosen, popupTarget);
     }
 
     /// <summary>
@@ -387,7 +407,7 @@ public sealed partial class MimicSystem : EntitySystem
     /// <summary>
     /// Replaces the chosen entity with a lesser mimic disguised as it, ejecting any stored contents first.
     /// </summary>
-    public void DoReproduce(Entity<MimicComponent> ent, EntityUid chosen, EntityUid? popupTarget = null)
+    public bool DoReproduce(Entity<MimicComponent> ent, EntityUid chosen, EntityUid? popupTarget = null)
     {
         var chosenMeta = MetaData(chosen);
         var chosenCoords = Transform(chosen).Coordinates;
@@ -396,7 +416,11 @@ public sealed partial class MimicSystem : EntitySystem
         var chosenDesc = chosenMeta.EntityDescription;
 
         if (TryComp<EntityStorageComponent>(chosen, out var storage))
+        {
             _entityStorage.EmptyContents(chosen, storage);
+            if (storage.Contents.ContainedEntities.Count > 0)
+                return false;
+        }
 
         Del(chosen);
 
@@ -407,6 +431,8 @@ public sealed partial class MimicSystem : EntitySystem
         ent.Comp.ReproduceSpawnedCount++;
         if (popupTarget != null)
             _popup.PopupEntity(Loc.GetString("mimic-reproduce-success", ("target", chosenName)), ent, popupTarget.Value);
+
+        return true;
     }
 
     /// <summary>
