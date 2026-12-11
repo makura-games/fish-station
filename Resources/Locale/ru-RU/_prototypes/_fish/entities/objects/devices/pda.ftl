@@ -18,3 +18,7 @@ ent-FishCentcommBlueShieldPDA = КПК оперативника «Синий щ�
     .suffix = Fish
     .desc = { ent-BlueShieldOperativePDA.desc }
 
+ent-FishInvestigativeOfficerPDA = КПК офицера следственного комитета
+    .suffix = Fish
+    .desc = Взломанная ОС, настроенная для работы с юридической документацией и делами брига.
+

@@ -223,11 +223,12 @@
   - Contributors
 
 - type: roleLoadout
-  id: FishJobInvestigativeOfficer
+  id: JobFishInvestigativeOfficer
   groups:
   - SecurityHead
   - SecurityJumpsuit
   - SecurityBackpack
+  - SecurityGlasses
   - SecurityOuterClothing
   - SecurityBelt
   - SecurityShoes

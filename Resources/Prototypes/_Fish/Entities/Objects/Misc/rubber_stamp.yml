@@ -81,6 +81,7 @@
   name: investigative officer's rubber stamp
   parent: [RubberStampBase, BaseSecurityContraband]
   id: FishRubberStampInvestigativeOfficer
+  suffix: Fish
   categories: [ DoNotMap ]
   components:
   - type: Stamp

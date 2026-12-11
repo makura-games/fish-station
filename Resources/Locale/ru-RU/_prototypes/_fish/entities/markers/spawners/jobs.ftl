@@ -4,3 +4,7 @@ ent-SpawnPointCentCommOfficer = офицер Центком
     .desc = { ent-SpawnPointJobBase.desc }
 ent-SpawnPointCentCommTrainee = стажер Центком
     .desc = { ent-SpawnPointJobBase.desc }
+
+ent-FishSpawnPointInvestigativeOfficer = офицер следственного комитета
+    .suffix = Fish
+    .desc = { ent-SpawnPointJobBase.desc }
