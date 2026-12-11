@@ -16,4 +16,4 @@ JobRepresentativeBlueShield = оперативник «Синий щит»
 JobOversightOfficer = оперативник «Синий щит»
 JobSpecOpsOfficer = special operations officer
 JobBlueShieldEnsign = горничная Центком
-JobInvestigativeOfficer = investigative officer
+FishJobInvestigativeOfficer = investigative officer

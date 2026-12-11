@@ -223,7 +223,7 @@
   - Contributors
 
 - type: roleLoadout
-  id: JobInvestigativeOfficer
+  id: FishJobInvestigativeOfficer
   groups:
   - SecurityHead
   - SecurityJumpsuit
@@ -242,7 +242,7 @@
   - Contributors
 
 - type: roleLoadout
-  id: SunriseJobInvestigativeOfficer
+  id: FishSunriseJobInvestigativeOfficer
   groups:
   - SecurityHead
   - SecurityJumpsuit

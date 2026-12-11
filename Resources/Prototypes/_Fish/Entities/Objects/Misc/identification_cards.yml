@@ -55,7 +55,7 @@
 
 - type: entity
   parent: IDCardStandard
-  id: InvestigativeOfficerIDCard
+  id: FishInvestigativeOfficerIDCard
   name: investigative officer ID card
   components:
   - type: Sprite
@@ -68,4 +68,4 @@
       offset: -0.19, 0
       state: InvestigativeOfficer
   - type: PresetIdCard
-    job: InvestigativeOfficer
+    job: FishInvestigativeOfficer

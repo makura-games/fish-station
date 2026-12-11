@@ -1,8 +1,8 @@
 - type: job
-  id: InvestigativeOfficer
+  id: FishInvestigativeOfficer
   name: job-name-investigative-officer
   description: job-description-investigative-officer
-  playTimeTracker: JobInvestigativeOfficer
+  playTimeTracker: FishJobInvestigativeOfficer
   requirements:
     - !type:RoleTimeRequirement
       role: JobSecurityOfficer
@@ -10,8 +10,8 @@
     - !type:DepartmentTimeRequirement
       department: Security
       time: 15h
-  startingGear: InvestigativeOfficerGear
-  icon: "JobIconInvestigativeOfficer"
+  startingGear: FishInvestigativeOfficerGear
+  icon: "FishJobIconInvestigativeOfficer"
   supervisors: job-supervisors-hos
   access:
   - Security
@@ -29,21 +29,20 @@
     implants: [ MindShieldImplant ]
 
 - type: startingGear
-  id: InvestigativeOfficerGear
+  id: FishInvestigativeOfficerGear
   equipment:
-    eyes: ClothingEyesGlassesSecurity
-    id: InvestigativeOfficerPDA
+    id: FishInvestigativeOfficerPDA
     ears: ClothingHeadsetSecurity
     pocket1: Flash
     pocket2: HyperLinkBookCorporateLaw
   storage:
     back:
-    - RubberStampInvestigativeOfficer
+    - FishRubberStampInvestigativeOfficer
     - Paper
 
 - type: chameleonOutfit
-  id: InvestigativeOfficerChameleonOutfit
-  job: InvestigativeOfficer
+  id: FishInvestigativeOfficerChameleonOutfit
+  job: FishInvestigativeOfficer
   hasMindShield: true
   equipment:
     head: ClothingHeadHatWarden
