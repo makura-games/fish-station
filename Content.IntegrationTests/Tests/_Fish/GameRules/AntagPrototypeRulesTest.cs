@@ -112,7 +112,7 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             var mind = Server.EntMan.GetComponent<MindComponent>(mindId);
             Server.System<RoleSystem>().MindAddRole(mindId, "MindRoleTraitor", mind, silent: true);
         });
-        await RunTicksSync(5);
+        await RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
             var received = Client.System<AntagRulesListenerSystem>().ReceivedRules;
@@ -130,6 +130,7 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
 
         var netManager = Client.ResolveDependency<IClientNetManager>();
         await Client.WaitPost(() => netManager.ClientDisconnect("Antagonist rules reconnect test"));
+        // Клиент отключён, поэтому RunUntilSynced() здесь неприменим.
         await RunTicksSync(5);
 
         Client.SetConnectTarget(Server);
@@ -179,7 +180,7 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             roles.MindAddRole(mindId, "MindRoleTraitor", mind, silent: true);
             roles.MindAddRole(mindId, "MindRoleTraitorSleeper", mind, silent: true);
         });
-        await RunTicksSync(5);
+        await RunUntilSynced();
 
         await Client.WaitAssertion(() =>
         {
@@ -201,7 +202,7 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             var mind = Server.EntMan.GetComponent<MindComponent>(mindId);
             Server.System<RoleSystem>().MindAddRole(mindId, "MindRoleThief", mind, silent: true);
         });
-        await RunTicksSync(5);
+        await RunUntilSynced();
 
         await Client.WaitAssertion(() =>
         {
@@ -237,7 +238,7 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             Server.System<RoleSystem>().MindAddRole(mindId, "MindRoleTraitor", mind, silent: true);
             Server.ResolveDependency<IChatManager>().DispatchServerMessage(session, briefingMarker);
         });
-        await RunTicksSync(5);
+        await RunUntilSynced();
 
         await Client.WaitAssertion(() =>
         {
@@ -278,7 +279,7 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             var roles = Server.System<RoleSystem>();
             roles.MindAddRole(mindId, "MindRoleNinja", mind, silent: true);
         });
-        await RunTicksSync(5);
+        await RunUntilSynced();
 
         await Client.WaitAssertion(() =>
         {
@@ -295,7 +296,7 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             Server.System<RoleSystem>().MindAddRole(mindId, "MindRoleTraitor", mind, silent: true);
             Assert.That(Server.System<MindSystem>().TryAddObjective(mindId, mind, "EscapeShuttleObjective"), Is.True);
         });
-        await RunTicksSync(5);
+        await RunUntilSynced();
 
         await Client.WaitPost(() =>
         {
@@ -310,7 +311,23 @@ public sealed partial class AntagPrototypeRulesTest : GameTest
             };
             inputSys.HandleInputCommand(clientPlayer.LocalSession, ContentKeyFunctions.OpenCharacterMenu, message);
         });
-        await RunTicksSync(5);
+        await RunUntilSynced();
+
+        var hasWindowRules = false;
+        for (var i = 0; i < 20 && !hasWindowRules; i++)
+        {
+            await Client.WaitPost(() =>
+            {
+                var uiMan = Client.ResolveDependency<IUserInterfaceManager>();
+                var window = uiMan.WindowRoot.Children.OfType<CharacterWindow>().FirstOrDefault(w => w.IsOpen);
+                hasWindowRules = window != null && window.Objectives.Children
+                    .OfType<BoxContainer>()
+                    .Any(box => box.Children.OfType<Label>().Any(label => label.Text == expectedHeader));
+            });
+
+            if (!hasWindowRules)
+                await RunTicksSync(1);
+        }
 
         await Client.WaitAssertion(() =>
         {

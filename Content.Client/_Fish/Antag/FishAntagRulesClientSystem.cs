@@ -75,7 +75,6 @@ public sealed partial class FishAntagRulesClientSystem : SharedFishAntagRulesSys
             Text = Loc.GetString("fish-antag-rules-character-header"),
             HorizontalAlignment = Control.HAlignment.Center,
             StyleClasses = { StyleClass.LabelHeading },
-            FontColorOverride = Color.Orange,
         };
 
         var body = new RichTextLabel
