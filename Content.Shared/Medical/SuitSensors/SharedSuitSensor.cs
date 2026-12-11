@@ -32,6 +32,7 @@ public partial struct SuitSensorStatus : IEquatable<SuitSensorStatus>
     public NetEntity SuitSensorUid;
     public NetEntity OwnerUid;
     public string Name;
+    public bool HasKnownName; // Fish-edit - отдельный признак наличия известного имени владельца
     public string Job;
     public string JobIcon;
     public List<string> JobDepartments;

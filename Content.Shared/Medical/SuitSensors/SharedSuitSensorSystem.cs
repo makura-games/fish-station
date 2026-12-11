@@ -368,6 +368,7 @@ public abstract partial class SharedSuitSensorSystem : EntitySystem
 
         // try to get mobs id from ID slot
         var userName = Loc.GetString("suit-sensor-component-unknown-name");
+        var hasKnownName = false; // Fish-edit - имя получено из ID-карты, а не локализованная заглушка
         var userJob = Loc.GetString("suit-sensor-component-unknown-job");
         var userJobIcon = "JobIconNoId";
         var userJobDepartments = new List<string>();
@@ -376,6 +377,7 @@ public abstract partial class SharedSuitSensorSystem : EntitySystem
         {
             if (card.Comp.FullName != null)
                 userName = card.Comp.FullName;
+            hasKnownName = !string.IsNullOrWhiteSpace(card.Comp.FullName); // Fish-edit - запомнить наличие известного имени
             if (card.Comp.LocalizedJobTitle != null)
                 userJob = card.Comp.LocalizedJobTitle;
             userJobIcon = card.Comp.JobIcon;
@@ -406,6 +408,7 @@ public abstract partial class SharedSuitSensorSystem : EntitySystem
             userJobIcon,
             userJobDepartments,
             transform.MapID); // Sunrise-Edit - серверы и консоли отсеивают датчики с других карт.
+        status.HasKnownName = hasKnownName; // Fish-edit - передать признак известного имени отдельно от локализованного текста
         switch (sensor.Mode)
         {
             case SuitSensorMode.SensorBinary:

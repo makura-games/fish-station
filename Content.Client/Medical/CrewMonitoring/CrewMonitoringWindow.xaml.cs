@@ -41,6 +41,7 @@ public sealed partial class CrewMonitoringWindow : FancyWindow
         _spriteSystem = _entManager.System<SpriteSystem>();
 
         NavMap.TrackedEntitySelectedAction += SetTrackedEntityFromNavMap;
+        InitializeIgnoreUnknownSensors(); // Fish-edit - подключение переключателя игнорирования неизвестных датчиков
     }
 
     public void Set(string stationName, EntityUid? mapUid)
