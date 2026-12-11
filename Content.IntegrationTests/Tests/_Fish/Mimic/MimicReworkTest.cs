@@ -6,11 +6,14 @@ using Content.Shared.Actions.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Devour.Components;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Roles;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.VoiceMask;
+using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Fish.Mimic;
@@ -64,6 +67,8 @@ public sealed class MimicReworkTest
                 Assert.That(entMan.HasComponent<StaminaDamageOnHitComponent>(prime), Is.True);
                 Assert.That(entMan.TryGetComponent<VoiceMaskComponent>(prime, out var voiceMask), Is.True);
                 Assert.That(voiceMask!.IsInnate, Is.True);
+                Assert.That(entMan.TryGetComponent<MeleeWeaponComponent>(lesser, out var lesserMelee), Is.True);
+                Assert.That(lesserMelee!.Animation.Id, Is.EqualTo("WeaponArcBite"));
             });
 
             var mimicSys = entMan.System<MimicSystem>();
@@ -120,6 +125,32 @@ public sealed class MimicReworkTest
             Assert.That(primeMimic.ReproduceSpawnedCount, Is.EqualTo(1));
             Assert.That(entMan.Deleted(crate), Is.True);
             Assert.That(entMan.Deleted(itemInside), Is.False);
+
+            // Reproduce should abort without deleting storage or incrementing count if an unremoveable item remains inside
+            var lockedCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 2, mapId));
+            var unremoveableItem = entMan.SpawnEntity("Crowbar", new MapCoordinates(1, 2, mapId));
+            entMan.AddComponent<UnremoveableComponent>(unremoveableItem);
+            entityStorage.Insert(unremoveableItem, lockedCrate);
+
+            Assert.That(mimicSys.DoReproduce((prime, primeMimic), lockedCrate), Is.False);
+            Assert.That(entMan.Deleted(lockedCrate), Is.False);
+            Assert.That(entMan.Deleted(unremoveableItem), Is.False);
+            Assert.That(primeMimic.ReproduceSpawnedCount, Is.EqualTo(1));
+
+            // PlayerDetachedEvent should keep dormant mimic asleep and restore hostile AI on awake mimic
+            var dormantMimic = entMan.SpawnEntity("FishMobMimicFish", new MapCoordinates(2, 0, mapId));
+            entMan.EventBus.RaiseLocalEvent(dormantMimic, new PlayerDetachedEvent(dormantMimic, null!));
+            Assert.That(entMan.HasComponent<ActiveNPCComponent>(dormantMimic), Is.False);
+            Assert.That(entMan.GetComponent<HTNComponent>(dormantMimic).Enabled, Is.False);
+
+            var awakeMimic = entMan.SpawnEntity("FishMobMimicFish", new MapCoordinates(2, 1, mapId));
+            var awakeComp = entMan.GetComponent<MimicComponent>(awakeMimic);
+            awakeComp.IsDormant = false;
+            entMan.EventBus.RaiseLocalEvent(awakeMimic, new PlayerDetachedEvent(awakeMimic, null!));
+            Assert.That(entMan.HasComponent<ActiveNPCComponent>(awakeMimic), Is.True);
+            var awakeHtn = entMan.GetComponent<HTNComponent>(awakeMimic);
+            Assert.That(awakeHtn.Enabled, Is.True);
+            Assert.That(awakeHtn.RootTask.Task.Id, Is.EqualTo("SimpleHostileCompound"));
         });
 
         await pair.CleanReturnAsync();
