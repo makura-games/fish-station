@@ -9,6 +9,7 @@ using Content.Shared.Doors.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Item;
 using Content.Shared.Mind.Components;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
@@ -60,6 +61,7 @@ public sealed partial class MimicSystem : EntitySystem
         SubscribeLocalEvent<MimicComponent, MapInitEvent>(OnMapInit, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
         SubscribeLocalEvent<MimicComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<MimicComponent, PlayerDetachedEvent>(OnPlayerDetached, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
+        SubscribeLocalEvent<MimicComponent, MobStateChangedEvent>(OnMobStateChanged, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
 
         SubscribeLocalEvent<MimicComponent, InteractHandEvent>(OnInteractHand);
         SubscribeLocalEvent<MimicComponent, ActivateInWorldEvent>(OnActivateInWorld);
@@ -164,6 +166,20 @@ public sealed partial class MimicSystem : EntitySystem
             SleepMimicAi(ent);
             return;
         }
+
+        if (TryComp<MindContainerComponent>(ent, out var mind) && mind.HasMind)
+            return;
+
+        WakeMimicAi(ent);
+    }
+
+    private void OnMobStateChanged(Entity<MimicComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState != MobState.Alive)
+            return;
+
+        if (ent.Comp.IsDormant || HasComp<ActorComponent>(ent))
+            return;
 
         if (TryComp<MindContainerComponent>(ent, out var mind) && mind.HasMind)
             return;
