@@ -50,10 +50,11 @@ public sealed partial class MobReplacementRuleSystem : GameRuleSystem<MobReplace
                     continue;
             }
 
+            var spawnCoords = Transform(candidate.Entity).Coordinates;
             Del(candidate.Entity);
 
             var spawnProto = (spawnedCount == 0 && component.SpawnPrime) ? component.PrimeProto : component.Proto;
-            var spawned = Spawn(spawnProto, candidate.Coordinates);
+            var spawned = Spawn(spawnProto, spawnCoords);
 
             if (candidate.ProtoId != null && TryComp<MimicComponent>(spawned, out var mimic))
                 _mimic.ApplyDisguise((spawned, mimic), candidate.ProtoId.Value, candidate.Name, candidate.Desc);
