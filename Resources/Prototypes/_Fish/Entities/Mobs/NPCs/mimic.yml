@@ -1,0 +1,84 @@
+- type: entity
+  name: mimic
+  id: FishMobMimicFish
+  parent: MobMimic
+  description: Surprise.
+  components:
+  - type: MeleeWeapon
+    angle: 0
+    animation: WeaponArcBite
+    damage:
+      types:
+        Piercing: 6
+  - type: StaminaDamageOnHit
+    damage: 12
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.2
+    baseSprintSpeed: 2.5
+  - type: Devourer
+    devourTime: 3
+    chemical: Ichor
+    healRate: 15
+    whitelist:
+      components:
+      - MobState
+  - type: TTS
+  - type: VoiceMask
+    isInnate: true
+    overrideIdentity: true
+  - type: UserInterface
+    interfaces:
+      enum.VoiceMaskUIKey.Key:
+        type: VoiceMaskBoundUserInterface
+  - type: GhostRole
+    name: ghost-role-information-mimic-name
+    description: ghost-role-information-mimic-description
+    rules: ghost-role-information-antagonist-rules
+    mindRoles:
+    - FishMindRoleGhostRoleMimicFish
+  - type: GhostTakeoverAvailable
+  - type: Mimic
+    isPrime: false
+    jumpAction: FishActionMimicJumpWeakFish
+    maxJumpDistance: 4
+    paralyzeTime: 1.5
+    throwDamage:
+      types:
+        Piercing: 10
+
+- type: entity
+  name: prime mimic
+  id: FishMobMimicPrimeFish
+  parent: FishMobMimicFish
+  description: Surprise.
+  components:
+  - type: MeleeWeapon
+    angle: 0
+    animation: WeaponArcBite
+    damage:
+      types:
+        Piercing: 8
+  - type: StaminaDamageOnHit
+    damage: 20
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.8
+    baseSprintSpeed: 3.0
+  - type: GhostRole
+    name: ghost-role-information-mimic-prime-name
+    description: ghost-role-information-mimic-prime-description
+    rules: ghost-role-information-antagonist-rules
+    mindRoles:
+    - FishMindRoleGhostRoleMimicFish
+    raffle:
+      settings: default
+  - type: Mimic
+    isPrime: true
+    jumpAction: FishActionMimicJumpFish
+    disguiseAction: FishActionMimicDisguiseFish
+    reproduceAction: FishActionMimicReproduceFish
+    maxJumpDistance: 6
+    paralyzeTime: 2.5
+    throwDamage:
+      types:
+        Piercing: 20
+    maxReproduceCount: 5

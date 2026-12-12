@@ -1,0 +1,20 @@
+- type: antag
+  id: Mimic
+  name: roles-antag-mimic-name
+  antagonist: true
+  setPreference: false
+  playTimeTracker: AntagMimic
+  objective: roles-antag-mimic-objective
+  requirements:
+  - !type:OverallPlaytimeRequirement
+    time: 3h
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: FishMindRoleGhostRoleMimicFish
+  name: mimic role
+  components:
+  - type: MindRole
+    antagPrototype: Mimic
+    exclusiveAntag: true
+    roleType: SoloAntagonist

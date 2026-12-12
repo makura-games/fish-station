@@ -32,6 +32,7 @@
     children:
     - id: ClosetSkeleton
     - id: KingRatMigration
+    - id: MimicVendorRule
     - id: RevenantSpawn
     - !type:NestedSelector
       tableId: DerelictBorgEventTable
@@ -209,6 +210,18 @@
     minimumPlayers: 10
   - type: RandomEntityStorageSpawnRule
     prototype: MobSkeletonCloset
+
+- type: entity
+  parent: BaseGameRule
+  id: MimicVendorRule
+  components:
+  - type: StationEvent
+    weight: 8
+    duration: 1
+    occursDuringRoundEnd: false
+    minimumPlayers: 10
+  - type: MobReplacementRule
+    proto: FishMobMimicFish
 
 - type: entity
   parent: BaseAntagGhostRoleRule
