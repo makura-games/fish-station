@@ -36,7 +36,8 @@ public sealed partial class MobReplacementRuleSystem : GameRuleSystem<MobReplace
 
         var targetCount = Math.Min(candidates.Count, _random.Next(component.MinSpawns, component.MaxSpawns + 1));
 
-        for (var i = 0; i < targetCount; i++)
+        var spawnedCount = 0;
+        for (var i = 0; i < candidates.Count && spawnedCount < targetCount; i++)
         {
             var candidate = candidates[i];
             if (TerminatingOrDeleted(candidate.Entity))
@@ -51,11 +52,13 @@ public sealed partial class MobReplacementRuleSystem : GameRuleSystem<MobReplace
 
             Del(candidate.Entity);
 
-            var spawnProto = (i == 0 && component.SpawnPrime) ? component.PrimeProto : component.Proto;
+            var spawnProto = (spawnedCount == 0 && component.SpawnPrime) ? component.PrimeProto : component.Proto;
             var spawned = Spawn(spawnProto, candidate.Coordinates);
 
             if (candidate.ProtoId != null && TryComp<MimicComponent>(spawned, out var mimic))
                 _mimic.ApplyDisguise((spawned, mimic), candidate.ProtoId.Value, candidate.Name, candidate.Desc);
+
+            spawnedCount++;
         }
     }
 

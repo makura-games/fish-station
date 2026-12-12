@@ -159,7 +159,7 @@ public sealed partial class MimicSystem : EntitySystem
 
     private void OnPlayerDetached(Entity<MimicComponent> ent, ref PlayerDetachedEvent args)
     {
-        if (ent.Comp.IsDormant)
+        if (ent.Comp.IsDormant || _mobState.IsDead(ent))
         {
             SleepMimicAi(ent);
             return;
