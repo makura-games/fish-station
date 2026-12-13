@@ -12,3 +12,26 @@
     state: icon
   - type: InstantAction
     event: !type:FishSpiderLayEggActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: FishActionSpiderDevour
+  name: Extract Nutrients
+  description: Suck nutrients out of a humanoid corpse to replenish your hunger.
+  suffix: Fish
+  components:
+  - type: Action
+    useDelay: 1
+    itemIconStyle: NoItem
+  - type: Sprite
+    sprite: Interface/Actions/devour.rsi
+    state: icon
+  - type: TargetAction
+    range: 1.5
+    checkCanAccess: true
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components:
+      - MobState
+    event: !type:FishSpiderDevourActionEvent

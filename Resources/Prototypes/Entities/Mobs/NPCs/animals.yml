@@ -2962,6 +2962,7 @@
   - type: FishRawFoodHealing
     healReagent: Ichor
     healAmount: 3
+  - type: FishSpiderDevour
   # Fish-end
 
 - type: entity
@@ -3034,7 +3035,10 @@
       path: /Audio/Effects/bite.ogg
     damage:
       types:
-        Piercing: 6
+        # Fish-start: увеличиваем колющий урон укуса на 5
+        # Piercing: 6
+        Piercing: 11
+        # Fish-end
 
 - type: entity
   parent:
@@ -3052,8 +3056,9 @@
   - type: FishSpiderEggLayer
     action: FishActionSpiderLayEgg
     eggPrototype: FishEggGiantSpiderAngry
-    hungerCost: 35
-    minHungerRatio: 0.2
+    hungerCost: 50
+    minHungerRatio: 0.6
+    layDelay: 10
   # Fish-end
 
 - type: entity
@@ -3100,7 +3105,10 @@
         collection: ClownSpiderBiteSound #Sunrise edit
       damage:
         types:
-          Piercing: 8
+          # Fish-start: увеличиваем колющий урон укуса на 5
+          # Piercing: 8
+          Piercing: 13
+          # Fish-end
     # Sunrise edit start
     - type: SolutionManager
       solutions:
@@ -3123,8 +3131,9 @@
     - type: FishSpiderEggLayer
       action: FishActionSpiderLayEgg
       eggPrototype: FishEggClownSpider
-      hungerCost: 35
-      minHungerRatio: 0.2
+      hungerCost: 50
+      minHungerRatio: 0.6
+      layDelay: 10
     # Fish-end
 
 - type: entity
