@@ -60,7 +60,7 @@ public sealed partial class NetrunnerSystem
             return false;
         if (ent.Comp.RemoteEye is not { } remote)
             return _interaction.InRangeUnobstructed(origin, coordinates, ability.Range, CollisionGroup.Opaque);
-        return TryComp<NetrunnerRemoteEyeComponent>(remote, out var viewer)
+        return _remoteEyeQuery.TryComp(remote, out var viewer)
             && IsAreaCellVisible(coordinates, viewer.Station, ent.Comp.Chair);
     }
 
@@ -68,8 +68,8 @@ public sealed partial class NetrunnerSystem
     {
         var gridUid = _transform.GetGrid(coordinates);
         if (gridUid is not { } grid || _station.GetOwningStation(grid) != station
-            || !TryComp<MapGridComponent>(grid, out var mapGrid)
-            || !TryComp<BroadphaseComponent>(grid, out var broadphase))
+            || !_gridQuery.TryComp(grid, out var mapGrid)
+            || !_broadphaseQuery.TryComp(grid, out var broadphase))
             return false;
         var local = _transform.WithEntityId(coordinates, grid);
         return _vision.IsNetrunnerAccessible((grid, broadphase, mapGrid),
@@ -83,7 +83,7 @@ public sealed partial class NetrunnerSystem
             || !_transform.InRange(Transform(light).Coordinates, center, ability.AreaRadius)
             || Transform(light).GridUid != _transform.GetGrid(center))
             return false;
-        if (ent.Comp.RemoteEye is { } remote && TryComp<NetrunnerRemoteEyeComponent>(remote, out var viewer)
+        if (ent.Comp.RemoteEye is { } remote && _remoteEyeQuery.TryComp(remote, out var viewer)
             && !IsAreaCellVisible(Transform(light).Coordinates, viewer.Station, ent.Comp.Chair))
             return false;
         var check = new NetrunnerValidateHackEvent(ent.Comp.User!.Value, ability);

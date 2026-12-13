@@ -18,6 +18,7 @@ using Content.Shared.Power.EntitySystems;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
 using Content.Shared.StationAi;
+using Content.Shared.SurveillanceCamera.Components;
 using Content.Shared.Tag;
 using NUnit.Framework;
 using Robust.Client.Graphics;
@@ -196,6 +197,8 @@ public sealed partial class NetrunnerTest
             station = SEntMan.SpawnEntity(null, MapCoordinates.Nullspace);
             otherStation = SEntMan.SpawnEntity(null, MapCoordinates.Nullspace);
             SEntMan.EnsureComponent<StationMemberComponent>(map.Grid).Station = station;
+            var observer = SEntMan.SpawnEntity("MobObserver", map.GridCoords);
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, observer);
             camera = SEntMan.SpawnEntity("SurveillanceCameraEngineering", map.GridCoords);
             SetPowered(camera);
             var fakeSource = SEntMan.SpawnEntity(null, map.GridCoords);
@@ -211,11 +214,17 @@ public sealed partial class NetrunnerTest
             Assert.That(vision.IsNetrunnerAccessible((map.Grid, broadphase, map.Grid.Comp), tile, otherStation), Is.False);
         });
         await Server.WaitPost(() => SEntMan.System<SurveillanceCameraSystem>().SetActive(camera, false));
+        await Pair.RunUntilSynced();
         await Server.WaitAssertion(() =>
         {
             var broadphase = SEntMan.GetComponent<BroadphaseComponent>(map.Grid);
             Assert.That(SEntMan.System<StationAiVisionSystem>().IsNetrunnerAccessible(
                 (map.Grid, broadphase, map.Grid.Comp), tile, station), Is.False);
+        });
+        await Client.WaitAssertion(() =>
+        {
+            var clientCamera = CEntMan.GetEntity(SEntMan.GetNetEntity(camera));
+            Assert.That(CEntMan.GetComponent<SurveillanceCameraComponent>(clientCamera).Active, Is.False);
         });
     }
 

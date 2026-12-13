@@ -9,8 +9,8 @@ public sealed partial class NetrunnerSystem
     {
         if (ent.Comp.User is not { } user || !_temperatureQuery.HasComp(user)
             || !_inventory.TryGetSlotEntity(user, "eyes", out var glasses)
-            || !TryComp<NetrunnerVisorComponent>(glasses, out var visor)
-            || HasComp<NetrunnerDisruptionComponent>(glasses))
+            || !_visorQuery.TryComp(glasses, out var visor)
+            || _disruptionQuery.HasComp(glasses))
             return null;
         return visor;
     }

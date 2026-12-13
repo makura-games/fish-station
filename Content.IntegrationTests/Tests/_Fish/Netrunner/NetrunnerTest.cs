@@ -26,7 +26,10 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Eye.Blinding.Components;
+using Content.Shared.Mech.Components;
+using Content.Shared.Mech.EntitySystems;
 using Content.Shared.Movement.Components;
+using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Hands.EntitySystems;
@@ -48,6 +51,10 @@ public sealed partial class NetrunnerTest : GameTest
     private static readonly ProtoId<TagPrototype> InstantDoAftersTag = "InstantDoAfters";
     private static readonly ProtoId<NetrunnerAbilityPrototype> NeuralOverload = "FishNetrunnerNeuralOverload";
     private static readonly ProtoId<NetrunnerAbilityPrototype> OpticalGlitch = "FishNetrunnerOpticalGlitch";
+    private static readonly ProtoId<NetrunnerAbilityPrototype> ShortCircuit = "FishNetrunnerShortCircuit";
+    private static readonly ProtoId<NetrunnerAbilityPrototype> MotorInterference = "FishNetrunnerMotorInterference";
+    private static readonly ProtoId<NetrunnerAbilityPrototype> BatteryDrain = "FishNetrunnerBatteryDrain";
+    private static readonly ProtoId<NetrunnerAbilityPrototype> ThermalSurge = "FishNetrunnerThermalSurge";
 
     [TestCase("FishNetrunnerOpenAirlock", false)]
     [TestCase("FishNetrunnerDisableCamera", false)]
@@ -448,6 +455,8 @@ public sealed partial class NetrunnerTest : GameTest
         {
             var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
             Assert.That(resources.Pending, Is.Not.Null, "Movement within range must not cancel the hack.");
+            Assert.That(SEntMan.HasComponent<NetrunnerHackBeamComponent>(user), Is.EqualTo(!remote),
+                "Hack beam must be active only during local hacks outside a chair.");
         });
         // Fish-edit: Выход за пределы зоны видимости прерывает скрипт и сокращает перезарядку до 4 секунд.
         await Server.WaitPost(() => SEntMan.System<SharedTransformSystem>().SetCoordinates(origin,
@@ -457,6 +466,7 @@ public sealed partial class NetrunnerTest : GameTest
         {
             var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
             Assert.That(resources.Pending, Is.Null);
+            Assert.That(SEntMan.HasComponent<NetrunnerHackBeamComponent>(user), Is.False);
             Assert.That(resources.Journal, Has.Count.EqualTo(1));
             Assert.That(resources.Journal[0].Success, Is.False);
             Assert.That(resources.Ram, Is.EqualTo(resources.MaxRam - 5 - (remote ? 1 : 0)));
@@ -610,6 +620,107 @@ public sealed partial class NetrunnerTest : GameTest
         {
             Assert.That(SEntMan.HasComponent<NetrunnerDisruptionComponent>(borg), Is.False);
             Assert.That(reallowedAfterExpiry, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task CombatScriptsAffectMechs()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid mech = default;
+        FixedPoint2 initialEnergy = FixedPoint2.Zero;
+        float initialSprintSpeed = 0;
+        bool shortCircuitApplied = false;
+        bool motorApplied = false;
+        bool opticalApplied = false;
+        bool drainApplied = false;
+        bool thermalApplied = false;
+
+        var shortCircuit = SProtoMan.Index(ShortCircuit);
+        var motor = SProtoMan.Index(MotorInterference);
+        var optical = SProtoMan.Index(OpticalGlitch);
+        var drain = SProtoMan.Index(BatteryDrain);
+        var thermal = SProtoMan.Index(ThermalSurge);
+
+        await Server.WaitPost(() =>
+        {
+            mech = SEntMan.SpawnEntity("MechRipleyBattery", map.GridCoords);
+            var mechComp = SEntMan.GetComponent<MechComponent>(mech);
+            initialEnergy = mechComp.Energy;
+            initialSprintSpeed = SEntMan.GetComponent<MovementSpeedModifierComponent>(mech).CurrentSprintSpeed;
+
+            // 1. BatteryDrain
+            var drainCheck = new NetrunnerValidateHackEvent(mech, drain);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref drainCheck);
+            Assert.That(drainCheck.Supported && drainCheck.Allowed && drainCheck.Device == mechComp.BatterySlot.ContainedEntity, Is.True);
+            var drainApply = new NetrunnerApplyHackEvent(mech, drainCheck.Device!.Value, drain);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref drainApply);
+            drainApplied = drainApply.Applied;
+
+            // 2. ThermalSurge
+            var thermalCheck = new NetrunnerValidateHackEvent(mech, thermal);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref thermalCheck);
+            Assert.That(thermalCheck.Supported && thermalCheck.Allowed, Is.True);
+            var thermalApply = new NetrunnerApplyHackEvent(mech, thermalCheck.Device!.Value, thermal);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref thermalApply);
+            thermalApplied = thermalApply.Applied;
+
+            // 3. MotorInterference
+            var motorCheck = new NetrunnerValidateHackEvent(mech, motor);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref motorCheck);
+            Assert.That(motorCheck.Supported && motorCheck.Allowed, Is.True);
+            var motorApply = new NetrunnerApplyHackEvent(mech, motorCheck.Device!.Value, motor);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref motorApply);
+            motorApplied = motorApply.Applied;
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var mechComp = SEntMan.GetComponent<MechComponent>(mech);
+            Assert.That(drainApplied, Is.True);
+            Assert.That(mechComp.Energy, Is.LessThan(initialEnergy));
+            Assert.That(thermalApplied, Is.True);
+            Assert.That(mechComp.Integrity, Is.LessThan(mechComp.MaxIntegrity));
+            Assert.That(motorApplied, Is.True);
+            Assert.That(SEntMan.GetComponent<MovementSpeedModifierComponent>(mech).CurrentSprintSpeed, Is.LessThan(initialSprintSpeed));
+        });
+
+        // 4. ShortCircuit immobilizes mech and restores CanRun after expiry
+        await Server.WaitPost(() =>
+        {
+            SEntMan.RemoveComponent<NetrunnerDisruptionComponent>(mech);
+            var check = new NetrunnerValidateHackEvent(mech, shortCircuit);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref check);
+            Assert.That(check.Supported && check.Allowed, Is.True);
+            var apply = new NetrunnerApplyHackEvent(mech, check.Device!.Value, shortCircuit);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref apply);
+            shortCircuitApplied = apply.Applied;
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(shortCircuitApplied, Is.True);
+            Assert.That(SEntMan.GetComponent<InputMoverComponent>(mech).CanMove, Is.False);
+        });
+
+        // 5. OpticalGlitch applies disruption on mech
+        await Server.WaitPost(() =>
+        {
+            SEntMan.RemoveComponent<NetrunnerDisruptionComponent>(mech);
+            var check = new NetrunnerValidateHackEvent(mech, optical);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref check);
+            Assert.That(check.Supported && check.Allowed, Is.True);
+            var apply = new NetrunnerApplyHackEvent(mech, check.Device!.Value, optical);
+            SEntMan.EventBus.RaiseLocalEvent(mech, ref apply);
+            opticalApplied = apply.Applied;
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(opticalApplied, Is.True);
+            Assert.That(SEntMan.GetComponent<InputMoverComponent>(mech).CanMove, Is.True);
+            Assert.That(SEntMan.TryGetComponent<NetrunnerDisruptionComponent>(mech, out var disruption), Is.True);
+            Assert.That(disruption!.Kind, Is.EqualTo(NetrunnerHackKind.OpticalGlitch));
         });
     }
 

@@ -23,6 +23,8 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private EyeLerpingSystem _eyeLerping = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private EntityQuery<NetrunnerUserComponent> _userQuery = default!;
+    [Dependency] private EntityQuery<EyeComponent> _eyeQuery = default!;
     private IEye? _remoteEye;
     private EntityUid? _viewer;
 
@@ -33,6 +35,7 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
         _overlays.AddOverlay(new NetrunnerCameraOverlay());
         _overlays.AddOverlay(new NetrunnerEyeProgressOverlay());
         _overlays.AddOverlay(new NetrunnerOpticalGlitchOverlay());
+        _overlays.AddOverlay(new NetrunnerHackBeamOverlay());
         CommandBinds.Builder
             .BindBefore(ContentKeyFunctions.ActivateItemInWorld,
                 new PointerInputCmdHandler(HandleCancelHackInput),
@@ -43,7 +46,7 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
     private bool HandleCancelHackInput(ICommonSession? session, EntityCoordinates coords, EntityUid uid)
     {
         if (session?.AttachedEntity is not { } user
-            || !TryComp<NetrunnerUserComponent>(user, out var state)
+            || !_userQuery.TryComp(user, out var state)
             || !state.IsCasting)
             return false;
 
@@ -59,8 +62,8 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
         base.FrameUpdate(frameTime);
         var user = _player.LocalEntity;
         UpdateRemoteEyeVisibility(user);
-        if (user is { } actor && TryComp<NetrunnerUserComponent>(actor, out var state)
-            && state.RemoteEye is { } camera && TryComp<EyeComponent>(camera, out var cameraEye)
+        if (user is { } actor && _userQuery.TryComp(actor, out var state)
+            && state.RemoteEye is { } camera && _eyeQuery.TryComp(camera, out var cameraEye)
             && (MetaData(camera).Flags & MetaDataFlags.Detached) == 0 && cameraEye.Eye is { } eye)
         {
             if (_viewer != camera)
@@ -81,7 +84,7 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
     {
         var curTime = _timing.CurTime;
         var isGhost = localEntity is { } local
-            && TryComp<EyeComponent>(local, out var localEye)
+            && _eyeQuery.TryComp(local, out var localEye)
             && (localEye.VisibilityMask & (int) VisibilityFlags.Ghost) != 0;
         var query = EntityQueryEnumerator<NetrunnerRemoteEyeComponent, SpriteComponent>();
         while (query.MoveNext(out var uid, out var viewer, out var sprite))
@@ -107,6 +110,7 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
         _overlays.RemoveOverlay<NetrunnerCameraOverlay>();
         _overlays.RemoveOverlay<NetrunnerEyeProgressOverlay>();
         _overlays.RemoveOverlay<NetrunnerOpticalGlitchOverlay>();
+        _overlays.RemoveOverlay<NetrunnerHackBeamOverlay>();
         base.Shutdown();
     }
 
@@ -119,7 +123,7 @@ public sealed partial class NetrunnerRemoteViewSystem : EntitySystem
             return;
         if (_eye.CurrentEye == _remoteEye)
         {
-            if (_player.LocalEntity is { } user && TryComp<EyeComponent>(user, out var bodyEye))
+            if (_player.LocalEntity is { } user && _eyeQuery.TryComp(user, out var bodyEye))
                 _eye.CurrentEye = bodyEye.Eye;
             else
                 _eye.ClearCurrentEye();

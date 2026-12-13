@@ -1,4 +1,5 @@
 using Content.Shared._Fish.Netrunner;
+using Content.Shared.Emp;
 using Content.Shared.Station;
 using Content.Shared.SurveillanceCamera.Components;
 using Robust.Shared.Map.Components;
@@ -14,6 +15,7 @@ public sealed partial class StationAiVisionSystem
     [Dependency] private EntityQuery<SurveillanceCameraComponent> _netrunnerCameraQuery = default!;
     [Dependency] private EntityQuery<NetrunnerChairComponent> _netrunnerChairQuery = default!;
     [Dependency] private EntityQuery<NetrunnerDisruptionComponent> _netrunnerDisruptionQuery = default!;
+    [Dependency] private EntityQuery<EmpDisabledComponent> _netrunnerEmpQuery = default!;
 
     /// <summary>Checks camera coverage using the same occlusion algorithm as the station AI overlay.</summary>
     public bool IsNetrunnerAccessible(Entity<BroadphaseComponent, MapGridComponent> grid,
@@ -57,6 +59,7 @@ public sealed partial class StationAiVisionSystem
             var isOwnChair = chair != null && seed.Owner == chair.Value && _netrunnerChairQuery.HasComp(seed);
             var isActiveCamera = _netrunnerCameraQuery.TryComp(seed, out var camera)
                 && camera.Active && !_netrunnerDisruptionQuery.HasComp(seed)
+                && !_netrunnerEmpQuery.HasComp(seed)
                 && _netrunnerStation.GetOwningStation(seed) == station;
             if (!seed.Comp.Enabled || !isOwnChair && !isActiveCamera
                 || !_power.IsPowered((seed.Owner, null))

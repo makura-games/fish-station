@@ -327,9 +327,12 @@ public abstract partial class SharedPoweredLightSystem : EntitySystem
                 break;
         }
 
-        powerReceiver.Load = (light.On && lightBulb.State == LightBulbState.Normal) ? lightBulb.PowerUse : 0;
+        // Fish-start: Сбрасываем нагрузку при подавлении.
+        // powerReceiver.Load = (light.On && lightBulb.State == LightBulbState.Normal) ? lightBulb.PowerUse : 0;
+        powerReceiver.Load = (enabledEvent.Enabled && lightBulb.State == LightBulbState.Normal) ? lightBulb.PowerUse : 0;
+        // Fish-end
         // Sunrise added start - ненулевая нагрузка позволяет отличить обесточенную разбитую лампу от запитанной
-        if (light.On && lightBulb.State == LightBulbState.Broken && HasComp<SunrisePoweredLightSparksComponent>(uid))
+        if (enabledEvent.Enabled && lightBulb.State == LightBulbState.Broken && HasComp<SunrisePoweredLightSparksComponent>(uid)) // Fish-edit
             powerReceiver.Load = SunrisePoweredLightSparksComponent.BrokenPowerLoad;
         // Sunrise added end
         // Sunrise added start - обновление визуала искр после изменения состояния лампы

@@ -30,7 +30,7 @@ public sealed partial class SurveillanceCameraComponent : Component
 
     // If this camera is active or not. Deactivating a camera
     // will not allow it to obtain any new viewers.
-    [DataField]
+    [DataField, AutoNetworkedField] // Fish-edit: Синхронизируем активность камеры с клиентом для обзора нетраннера.
     public bool Active = true;
 
     // This one isn't easy to deal with. Will require a UI

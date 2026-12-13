@@ -178,19 +178,19 @@ ent-FishCoolantPack1 = coolant pack
     .suffix = Fish
 
 ent-FishActionNetrunnerShortCircuit = short circuit
-    .desc = Damages a borg's or IPC's electronic chassis with an electrical overload and knocks them down for 5 seconds. Organic targets are incompatible.
+    .desc = Damages a borg's, IPC's or mech's electronic chassis with an electrical overload, knocking down synthetics or immobilizing mechs for 5 seconds. Organic targets are incompatible.
     .suffix = Fish
 
 ent-FishActionNetrunnerMotorInterference = motor interference
-    .desc = Slows a borg, IPC or a genuine mindshield implant wearer by 35 percent for 7 seconds. Does not paralyze the target.
+    .desc = Slows a borg, IPC, mech or genuine mindshield implant wearer by 35 percent for 7 seconds. Does not paralyze the target.
     .suffix = Fish
 
 ent-FishActionNetrunnerOpticalGlitch = optical glitch
-    .desc = Obscures a borg's or IPC's optics or a worn electronic HUD visor for 3 seconds. Removing the visor restores sight immediately.
+    .desc = Obscures a borg's, IPC's or mech's optics or a worn electronic HUD visor for 3 seconds. Removing the visor or exiting the mech restores sight immediately.
     .suffix = Fish
 
 ent-FishActionNetrunnerLockWeapon = lock energy weapon
-    .desc = Prevents an energy gun from firing for 6 seconds. Target the gun or a person holding it in their active hand; conventional firearms are incompatible.
+    .desc = Prevents an energy gun from firing for 6 seconds. Target the gun, a mech with an active energy weapon, or a holder with it in their active hand; conventional firearms are incompatible.
     .suffix = Fish
 
 ent-FishActionNetrunnerGripShock = grip shock
@@ -202,11 +202,11 @@ ent-FishActionNetrunnerNeuralStatic = neural static
     .suffix = Fish
 
 ent-FishActionNetrunnerThermalSurge = thermal surge
-    .desc = Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals heat damage to borgs without thermal regulation.
+    .desc = Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals heat damage to borgs and mechs without thermal regulation.
     .suffix = Fish
 
 ent-FishActionNetrunnerBatteryDrain = battery drain
-    .desc = Removes up to 30 percent of a borg's, IPC's or energy weapon's full battery capacity. Target the gun or its holder with the gun in the active hand; conventional firearms are incompatible.
+    .desc = Removes up to 30 percent of a borg's, IPC's, mech's or energy weapon's full battery capacity. Target the gun, mech, or holder with the gun in the active hand; conventional firearms are incompatible.
     .suffix = Fish
 
 ent-FishActionNetrunnerLockAirlock = hold airlock

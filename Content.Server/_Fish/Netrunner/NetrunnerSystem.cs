@@ -18,6 +18,7 @@ using Content.Shared.Input;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Hands.EntitySystems;
@@ -29,6 +30,7 @@ using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Radio;
 using Content.Shared.Station;
+using Content.Shared.StationAi;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Stunnable;
 using Content.Shared.SurveillanceCamera.Components;
@@ -75,6 +77,19 @@ public sealed partial class NetrunnerSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private EntityQuery<NetrunnerImplantComponent> _implantQuery = default!;
     [Dependency] private EntityQuery<NetrunnerUserComponent> _userQuery = default!;
+    [Dependency] private EntityQuery<NetrunnerChairComponent> _chairQuery = default!;
+    [Dependency] private EntityQuery<NetrunnerRemoteEyeComponent> _remoteEyeQuery = default!;
+    [Dependency] private EntityQuery<NetrunnerDisruptionComponent> _disruptionQuery = default!;
+    [Dependency] private EntityQuery<NetrunnerVisorComponent> _visorQuery = default!;
+    [Dependency] private EntityQuery<SurveillanceCameraComponent> _cameraQuery = default!;
+    [Dependency] private EntityQuery<StationAiVisionComponent> _aiVisionQuery = default!;
+    [Dependency] private EntityQuery<EyeComponent> _eyeQuery = default!;
+    [Dependency] private EntityQuery<BuckleComponent> _buckleQuery = default!;
+    [Dependency] private EntityQuery<RelayInputMoverComponent> _relayMoverQuery = default!;
+    [Dependency] private EntityQuery<SubdermalImplantComponent> _subdermalQuery = default!;
+    [Dependency] private EntityQuery<ActorComponent> _actorQuery = default!;
+    [Dependency] private EntityQuery<MapGridComponent> _gridQuery = default!;
+    [Dependency] private EntityQuery<BroadphaseComponent> _broadphaseQuery = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedTemperatureSystem _temperature = default!;
@@ -363,11 +378,19 @@ public sealed partial class NetrunnerSystem : EntitySystem
             return false;
         }
         pending.DoAfter = doAfter;
-        if (ent.Comp.RemoteEye is { } remoteEye && TryComp<NetrunnerRemoteEyeComponent>(remoteEye, out var viewer))
+        if (ent.Comp.RemoteEye is { } remoteEye && _remoteEyeQuery.TryComp(remoteEye, out var viewer))
         {
             viewer.CastStart = _timing.CurTime;
             viewer.CastEnd = pending.FinishesAt;
             Dirty(remoteEye, viewer);
+        }
+        else if (ent.Comp.Chair == null)
+        {
+            // Fish-edit: Показываем красный луч взлома только вне кресла.
+            var beam = EnsureComp<NetrunnerHackBeamComponent>(user);
+            beam.Target = areaCoordinates == null ? target : null;
+            beam.TargetCoordinates = areaCoordinates;
+            Dirty(user, beam);
         }
         ent.Comp.ReadyAt = _timing.CurTime + GetGlobalCooldown(ent);
         var cooldown = GetCooldown(ent, ability);
@@ -445,12 +468,12 @@ public sealed partial class NetrunnerSystem : EntitySystem
         {
             var range = enforceRange ? ability.Range : RemoteViewVisibilityRange;
             if (Terminating(remote) || !_transform.InRange((remote, null), (target, null), range)
-                || !TryComp<NetrunnerRemoteEyeComponent>(remote, out var viewer)
+                || !_remoteEyeQuery.TryComp(remote, out var viewer)
                 || _station.GetOwningStation(target) != viewer.Station)
                 return false;
             var targetXform = Transform(target);
-            if (targetXform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid)
-                || !TryComp<BroadphaseComponent>(gridUid, out var broadphase))
+            if (targetXform.GridUid is not { } gridUid || !_gridQuery.TryComp(gridUid, out var grid)
+                || !_broadphaseQuery.TryComp(gridUid, out var broadphase))
                 return false;
             var tile = _maps.LocalToTile(gridUid, grid, targetXform.Coordinates);
             return _vision.IsNetrunnerAccessible((gridUid, broadphase, grid), tile, viewer.Station, ent.Comp.Chair);
@@ -463,10 +486,10 @@ public sealed partial class NetrunnerSystem : EntitySystem
     private bool IsOperator(Entity<NetrunnerImplantComponent> ent, EntityUid user)
     {
         return !Terminating(ent) && ent.Comp.LifeStage < ComponentLifeStage.Stopping
-            && ent.Comp.User == user && !Terminating(user) && HasComp<ActorComponent>(user)
+            && ent.Comp.User == user && !Terminating(user) && _actorQuery.HasComp(user)
             && _userQuery.TryComp(user, out var state) && state.Implant == ent.Owner
             && state.LifeStage < ComponentLifeStage.Stopping
-            && TryComp<SubdermalImplantComponent>(ent, out var implant) && implant.ImplantedEntity == user
+            && _subdermalQuery.TryComp(ent, out var implant) && implant.ImplantedEntity == user
             && _actionBlocker.CanInteract(user, null) && _mobState.IsAlive(user);
     }
 
@@ -475,12 +498,14 @@ public sealed partial class NetrunnerSystem : EntitySystem
         if (ent.Comp.Pending is not { } pending)
             return;
         ent.Comp.Pending = null;
-        if (ent.Comp.RemoteEye is { } remoteEye && TryComp<NetrunnerRemoteEyeComponent>(remoteEye, out var viewer))
+        if (ent.Comp.RemoteEye is { } remoteEye && _remoteEyeQuery.TryComp(remoteEye, out var viewer))
         {
             viewer.CastStart = TimeSpan.Zero;
             viewer.CastEnd = TimeSpan.Zero;
             Dirty(remoteEye, viewer);
         }
+        if (ent.Comp.User is { } beamUser && !TerminatingOrDeleted(beamUser))
+            RemComp<NetrunnerHackBeamComponent>(beamUser);
         var ability = ProtoMan.Index(pending.Ability);
         var cost = success ? ability.RamCost
             : ability.Kind == NetrunnerHackKind.NeuralOverload ? ability.RamCost * 0.5f : 0;
@@ -497,7 +522,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
             SetProgramCooldown(ent, ability, _timing.CurTime, cooldownEnd);
         }
         ent.Comp.RecoverAt = _timing.CurTime + (ent.Comp.DebugMode ? TimeSpan.Zero : ent.Comp.RecoveryDelay);
-        if (ent.Comp.Chair is { } chair && TryComp<NetrunnerChairComponent>(chair, out var cooling))
+        if (ent.Comp.Chair is { } chair && _chairQuery.TryComp(chair, out var cooling))
             ent.Comp.NextLinkAt = _timing.CurTime + cooling.LinkInterval;
         AddTrace(ent, success ? ability.TraceCost * 0.8f : 0, pending.Target);
         if (ent.Comp.User is { } user)
@@ -561,7 +586,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
             var recoveryTime = Math.Max(0, (_timing.CurTime - Max(implant.LastUpdate, implant.RecoverAt)).TotalSeconds);
             implant.LastUpdate = _timing.CurTime;
             var connected = implant.Connection == null && implant.Chair != null && CanUseChair(ent);
-            var cooling = connected ? Comp<NetrunnerChairComponent>(implant.Chair!.Value) : null;
+            var cooling = connected ? _chairQuery.Comp(implant.Chair!.Value) : null;
             var traceRate = cooling?.TracePerSecond ?? implant.TracePerSecond;
             if (implant.Pending == null)
                 implant.Trace = Math.Max(0, implant.Trace - traceRate * (float)elapsed);
@@ -593,7 +618,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
                     EndRemoteSession(ent);
                 if (implant.Chair is { } chair && _timing.CurTime >= implant.NextConnectionCharge)
                 {
-                    var config = Comp<NetrunnerChairComponent>(chair);
+                    var config = _chairQuery.Comp(chair);
                     var reserved = implant.Pending == null ? 0 : ProtoMan.Index(implant.Pending.Ability).RamCost;
                     if (implant.Ram - reserved < config.UpkeepCost)
                         EndRemoteSession(ent);
@@ -715,6 +740,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
         EndRemoteSession(ent);
         if (ent.Comp.User is { } user && !Deleted(user))
         {
+            RemComp<NetrunnerHackBeamComponent>(user);
             foreach (var action in ent.Comp.GrantedActions)
                 _actions.RemoveAction(user, action);
             if (_userQuery.TryComp(user, out var state) && state.Implant == ent.Owner)

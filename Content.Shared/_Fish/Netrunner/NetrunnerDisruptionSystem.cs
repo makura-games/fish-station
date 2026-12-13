@@ -9,6 +9,8 @@ using Content.Shared.Movement.Systems;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Doors;
+using Content.Shared.Vehicle;
+using Content.Shared.Vehicle.Systems;
 using Robust.Shared.GameObjects;
 
 namespace Content.Shared._Fish.Netrunner;
@@ -19,6 +21,7 @@ public sealed partial class NetrunnerDisruptionSystem : EntitySystem
     [Dependency] private MovementSpeedModifierSystem _movementSpeedModifier = default!;
     [Dependency] private BlindableSystem _blindable = default!;
     [Dependency] private SharedEyeSystem _eye = default!;
+    [Dependency] private VehicleSystem _vehicle = default!;
 
     public override void Initialize()
     {
@@ -32,6 +35,7 @@ public sealed partial class NetrunnerDisruptionSystem : EntitySystem
         SubscribeLocalEvent<NetrunnerDisruptionComponent, CanSeeAttemptEvent>(OnSee);
         SubscribeLocalEvent<NetrunnerDisruptionComponent, InventoryRelayedEvent<CanSeeAttemptEvent>>(OnInventorySee);
         SubscribeLocalEvent<NetrunnerDisruptionComponent, RefreshMovementSpeedModifiersEvent>(OnSpeed);
+        SubscribeLocalEvent<NetrunnerDisruptionComponent, VehicleCanRunEvent>(OnVehicleCanRun);
         SubscribeLocalEvent<NetrunnerDisruptionComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<NetrunnerDisruptionComponent, AfterAutoHandleStateEvent>(OnState);
         SubscribeLocalEvent<NetrunnerDisruptionComponent, GotEquippedEvent>(OnEquipped);
@@ -98,6 +102,12 @@ public sealed partial class NetrunnerDisruptionSystem : EntitySystem
             args.ModifySpeed(ent.Comp.MovementMultiplier);
     }
 
+    private void OnVehicleCanRun(Entity<NetrunnerDisruptionComponent> ent, ref VehicleCanRunEvent args)
+    {
+        if (ent.Comp.LifeStage < ComponentLifeStage.Stopping && ent.Comp.Kind == NetrunnerHackKind.ShortCircuit)
+            args.CanRun = false;
+    }
+
     private void OnShutdown(Entity<NetrunnerDisruptionComponent> ent, ref ComponentShutdown args)
     {
         RefreshEffect(ent);
@@ -133,6 +143,8 @@ public sealed partial class NetrunnerDisruptionSystem : EntitySystem
     /// <summary>Recalculates body state without changing persistent movement or vision settings.</summary>
     public void RefreshEffect(Entity<NetrunnerDisruptionComponent> ent)
     {
+        if (ent.Comp.Kind == NetrunnerHackKind.ShortCircuit && !Terminating(ent))
+            _vehicle.RefreshCanRun(ent.Owner);
         if (ent.Comp.AffectedUser is not { } user || Terminating(user))
             return;
         if (ent.Comp.Kind == NetrunnerHackKind.MotorInterference)

@@ -94,9 +94,9 @@ public sealed partial class NetrunnerSystem
             || implant.Comp.User is not { } user || !IsOperator(implant, user)
             || implant.Comp.Chair != null || implant.Comp.Pending != null
             || implant.Comp.Ram < chair.Comp.ConnectionCost
-            || HasComp<RelayInputMoverComponent>(user) || !HasComp<EyeComponent>(user)
+            || _relayMoverQuery.HasComp(user) || !_eyeQuery.HasComp(user)
             || _station.GetOwningStation(chair) == null
-            || !TryComp<BuckleComponent>(user, out var buckle) || buckle.BuckledTo != chair.Owner
+            || !_buckleQuery.TryComp(user, out var buckle) || buckle.BuckledTo != chair.Owner
             || !Transform(chair).Anchored || !_power.IsPowered((chair.Owner, null)))
             return false;
         return true;
@@ -124,7 +124,7 @@ public sealed partial class NetrunnerSystem
     {
         return CanUseChair(ent)
             && ent.Comp.Chair is { } chair
-            && TryComp<NetrunnerChairComponent>(chair, out var config)
+            && _chairQuery.TryComp(chair, out var config)
             && ent.Comp.Ram >= config.ConnectionCost;
     }
 
@@ -133,7 +133,7 @@ public sealed partial class NetrunnerSystem
     {
         if (!CanCompleteConnection(ent) || ent.Comp.Chair is not { } chair)
             return false;
-        var config = Comp<NetrunnerChairComponent>(chair);
+        var config = _chairQuery.Comp(chair);
         if (!StartRemoteView(ent))
             return false;
         if (!ent.Comp.DebugMode)
@@ -150,22 +150,22 @@ public sealed partial class NetrunnerSystem
     {
         return ent.Comp.User is { } user && IsOperator(ent, user)
             && ent.Comp.Chair is { } chair && !Terminating(chair) && !Paused(chair)
-            && TryComp<NetrunnerChairComponent>(chair, out var config)
+            && _chairQuery.TryComp(chair, out var config)
             && config.LifeStage < ComponentLifeStage.Stopping && Transform(chair).Anchored
             && _power.IsPowered((chair, null))
             && _station.GetOwningStation(chair) is { } station
-            && TryComp<BuckleComponent>(user, out var buckle) && buckle.BuckledTo == chair
+            && _buckleQuery.TryComp(user, out var buckle) && buckle.BuckledTo == chair
             && (ent.Comp.RemoteEye is not { } remote || !Terminating(remote)
-                && TryComp<NetrunnerRemoteEyeComponent>(remote, out var viewer) && viewer.Station == station
-                && TryComp<RelayInputMoverComponent>(user, out var relay) && relay.RelayEntity == remote);
+                && _remoteEyeQuery.TryComp(remote, out var viewer) && viewer.Station == station
+                && _relayMoverQuery.TryComp(user, out var relay) && relay.RelayEntity == remote);
     }
 
     private bool CanUseCamera(Entity<NetrunnerImplantComponent> ent, EntityUid camera)
     {
         return CanUseChair(ent) && !Terminating(camera) && !Paused(camera)
-            && TryComp<SurveillanceCameraComponent>(camera, out var surveillance) && surveillance.Active
-            && !HasComp<NetrunnerDisruptionComponent>(camera) && HasComp<EyeComponent>(camera)
-            && TryComp<StationAiVisionComponent>(camera, out var vision) && vision.Enabled
+            && _cameraQuery.TryComp(camera, out var surveillance) && surveillance.Active
+            && !_disruptionQuery.HasComp(camera) && _eyeQuery.HasComp(camera)
+            && _aiVisionQuery.TryComp(camera, out var vision) && vision.Enabled
             && (!vision.NeedsAnchoring || Transform(camera).Anchored)
             && _power.IsPowered((camera, null))
             && _station.GetOwningStation(ent.Comp.Chair) is { } station
@@ -176,8 +176,9 @@ public sealed partial class NetrunnerSystem
     {
         if (ent.Comp.User is not { } user || ent.Comp.Chair is not { } chair
             || _station.GetOwningStation(chair) is not { } station
-            || !TryComp<EyeComponent>(user, out var bodyEye))
+            || !_eyeQuery.TryComp(user, out var bodyEye))
             return false;
+        RemComp<NetrunnerHackBeamComponent>(user);
         EntityUid? closest = null;
         var minDistance = float.PositiveInfinity;
         var position = _transform.GetMapCoordinates(chair);
@@ -196,7 +197,7 @@ public sealed partial class NetrunnerSystem
             closest = camera;
         }
         var remote = Spawn(RemoteEyePrototype, Transform(closest ?? chair).Coordinates);
-        var viewer = Comp<NetrunnerRemoteEyeComponent>(remote);
+        var viewer = _remoteEyeQuery.Comp(remote);
         viewer.User = user;
         viewer.Station = station;
         Dirty(remote, viewer);
@@ -205,7 +206,7 @@ public sealed partial class NetrunnerSystem
         ent.Comp.OriginalEyeTarget = bodyEye.Target;
         ent.Comp.OriginalDrawFov = bodyEye.DrawFov;
         // Fish-edit: Actor исчезает до события отсоединения, поэтому сессия нужна для уборки подписки.
-        _remoteSessions[ent.Owner] = Comp<ActorComponent>(user).PlayerSession;
+        _remoteSessions[ent.Owner] = _actorQuery.Comp(user).PlayerSession;
         _eye.SetTarget(user, remote, bodyEye);
         _eye.SetDrawFov(user, false, bodyEye);
         _eye.RefreshVisibilityMask(remote);
@@ -303,8 +304,8 @@ public sealed partial class NetrunnerSystem
     {
         if (!CanRefresh(ent, user))
             return false;
-        if (ent.Comp.Chair == null && TryComp<BuckleComponent>(user, out var buckle)
-            && buckle.BuckledTo is { } chair && TryComp<NetrunnerChairComponent>(chair, out var config))
+        if (ent.Comp.Chair == null && _buckleQuery.TryComp(user, out var buckle)
+            && buckle.BuckledTo is { } chair && _chairQuery.TryComp(chair, out var config))
             TryConnect(ent, (chair, config));
         Publish(ent);
         return true;
@@ -325,9 +326,9 @@ public sealed partial class NetrunnerSystem
                 _actions.RemoveAction(user, jumpAction);
                 ent.Comp.JumpToChairAction = null;
             }
-            if (TryComp<RelayInputMoverComponent>(user, out var relay) && relay.RelayEntity == active)
+            if (_relayMoverQuery.TryComp(user, out var relay) && relay.RelayEntity == active)
                 _mover.RemoveRelay(user);
-            if (TryComp<EyeComponent>(user, out var bodyEye) && bodyEye.Target == active)
+            if (_eyeQuery.TryComp(user, out var bodyEye) && bodyEye.Target == active)
             {
                 var original = ent.Comp.OriginalEyeTarget;
                 _eye.SetTarget(user, original is { } target && !Terminating(target) ? target : null, bodyEye);

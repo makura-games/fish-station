@@ -25,14 +25,18 @@ using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.Laws.Components;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.SurveillanceCamera.Components;
+using Content.Server.Mech.Systems;
 using Content.Server.Medical.CrewMonitoring;
 using Content.Server.SurveillanceCamera;
 using Content.Shared.DeviceNetwork.Components;
+using Content.Shared.FixedPoint;
+using Content.Shared.Mech.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Power.Components;
 using Content.Shared.PowerCell;
 using Content.Shared.Temperature.Components;
 using Content.Shared.Temperature.Systems;
+using Content.Shared.Vehicle.Systems;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Fish.Netrunner;
@@ -56,6 +60,29 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     [Dependency] private SharedBatterySystem _battery = default!;
     [Dependency] private PowerCellSystem _powerCell = default!;
     [Dependency] private CrewMonitoringServerSystem _crewMonitoring = default!;
+    [Dependency] private MechSystem _mech = default!;
+    [Dependency] private VehicleSystem _vehicle = default!;
+    [Dependency] private EntityQuery<NetrunnerDisruptionComponent> _disruptionQuery = default!;
+    [Dependency] private EntityQuery<BorgChassisComponent> _borgQuery = default!;
+    [Dependency] private EntityQuery<FishIpcComponent> _ipcQuery = default!;
+    [Dependency] private EntityQuery<MechComponent> _mechQuery = default!;
+    [Dependency] private EntityQuery<BlindableComponent> _blindableQuery = default!;
+    [Dependency] private EntityQuery<DamageableComponent> _damageableQuery = default!;
+    [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
+    [Dependency] private EntityQuery<GunComponent> _gunQuery = default!;
+    [Dependency] private EntityQuery<BatteryAmmoProviderComponent> _batteryAmmoQuery = default!;
+    [Dependency] private EntityQuery<StaminaComponent> _staminaQuery = default!;
+    [Dependency] private EntityQuery<TemperatureComponent> _temperatureQuery = default!;
+    [Dependency] private EntityQuery<ImplantedComponent> _implantedQuery = default!;
+    [Dependency] private EntityQuery<MindShieldImplantComponent> _mindShieldQuery = default!;
+    [Dependency] private EntityQuery<SubdermalImplantComponent> _subdermalQuery = default!;
+    [Dependency] private EntityQuery<DoorComponent> _doorQuery = default!;
+    [Dependency] private EntityQuery<LightBulbComponent> _lightBulbQuery = default!;
+    [Dependency] private EntityQuery<HeadsetComponent> _headsetQuery = default!;
+    [Dependency] private EntityQuery<SuitSensorComponent> _suitSensorQuery = default!;
+    [Dependency] private EntityQuery<EmpDisabledComponent> _empDisabledQuery = default!;
+    [Dependency] private EntityQuery<EmagSiliconLawComponent> _emagLawQuery = default!;
+    [Dependency] private EntityQuery<DeviceNetworkComponent> _deviceNetQuery = default!;
     private TimeSpan _nextUpdate;
 
     public override void Initialize()
@@ -85,8 +112,8 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             args.Supported = true;
             args.Device = ent;
             args.Allowed = ent.Comp.Powered && !_door.IsBolted(ent)
-                && TryComp<DoorComponent>(ent, out var closedDoor) && closedDoor.State == DoorState.Closed
-                && !HasComp<NetrunnerDisruptionComponent>(ent);
+                && _doorQuery.TryComp(ent, out var closedDoor) && closedDoor.State == DoorState.Closed
+                && !_disruptionQuery.HasComp(ent);
             return;
         }
         if (args.Ability.Kind != NetrunnerHackKind.OpenAirlock)
@@ -94,7 +121,7 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         args.Supported = true;
         args.Device = ent;
         args.Allowed = ent.Comp.Powered && !_door.IsBolted(ent)
-            && TryComp<DoorComponent>(ent, out var door) && door.State is DoorState.Closed or DoorState.Denying
+            && _doorQuery.TryComp(ent, out var door) && door.State is DoorState.Closed or DoorState.Denying
             && _door.CanOpen(ent, user: null);
     }
 
@@ -116,7 +143,7 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         args.Supported = true;
         args.Device = ent;
         args.Allowed = ent.Comp.Active && _power.IsPowered((ent.Owner, null))
-            && !HasComp<NetrunnerDisruptionComponent>(ent);
+            && !_disruptionQuery.HasComp(ent);
     }
 
     private void OnApplyCamera(Entity<SurveillanceCameraComponent> ent, ref NetrunnerApplyHackEvent args)
@@ -132,10 +159,10 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     {
         return ent.Comp.On
             && _light.GetBulb(ent) is { } bulb
-            && TryComp<LightBulbComponent>(bulb, out var lightBulb)
+            && _lightBulbQuery.TryComp(bulb, out var lightBulb)
             && lightBulb.State == LightBulbState.Normal
             && _power.IsPowered((ent.Owner, null))
-            && !HasComp<NetrunnerDisruptionComponent>(ent);
+            && !_disruptionQuery.HasComp(ent);
     }
 
     private void OnValidateLight(Entity<PoweredLightComponent> ent, ref NetrunnerValidateHackEvent args)
@@ -180,11 +207,11 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         {
             args.Supported = true;
             if (_inventory.TryGetSlotEntity(ent, "ears", out var headset)
-                && TryComp<HeadsetComponent>(headset, out var component))
+                && _headsetQuery.TryComp(headset, out var component))
             {
                 args.Device = headset;
                 args.Allowed = component.IsEquipped && component.Enabled
-                    && !HasComp<NetrunnerDisruptionComponent>(headset);
+                    && !_disruptionQuery.HasComp(headset);
             }
             return;
         }
@@ -194,8 +221,8 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         var slots = _inventory.GetSlotEnumerator((ent.Owner, null), SlotFlags.All);
         while (slots.NextItem(out var item, out _))
         {
-            if (!TryComp<SuitSensorComponent>(item, out var sensor) || sensor.User != ent.Owner
-                || sensor.Mode == SuitSensorMode.SensorOff || HasComp<NetrunnerDisruptionComponent>(item))
+            if (!_suitSensorQuery.TryComp(item, out var sensor) || sensor.User != ent.Owner
+                || sensor.Mode == SuitSensorMode.SensorOff || _disruptionQuery.HasComp(item))
                 continue;
             args.Device = item;
             args.Allowed = true;
@@ -222,17 +249,31 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                 if (args.Ability.Kind == NetrunnerHackKind.ShortCircuit)
                 {
                     var damaged = _damageable.TryChangeDamage((ent.Owner, null), args.Ability.Damage, origin: args.User);
-                    // Fish-edit: Короткое замыкание опрокидывает борга/КПБ аналогично ЭМАГ/ФриМАГ.
-                    var stunTime = TryComp<EmagSiliconLawComponent>(ent, out var emagLaw) && emagLaw.StunTime > TimeSpan.Zero
-                        ? emagLaw.StunTime
-                        : TimeSpan.FromSeconds(5);
-                    var stunned = _stun.TryUpdateParalyzeDuration(ent, stunTime);
-                    args.Applied = damaged || stunned;
+                    if (IsMechTarget(ent))
+                    {
+                        // Fish-edit: Короткое замыкание на мехе наносит электроурон и временно обездвиживает шасси на 5 секунд.
+                        var immobilized = false;
+                        if (!_disruptionQuery.HasComp(ent))
+                        {
+                            Suppress(ent, args.Ability, ent, TimeSpan.FromSeconds(5));
+                            immobilized = true;
+                        }
+                        args.Applied = damaged || immobilized;
+                    }
+                    else
+                    {
+                        // Fish-edit: Короткое замыкание опрокидывает борга/КПБ аналогично ЭМАГ/ФриМАГ.
+                        var stunTime = _emagLawQuery.TryComp(ent, out var emagLaw) && emagLaw.StunTime > TimeSpan.Zero
+                            ? emagLaw.StunTime
+                            : TimeSpan.FromSeconds(5);
+                        var stunned = _stun.TryUpdateParalyzeDuration(ent, stunTime);
+                        args.Applied = damaged || stunned;
+                    }
                 }
                 else if (args.Ability.Kind == NetrunnerHackKind.OpticalGlitch
-                    && IsOpticalGlitchBorgWithoutBlindable(ent))
+                    && IsOpticalGlitchWithoutBlindable(ent))
                 {
-                    // Fish-edit: Борги без BlindableComponent получают оптический сбой напрямую через NetrunnerDisruptionComponent и клиентский оверлей.
+                    // Fish-edit: Борги без BlindableComponent и мехи получают оптический сбой через NetrunnerDisruptionComponent и клиентский оверлей.
                     Suppress(args.Device, args.Ability, ent);
                     args.Applied = true;
                 }
@@ -242,7 +283,11 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                     args.Applied = true;
                 }
                 if (args.Applied)
-                    _popup.PopupEntity(Loc.GetString("fish-netrunner-combat-warning"), ent, ent);
+                {
+                    var recipient = _mechQuery.HasComp(ent) ? _vehicle.GetOperatorOrNull(ent.Owner) : ent.Owner;
+                    if (recipient is { } notifyTarget)
+                        _popup.PopupEntity(Loc.GetString("fish-netrunner-combat-warning"), ent, notifyTarget);
+                }
                 break;
             case NetrunnerHackKind.NeuralOverload:
                 args.Applied = HasMindshieldImplant(ent)
@@ -252,7 +297,7 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             case NetrunnerHackKind.DisableSensors:
                 Suppress(args.Device, args.Ability);
                 if (args.Ability.Kind == NetrunnerHackKind.DisableSensors
-                    && TryComp<DeviceNetworkComponent>(args.Device, out var sensorNet)
+                    && _deviceNetQuery.TryComp(args.Device, out var sensorNet)
                     && !string.IsNullOrEmpty(sensorNet.Address))
                 {
                     _crewMonitoring.RemoveSensorStatus(sensorNet.Address);
@@ -294,34 +339,37 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     }
 
     private bool CanLockWeapon(EntityUid weapon)
-        => HasComp<GunComponent>(weapon) && HasComp<BatteryAmmoProviderComponent>(weapon)
-            && !HasComp<NetrunnerDisruptionComponent>(weapon);
+        => _gunQuery.HasComp(weapon) && _batteryAmmoQuery.HasComp(weapon)
+            && !_disruptionQuery.HasComp(weapon);
 
     private bool IsSyntheticTarget(EntityUid target)
-        => HasComp<BorgChassisComponent>(target) || HasComp<FishIpcComponent>(target);
+        => _borgQuery.HasComp(target) || _ipcQuery.HasComp(target);
 
-    private bool IsOpticalGlitchBorgWithoutBlindable(EntityUid target)
-        => HasComp<BorgChassisComponent>(target) && !HasComp<BlindableComponent>(target);
+    private bool IsMechTarget(EntityUid target)
+        => _mechQuery.TryComp(target, out var mech) && !mech.Broken;
+
+    private bool IsOpticalGlitchWithoutBlindable(EntityUid target)
+        => (_borgQuery.HasComp(target) || IsMechTarget(target)) && !_blindableQuery.HasComp(target);
 
     private bool CanAffectCombatTarget(EntityUid target, NetrunnerHackKind kind, out EntityUid device)
     {
         device = target;
-        if (!TryComp<MobStateComponent>(target, out var mob) || mob.CurrentState != MobState.Alive)
+        if (!_mobStateQuery.TryComp(target, out var mob) || mob.CurrentState != MobState.Alive)
             return false;
         switch (kind)
         {
             case NetrunnerHackKind.ShortCircuit:
-                return IsSyntheticTarget(target) && HasComp<DamageableComponent>(target);
+                return (IsSyntheticTarget(target) || IsMechTarget(target)) && _damageableQuery.HasComp(target);
             case NetrunnerHackKind.MotorInterference:
-                return (IsSyntheticTarget(target) || HasMindshieldImplant(target))
-                    && !HasComp<NetrunnerDisruptionComponent>(target);
+                return (IsSyntheticTarget(target) || IsMechTarget(target) || HasMindshieldImplant(target))
+                    && !_disruptionQuery.HasComp(target);
             case NetrunnerHackKind.OpticalGlitch:
-                if (IsOpticalGlitchBorgWithoutBlindable(target))
-                    return !HasComp<NetrunnerDisruptionComponent>(target);
-                if (!HasComp<BlindableComponent>(target))
+                if (IsOpticalGlitchWithoutBlindable(target))
+                    return !_disruptionQuery.HasComp(target);
+                if (!_blindableQuery.HasComp(target))
                     return false;
                 if (IsSyntheticTarget(target))
-                    return !HasComp<NetrunnerDisruptionComponent>(target);
+                    return !_disruptionQuery.HasComp(target);
                 if (!_inventory.TryGetSlotEntity(target, "eyes", out var glasses)
                     || !(HasComp<ShowHealthBarsComponent>(glasses) || HasComp<ShowHealthIconsComponent>(glasses)
                         || HasComp<ShowJobIconsComponent>(glasses) || HasComp<ShowCriminalRecordIconsComponent>(glasses)
@@ -329,8 +377,15 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                         || HasComp<ShowNetrunnerMindShieldIconsComponent>(glasses)))
                     return false;
                 device = glasses.Value;
-                return !HasComp<NetrunnerDisruptionComponent>(device);
+                return !_disruptionQuery.HasComp(device);
             case NetrunnerHackKind.LockWeapon:
+                if (_mechQuery.TryComp(target, out var mech) && !mech.Broken)
+                {
+                    if (mech.CurrentSelectedEquipment is not { } equip || !CanLockWeapon(equip))
+                        return false;
+                    device = equip;
+                    return true;
+                }
                 if (!_hands.TryGetActiveItem((target, null), out var gun) || !CanLockWeapon(gun.Value))
                     return false;
                 device = gun.Value;
@@ -340,13 +395,13 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                     && _hands.TryGetActiveItem((target, null), out _);
             case NetrunnerHackKind.NeuralStatic:
                 return (IsSyntheticTarget(target) || HasMindshieldImplant(target))
-                    && HasComp<StaminaComponent>(target);
+                    && _staminaQuery.HasComp(target);
             case NetrunnerHackKind.ThermalSurge:
-                if (!IsSyntheticTarget(target) && !HasMindshieldImplant(target))
+                if (!IsSyntheticTarget(target) && !IsMechTarget(target) && !HasMindshieldImplant(target))
                     return false;
-                if (TryComp<TemperatureComponent>(target, out var temperature) && temperature.HeatCapacity > 0)
+                if (_temperatureQuery.TryComp(target, out var temperature) && temperature.HeatCapacity > 0)
                     return true;
-                return HasComp<BorgChassisComponent>(target) && HasComp<DamageableComponent>(target);
+                return (_borgQuery.HasComp(target) || IsMechTarget(target)) && _damageableQuery.HasComp(target);
             case NetrunnerHackKind.BatteryDrain:
                 return TryGetDrainBattery(target, out device);
             default:
@@ -356,23 +411,23 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
 
     private bool HasMindshieldImplant(EntityUid target)
     {
-        if (!TryComp<ImplantedComponent>(target, out var implanted))
+        if (!_implantedQuery.TryComp(target, out var implanted))
             return false;
         foreach (var implant in implanted.ImplantContainer.ContainedEntities)
         {
-            if (HasComp<MindShieldImplantComponent>(implant)
-                && TryComp<SubdermalImplantComponent>(implant, out var subdermal)
+            if (_mindShieldQuery.HasComp(implant)
+                && _subdermalQuery.TryComp(implant, out var subdermal)
                 && subdermal.ImplantedEntity == target)
                 return true;
         }
         return false;
     }
 
-    private void Suppress(EntityUid device, NetrunnerAbilityPrototype ability, EntityUid? affectedUser = null)
+    private void Suppress(EntityUid device, NetrunnerAbilityPrototype ability, EntityUid? affectedUser = null, TimeSpan? durationOverride = null)
     {
-        var component = AddComp<NetrunnerDisruptionComponent>(device);
+        var component = EnsureComp<NetrunnerDisruptionComponent>(device);
         component.Kind = ability.Kind;
-        component.EndsAt = _timing.CurTime + ability.Duration;
+        component.EndsAt = _timing.CurTime + (durationOverride ?? ability.Duration);
         component.AffectedUser = affectedUser;
         component.MovementMultiplier = ability.MovementMultiplier;
         Dirty(device, component);
@@ -392,7 +447,7 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         if (ent.Comp.Kind == NetrunnerHackKind.DisableLight)
             _light.RefreshLight(ent);
         else if (ent.Comp.Kind == NetrunnerHackKind.DisableCamera
-            && !HasComp<EmpDisabledComponent>(ent) && _power.IsPowered((ent.Owner, null)))
+            && !_empDisabledQuery.HasComp(ent) && _power.IsPowered((ent.Owner, null)))
             _camera.SetActive(ent, true);
     }
 
@@ -445,9 +500,9 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                 _stamina.TakeStaminaDamage(target, ability.StaminaDamage, source: user, visual: false);
                 return true;
             case NetrunnerHackKind.ThermalSurge:
-                if (TryComp<TemperatureComponent>(target, out var body) && body.HeatCapacity > 0)
+                if (_temperatureQuery.TryComp(target, out var body) && body.HeatCapacity > 0)
                     return _temperature.ChangeHeat((target, body), ability.TemperatureIncrease * body.HeatCapacity, ignoreHeatResistance: true) > 0;
-                if (HasComp<BorgChassisComponent>(target) && HasComp<DamageableComponent>(target))
+                if ((_borgQuery.HasComp(target) || IsMechTarget(target)) && _damageableQuery.HasComp(target))
                     return _damageable.TryChangeDamage((target, null), ability.Damage, ignoreResistances: true, origin: user);
                 return false;
             case NetrunnerHackKind.BatteryDrain:
@@ -460,10 +515,18 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     private bool TryGetDrainBattery(EntityUid target, out EntityUid device)
     {
         device = default;
-        var source = target;
-        if (!IsSyntheticTarget(target) && !HasComp<BatteryAmmoProviderComponent>(target))
+        if (_mechQuery.TryComp(target, out var mech))
         {
-            if (!_hands.TryGetActiveItem((target, null), out var gun) || !HasComp<BatteryAmmoProviderComponent>(gun))
+            if (mech.Broken || mech.Energy <= FixedPoint2.Zero || mech.MaxEnergy <= FixedPoint2.Zero
+                || mech.BatterySlot.ContainedEntity is not { } mechBattery)
+                return false;
+            device = mechBattery;
+            return true;
+        }
+        var source = target;
+        if (!IsSyntheticTarget(target) && !_batteryAmmoQuery.HasComp(target))
+        {
+            if (!_hands.TryGetActiveItem((target, null), out var gun) || !_batteryAmmoQuery.HasComp(gun))
                 return false;
             source = gun.Value;
         }
@@ -478,6 +541,11 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     {
         if (!TryGetDrainBattery(target, out var battery) || battery != device)
             return false;
+        if (_mechQuery.TryComp(target, out var mech) && !mech.Broken && mech.BatterySlot.ContainedEntity == device)
+        {
+            var drain = FixedPoint2.Min(mech.Energy, mech.MaxEnergy * Math.Clamp(fraction, 0, 1f));
+            return drain > FixedPoint2.Zero && _mech.TryChangeEnergy(target, -drain, mech);
+        }
         var charge = _battery.GetCharge(device);
         return _battery.UseCharge((device, null), Math.Min(charge.Charge,
             charge.MaxCharge * Math.Clamp(fraction, 0, 1f))) != 0;
