@@ -2340,3 +2340,10 @@
     message: Фиксы ЦК.
   id: 237
   url: https://github.com/makura-games/fish-station/pull/744
+- author: TiFeRi
+  time: '2026-12-13T11:37:50.0000000+00:00'
+  changes:
+  - type: Remove
+    message: Удалена замена ! в OwO-акценте.
+  id: 238
+  url: https://github.com/makura-games/fish-station/pull/739
