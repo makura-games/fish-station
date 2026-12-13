@@ -47,7 +47,13 @@
     - type: SpawnGridAndDockToStation
       grids:
 # Fish-start
-        - gridPath: /Maps/_Fish/Shuttles/mining.yml
+        - gridPath: 
+            - /Maps/_Fish/Shuttles/Salvage/asteroid.yml
+            - /Maps/_Fish/Shuttles/Salvage/circle.yml
+            - /Maps/_Fish/Shuttles/Salvage/like_dih.yml
+            - /Maps/_Fish/Shuttles/Salvage/like_fish.yml
+            - /Maps/_Fish/Shuttles/Salvage/sausage.yml
+            - /Maps/_Fish/Shuttles/Salvage/mining.yml
           priorityTag: DockMining
         - gridPaths:
             - /Maps/_Fish/Shuttles/security/security_Bliznec.yml
