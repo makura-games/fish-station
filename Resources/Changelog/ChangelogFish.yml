@@ -2331,3 +2331,12 @@
     message: Апстрим Санрайз (12.12.2026)
   id: 236
   url: https://github.com/makura-games/fish-station/pull/743
+- author: TiFeRI
+  time: '2026-12-13T09:26:43.0000000+00:00'
+  changes:
+  - type: Add
+    message: Активация ротации шаттлов утилизаторов.
+  - type: Fix
+    message: Фиксы ЦК.
+  id: 237
+  url: https://github.com/makura-games/fish-station/pull/744
