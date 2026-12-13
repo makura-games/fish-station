@@ -178050,9 +178050,7 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 12586
           - 7373
-          - 7302
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -178071,8 +178069,6 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 26213
-          - 25961
           - 25912
           showEnts: False
           occludes: True
@@ -260073,42 +260069,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -73.8083,-78.347015
-- proto: WeaponDisablerSMG
-  entities:
-  - uid: 7302
-    components:
-    - type: Transform
-      parent: 7296
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7296
-  - uid: 25961
-    components:
-    - type: Transform
-      parent: 25911
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 25911
-- proto: WeaponEarthGovLaserCarbine
-  entities:
-  - uid: 12586
-    components:
-    - type: Transform
-      parent: 7296
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7296
-  - uid: 26213
-    components:
-    - type: Transform
-      parent: 25911
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 25911
 - proto: WeaponEnergyGunPistol
   entities:
   - uid: 7373

@@ -91,33 +91,56 @@ public sealed partial class AchievementConditionSystem : EntitySystem
         ClearFunRoundState();
     }
 
-    private async void OnPlayerSpawn(PlayerSpawnCompleteEvent ev)
+    private void OnPlayerSpawn(PlayerSpawnCompleteEvent ev)
     {
         EnsureComp<AchievementTrackedComponent>(ev.Mob);
         _achievements.MarkRoundPresence(ev.Player);
 
+        if (ev.LateJoin && !string.IsNullOrEmpty(ev.JobId))
+        {
+            var contributions = new List<PendingAchievementContribution>(2)
+            {
+                new(
+                    ev.Player,
+                    AchievementConditionKeys.FirstLateJoin,
+                    new AchievementTriggerContext(EventKey: $"latejoin:{ev.Player.UserId}:{ev.JoinOrder}")),
+                new(
+                    ev.Player,
+                    AchievementConditionKeys.JobPlay,
+                    new AchievementTriggerContext(
+                        JobId: ev.JobId,
+                        EventKey: $"job:{ev.Player.UserId}:{ev.JobId}")),
+            };
+            _ = ContributeBatchSafeAsync(contributions, nameof(OnPlayerSpawn));
+            return;
+        }
+
         if (ev.LateJoin)
         {
-            await _achievements.ContributeAsync(
+            _ = ContributeSafeAsync(
                 ev.Player,
                 AchievementConditionKeys.FirstLateJoin,
-                new AchievementTriggerContext(EventKey: $"latejoin:{ev.Player.UserId}:{ev.JoinOrder}"));
+                new AchievementTriggerContext(EventKey: $"latejoin:{ev.Player.UserId}:{ev.JoinOrder}"),
+                nameof(OnPlayerSpawn));
+            return;
         }
 
         if (!string.IsNullOrEmpty(ev.JobId))
         {
-            await _achievements.ContributeAsync(
+            _ = ContributeSafeAsync(
                 ev.Player,
                 AchievementConditionKeys.JobPlay,
                 new AchievementTriggerContext(
                     JobId: ev.JobId,
-                    EventKey: $"job:{ev.Player.UserId}:{ev.JobId}"));
+                    EventKey: $"job:{ev.Player.UserId}:{ev.JobId}"),
+                nameof(OnPlayerSpawn));
         }
     }
 
-    private async void OnRoundEnd(RoundEndMessageEvent ev)
+    private void OnRoundEnd(RoundEndMessageEvent ev)
     {
         var occurredRoundEvents = _occurredRoundEvents.ToArray();
+        var contributions = new List<PendingAchievementContribution>();
 
         foreach (var session in _players.Sessions)
         {
@@ -133,35 +156,38 @@ public sealed partial class AchievementConditionSystem : EntitySystem
                     OnEmergencyShuttle: onShuttle,
                     RequireInRound: false); // уже PostRound
 
-                await _achievements.ContributeAsync(session, AchievementConditionKeys.RoundEndAlive, ctx);
-                await _achievements.ContributeAsync(session, AchievementConditionKeys.RoundSurvive, ctx);
-                await _achievements.ContributeAsync(
+                contributions.Add(new PendingAchievementContribution(session, AchievementConditionKeys.RoundEndAlive, ctx));
+                contributions.Add(new PendingAchievementContribution(session, AchievementConditionKeys.RoundSurvive, ctx));
+                contributions.Add(new PendingAchievementContribution(
                     session,
                     AchievementConditionKeys.Counter,
                     new AchievementTriggerContext(
                         CounterKey: "rounds-survived",
                         OnEmergencyShuttle: onShuttle,
-                        RequireInRound: false));
+                        RequireInRound: false)));
 
                 // ShuttleArrive только на FTLCompleted — иначе +2 за раунд (FTL + round-end).
                 if (_mind.TryGetMind(ent, out var mindId, out _) && _roles.MindIsAntagonist(mindId))
-                    await _achievements.ContributeAsync(session, AchievementConditionKeys.AntagWin, ctx);
+                    contributions.Add(new PendingAchievementContribution(session, AchievementConditionKeys.AntagWin, ctx));
             }
 
             // События станции выдаются в конце раунда всем участникам (и живым, и погибшим в ходе событий).
             foreach (var ruleId in occurredRoundEvents)
             {
-                await _achievements.ContributeAsync(
+                contributions.Add(new PendingAchievementContribution(
                     session,
                     AchievementConditionKeys.StationEvent,
                     new AchievementTriggerContext(
                         EventId: ruleId,
                         EventKey: $"event:{ruleId}:{session.UserId}:{ev.RoundId}",
-                        RequireInRound: false));
+                        RequireInRound: false)));
             }
         }
 
-        ProcessRoundEndObjectives(ev);
+        CollectRoundEndObjectives(ev, contributions);
+
+        if (contributions.Count > 0)
+            _ = ContributeBatchSafeAsync(contributions, nameof(OnRoundEnd));
     }
 
     private bool IsOnEmergencyShuttle(EntityUid ent)
@@ -175,7 +201,7 @@ public sealed partial class AchievementConditionSystem : EntitySystem
         EnsureComp<AchievementSlippedMarkerComponent>(ev.Slipped);
     }
 
-    private async void OnMobStateChanged(MobStateChangedEvent args)
+    private void OnMobStateChanged(MobStateChangedEvent args)
     {
         if (args.NewMobState != MobState.Dead)
             return;
@@ -187,25 +213,29 @@ public sealed partial class AchievementConditionSystem : EntitySystem
             return;
 
         var suicide = args.Origin == args.Target;
-        var deathKey = $"death:{GetNetEntity(args.Target)}";
+        var netTarget = GetNetEntity(args.Target);
+        var deathContext = new AchievementTriggerContext(
+            IsSuicide: suicide,
+            OnEmergencyShuttle: IsOnEmergencyShuttle(args.Target),
+            EventKey: $"death:{netTarget}");
 
-        await _achievements.ContributeAsync(
-            session,
-            AchievementConditionKeys.Death,
-            new AchievementTriggerContext(
-                IsSuicide: suicide,
-                OnEmergencyShuttle: IsOnEmergencyShuttle(args.Target),
-                EventKey: deathKey));
-
-        if (HasComp<AchievementSlippedMarkerComponent>(args.Target))
+        var slipped = HasComp<AchievementSlippedMarkerComponent>(args.Target);
+        if (slipped)
         {
-            await _achievements.ContributeAsync(
-                session,
-                AchievementConditionKeys.SlipDeath,
-                new AchievementTriggerContext(IsSuicide: suicide, EventKey: $"slipdeath:{GetNetEntity(args.Target)}"));
+            RemComp<AchievementSlippedMarkerComponent>(args.Target);
+            var contributions = new List<PendingAchievementContribution>(2)
+            {
+                new(session, AchievementConditionKeys.Death, deathContext),
+                new(
+                    session,
+                    AchievementConditionKeys.SlipDeath,
+                    new AchievementTriggerContext(IsSuicide: suicide, EventKey: $"slipdeath:{netTarget}")),
+            };
+            _ = ContributeBatchSafeAsync(contributions, nameof(OnMobStateChanged));
+            return;
         }
 
-        RemComp<AchievementSlippedMarkerComponent>(args.Target);
+        _ = ContributeSafeAsync(session, AchievementConditionKeys.Death, deathContext, nameof(OnMobStateChanged));
     }
 
     private void OnKillReported(ref KillReportedEvent ev)
@@ -234,7 +264,7 @@ public sealed partial class AchievementConditionSystem : EntitySystem
         _lastDamageWeaponProto.TryGetValue(ev.Entity, out var weaponProto);
 
         // Один kill-event на жертву; разные жертвы → разный EventKey → можно несколько за раунд.
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             session,
             AchievementConditionKeys.Kill,
             new AchievementTriggerContext(
@@ -242,10 +272,11 @@ public sealed partial class AchievementConditionSystem : EntitySystem
                 EntityPrototypeId: victimProto,
                 VerifiedTag: verifiedTag,
                 WeaponPrototypeId: weaponProto,
-                EventKey: $"kill:{GetNetEntity(ev.Entity)}"));
+                EventKey: $"kill:{GetNetEntity(ev.Entity)}"),
+            nameof(OnKillReported));
     }
 
-    private async void OnDamageChanged(EntityUid uid, AchievementTrackedComponent tracked, DamageChangedEvent args)
+    private void OnDamageChanged(EntityUid uid, AchievementTrackedComponent tracked, DamageChangedEvent args)
     {
         if (args.DamageDelta == null)
             return;
@@ -262,10 +293,11 @@ public sealed partial class AchievementConditionSystem : EntitySystem
             if (TryComp<ActorComponent>(healer, out var healerActor))
             {
                 var bucket = (int)_timing.CurTime.TotalSeconds;
-                await _achievements.ContributeAsync(
+                _ = ContributeSafeAsync(
                     healerActor.PlayerSession,
                     AchievementConditionKeys.Heal,
-                    new AchievementTriggerContext(EventKey: $"heal:{GetNetEntity(uid)}:{bucket}"));
+                    new AchievementTriggerContext(EventKey: $"heal:{GetNetEntity(uid)}:{bucket}"),
+                    nameof(OnDamageChanged));
             }
         }
 
@@ -283,12 +315,13 @@ public sealed partial class AchievementConditionSystem : EntitySystem
                 return;
 
             var bucket = (int)_timing.CurTime.TotalSeconds;
-            await _achievements.ContributeAsync(
+            _ = ContributeSafeAsync(
                 attackerActor.PlayerSession,
                 AchievementConditionKeys.DamageDealt,
                 new AchievementTriggerContext(
                     VictimIsPlayerHumanoid: HasComp<HumanoidProfileComponent>(uid),
-                    EventKey: $"dmg:{GetNetEntity(uid)}:{GetNetEntity(attacker)}:{bucket}"));
+                    EventKey: $"dmg:{GetNetEntity(uid)}:{GetNetEntity(attacker)}:{bucket}"),
+                nameof(OnDamageChanged));
         }
     }
 
@@ -297,40 +330,43 @@ public sealed partial class AchievementConditionSystem : EntitySystem
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.Craft,
             new AchievementTriggerContext(
                 EntityPrototypeId: GetPrototypeId(args.Item),
-                EventKey: $"craft:{GetNetEntity(args.Item)}"));
+                EventKey: $"craft:{GetNetEntity(args.Item)}"),
+            nameof(OnCrafted));
     }
 
-    private async void OnEquipped(EntityUid uid, AchievementTrackedComponent tracked, DidEquipEvent args)
+    private void OnEquipped(EntityUid uid, AchievementTrackedComponent tracked, DidEquipEvent args)
     {
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;
 
-        await _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.ItemPickup,
             new AchievementTriggerContext(
                 EntityPrototypeId: GetPrototypeId(args.Equipment),
-                EventKey: $"equip:{GetNetEntity(args.Equipment)}"));
+                EventKey: $"equip:{GetNetEntity(args.Equipment)}"),
+            nameof(OnEquipped));
     }
 
-    private async void OnUserInteractHand(EntityUid uid, AchievementTrackedComponent tracked, UserInteractHandEvent args)
+    private void OnUserInteractHand(EntityUid uid, AchievementTrackedComponent tracked, UserInteractHandEvent args)
     {
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;
 
         var targetProto = GetPrototypeId(args.Target);
         var bucket = _timing.CurTick.Value / 10;
-        await _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.Interaction,
             new AchievementTriggerContext(
                 EntityPrototypeId: targetProto,
-                EventKey: $"interact:{GetNetEntity(args.Target)}:{bucket}"));
+                EventKey: $"interact:{GetNetEntity(args.Target)}:{bucket}"),
+            nameof(OnUserInteractHand));
     }
 
     private void OnGameRuleStarted(ref GameRuleStartedEvent ev)
@@ -359,19 +395,21 @@ public sealed partial class AchievementConditionSystem : EntitySystem
             if (!TryComp<MobStateComponent>(ent, out var mob) || mob.CurrentState != MobState.Alive)
                 continue;
 
-            _ = _achievements.ContributeAsync(
+            _ = ContributeSafeAsync(
                 session,
                 AchievementConditionKeys.ShuttleArrive,
                 new AchievementTriggerContext(
                     OnEmergencyShuttle: true,
-                    EventKey: $"shuttle:{session.UserId}:{GetNetEntity(uid)}"));
+                    EventKey: $"shuttle:{session.UserId}:{GetNetEntity(uid)}"),
+                nameof(OnEmergencyShuttleArrived));
         }
     }
 
-    private async void OnExplosion(SunriseExplosionEvent ev)
+    private void OnExplosion(SunriseExplosionEvent ev)
     {
         var radius = Math.Max(ev.AffectedTiles / 4f, 8f);
         var epicenterKey = $"{ev.Epicenter.MapId}:{ev.Epicenter.Position.X:F0}:{ev.Epicenter.Position.Y:F0}";
+        var contributions = new List<PendingAchievementContribution>();
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is not { } ent)
@@ -384,10 +422,13 @@ public sealed partial class AchievementConditionSystem : EntitySystem
             if ((coords.Position - ev.Epicenter.Position).Length() > radius)
                 continue;
 
-            await _achievements.ContributeAsync(
+            contributions.Add(new PendingAchievementContribution(
                 session,
                 AchievementConditionKeys.Explosion,
-                new AchievementTriggerContext(EventKey: $"boom:{epicenterKey}:{session.UserId}"));
+                new AchievementTriggerContext(EventKey: $"boom:{epicenterKey}:{session.UserId}")));
         }
+
+        if (contributions.Count > 0)
+            _ = ContributeBatchSafeAsync(contributions, nameof(OnExplosion));
     }
 }

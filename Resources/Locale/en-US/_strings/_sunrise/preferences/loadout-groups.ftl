@@ -116,6 +116,9 @@ loadout-group-station-engineer-gloves = { loadout-group-gloves }
 loadout-group-station-engineer-mask = { loadout-group-mask }
 loadout-group-station-engineer-neck = { loadout-group-neck }
 loadout-group-uniformntr = { loadout-group-jumpsuit }
+loadout-group-outerntr = { loadout-group-outer-clothing }
+loadout-group-neckntr = { loadout-group-neck }
+loadout-group-weaponntr = { loadout-group-weapon }
 
 loadout-group-hats = { loadout-group-head }
 

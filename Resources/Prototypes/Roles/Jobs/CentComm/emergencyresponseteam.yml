@@ -67,7 +67,7 @@
     - MedkitCombatFilled # End of first line
     - MedkitCombatFilled
     - TelescopicShield
-    - BluespaceArtilleryDesignator # Fish-edit - ЛЦУ БСА лидерам ОБР
+    # - BluespaceArtilleryDesignator # Fish-edit - ЛЦУ БСА оставлен только лидеру Гамма
     belt:
     - Stunbaton
     - Handcuffs
@@ -96,8 +96,8 @@
     - MedkitCombatFilled # End of first line
     - GrenadeShrapnel
     - EmpGrenade
-    # Fish-start - ЛЦУ БСА лидерам ОБР
-    - BluespaceArtilleryDesignator
+    # Fish-start - ЛЦУ БСА оставлен только лидеру Гамма
+    # - BluespaceArtilleryDesignator
     # Fish-end
     belt:
     - Truncheon

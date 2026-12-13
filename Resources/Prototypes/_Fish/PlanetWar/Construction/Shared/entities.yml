@@ -551,7 +551,7 @@
 
 - type: entity
   id: PelletShotgunTraceWM
-  parent: PelletShotgunTrace
+  parent: SunrisePelletShotgunTrace
   categories: [ HideSpawnMenu ]
 #  components:
   #- type: RadarBlip
@@ -563,7 +563,7 @@
 
 - type: entity
   id: PelletShotgunSlugTraceWM
-  parent: PelletShotgunSlugTrace
+  parent: PelletShotgunSlug
   categories: [ HideSpawnMenu ]
   #components:
   #- type: RadarBlip

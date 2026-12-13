@@ -99210,13 +99210,9 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 19871
+          - 22030
+          - 22031
           - 19872
-          - 19873
-          - 19874
-          - 19875
-          - 19876
-          - 19877
           - 19879
           - 19880
           showEnts: False
@@ -99475,46 +99471,6 @@ entities:
       parent: 2
       pos: 17.303434,5.4811387
     - type: CMExplosionEffect
-- proto: MagazineBatteryLr60
-  entities:
-  - uid: 19871
-    components:
-    - type: Transform
-      parent: 19870
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19870
-  - uid: 19874
-    components:
-    - type: Transform
-      parent: 19870
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19870
-  - uid: 19875
-    components:
-    - type: Transform
-      parent: 19870
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19870
-  - uid: 19876
-    components:
-    - type: Transform
-      parent: 19870
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19870
-  - uid: 19878
-    components:
-    - type: Transform
-      parent: 19877
-    - type: Physics
-      canCollide: False
 - proto: MagazinePistolSubMachineGunFMJ
   entities:
   - uid: 21588
@@ -154004,30 +153960,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.494158,76.412155
-- proto: WeaponGunLaserCarbineAutomatic
-  entities:
-  - uid: 19873
-    components:
-    - type: Transform
-      parent: 19870
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19870
-  - uid: 19877
-    components:
-    - type: Transform
-      parent: 19870
-    - type: ContainerContainer
-      containers:
-        gun_magazine: !type:ContainerSlot
-          ent: 19878
-          showEnts: False
-          occludes: True
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19870
 - proto: WeaponImprovisedPneumaticCannon
   entities:
   - uid: 90
@@ -155462,4 +155394,22 @@ entities:
     - type: Transform
       parent: 2
       pos: 35.529243,48.14572
+- proto: WeaponEnergyGunPistol
+  entities:
+  - uid: 22030
+    components:
+    - type: Transform
+      parent: 19870
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 19870
+  - uid: 22031
+    components:
+    - type: Transform
+      parent: 19870
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 19870
 ...

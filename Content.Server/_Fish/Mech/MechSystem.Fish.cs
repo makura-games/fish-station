@@ -118,10 +118,7 @@ public sealed partial class MechSystem
 
         if (actor == pilot)
         {
-            foreach (var hand in _hands.EnumerateHands(actor))
-            {
-                _hands.DoDrop(actor, hand);
-            }
+            _hands.DropAll(actor, checkActionBlocker: false);
         }
 
         if (!TryInsert(ent, pilot, ent.Comp))
