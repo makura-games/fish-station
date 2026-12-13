@@ -105704,8 +105704,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 26
     components:
     - type: Transform
@@ -105716,8 +105714,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 369
     components:
     - type: Transform
@@ -105764,8 +105760,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 2112
     components:
     - type: Transform
@@ -105776,8 +105770,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 2500
     components:
     - type: Transform
@@ -105788,8 +105780,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 2627
     components:
     - type: Transform
@@ -105800,8 +105790,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 4388
     components:
     - type: Transform
@@ -105812,8 +105800,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5008
     components:
     - type: Transform
@@ -105860,8 +105846,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5424
     components:
     - type: Transform
@@ -105872,8 +105856,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5425
     components:
     - type: Transform
@@ -105884,8 +105866,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5426
     components:
     - type: Transform
@@ -105896,8 +105876,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5427
     components:
     - type: Transform
@@ -105908,8 +105886,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5428
     components:
     - type: Transform
@@ -105920,8 +105896,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5429
     components:
     - type: Transform
@@ -105932,8 +105906,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5430
     components:
     - type: Transform
@@ -105944,8 +105916,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5431
     components:
     - type: Transform
@@ -105956,8 +105926,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5432
     components:
     - type: Transform
@@ -105967,8 +105935,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5433
     components:
     - type: Transform
@@ -105978,8 +105944,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5436
     components:
     - type: Transform
@@ -105990,8 +105954,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5437
     components:
     - type: Transform
@@ -106002,8 +105964,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5439
     components:
     - type: Transform
@@ -106013,8 +105973,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5440
     components:
     - type: Transform
@@ -106024,8 +105982,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5441
     components:
     - type: Transform
@@ -106035,8 +105991,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 5446
     components:
     - type: Transform
@@ -106071,8 +106025,6 @@ entities:
       deviceLists:
       - 2375
       - 10968
-      configurators:
-      - invalid
   - uid: 10851
     components:
     - type: Transform
