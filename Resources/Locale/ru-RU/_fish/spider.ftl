@@ -3,7 +3,7 @@ ent-FishActionSpiderLayEgg = отложить яйцо паука
     .suffix = Fish
 
 ent-FishActionSpiderDevour = высасывание питательных элементов
-    .desc = Высасывать питательные вещества из трупа гуманоида, восполняя собственный голод.
+    .desc = Высасывать питательные вещества из трупа гуманоида, восполняя собственные сытость и жажду.
     .suffix = Fish
 
 ent-FishEggGiantSpiderAngry = яйцо паука

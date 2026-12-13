@@ -2963,6 +2963,12 @@
     healReagent: Ichor
     healAmount: 3
   - type: FishSpiderDevour
+  - type: Satiation
+    satiations:
+      Hunger:
+        prototype: FishSpiderHunger
+      Thirst:
+        prototype: SimpleMobBaseThirst
   # Fish-end
 
 - type: entity
@@ -3035,10 +3041,8 @@
       path: /Audio/Effects/bite.ogg
     damage:
       types:
-        # Fish-start: увеличиваем колющий урон укуса на 5
-        # Piercing: 6
-        Piercing: 11
-        # Fish-end
+        Piercing: 6
+        Structural: 5 # Fish-edit: добавляем 5 структурного урона укусу
 
 - type: entity
   parent:
@@ -3105,10 +3109,8 @@
         collection: ClownSpiderBiteSound #Sunrise edit
       damage:
         types:
-          # Fish-start: увеличиваем колющий урон укуса на 5
-          # Piercing: 8
-          Piercing: 13
-          # Fish-end
+          Piercing: 8
+          Structural: 5 # Fish-edit: добавляем 5 структурного урона укусу
     # Sunrise edit start
     - type: SolutionManager
       solutions:

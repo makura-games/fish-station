@@ -45,6 +45,12 @@ public sealed partial class FishSpiderDevourComponent : Component
     public float HungerGainAmount = 1f;
 
     /// <summary>
+    /// Количество жажды, восполняемое пауку за один тик.
+    /// </summary>
+    [DataField]
+    public float ThirstGainAmount = 1f;
+
+    /// <summary>
     /// Звук, проигрываемый на каждом тике пожрания.
     /// </summary>
     [DataField]

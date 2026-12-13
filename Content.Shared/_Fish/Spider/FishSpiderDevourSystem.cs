@@ -106,7 +106,8 @@ public sealed partial class FishSpiderDevourSystem : EntitySystem
 
     /// <summary>
     /// Выполняет один тик высасывания: списывает у цели по <see cref="FishSpiderDevourComponent.TargetDrainAmount"/>
-    /// голода и жажды и восполняет пауку <see cref="FishSpiderDevourComponent.HungerGainAmount"/> голода.
+    /// голода и жажды и восполняет пауку <see cref="FishSpiderDevourComponent.HungerGainAmount"/> голода
+    /// и <see cref="FishSpiderDevourComponent.ThirstGainAmount"/> жажды.
     /// </summary>
     public bool TryDevourTick(Entity<FishSpiderDevourComponent> ent, EntityUid target, out bool canContinue)
     {
@@ -128,8 +129,14 @@ public sealed partial class FishSpiderDevourSystem : EntitySystem
         _satiation.ModifyValue((target, targetSatiation), SatiationSystem.Hunger, -drain);
         _satiation.ModifyValue((target, targetSatiation), SatiationSystem.Thirst, -drain);
 
-        if (ent.Comp.HungerGainAmount > 0f && _satiationQuery.TryComp(ent, out var spiderSatiation))
-            _satiation.ModifyValue((ent, spiderSatiation), SatiationSystem.Hunger, ent.Comp.HungerGainAmount);
+        if (_satiationQuery.TryComp(ent, out var spiderSatiation))
+        {
+            if (ent.Comp.HungerGainAmount > 0f)
+                _satiation.ModifyValue((ent, spiderSatiation), SatiationSystem.Hunger, ent.Comp.HungerGainAmount);
+
+            if (ent.Comp.ThirstGainAmount > 0f)
+                _satiation.ModifyValue((ent, spiderSatiation), SatiationSystem.Thirst, ent.Comp.ThirstGainAmount);
+        }
 
         if (ent.Comp.DevourSound != null)
             _audio.PlayPredicted(ent.Comp.DevourSound, target, ent);

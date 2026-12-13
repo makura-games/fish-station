@@ -3,7 +3,7 @@ ent-FishActionSpiderLayEgg = lay spider egg
     .suffix = Fish
 
 ent-FishActionSpiderDevour = extract nutrients
-    .desc = Suck nutrients out of a humanoid corpse to replenish your hunger.
+    .desc = Suck nutrients out of a humanoid corpse to replenish your hunger and thirst.
     .suffix = Fish
 
 ent-FishEggGiantSpiderAngry = spider egg
