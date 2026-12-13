@@ -2347,3 +2347,10 @@
     message: Удалена замена ! в OwO-акценте.
   id: 238
   url: https://github.com/makura-games/fish-station/pull/739
+- author: KrytoiChuvaaak
+  time: '2026-12-13T12:04:31.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлен вывод правил антагониста в серверный чат после приветствия роли и блок правил в меню персонажа (на клавише U) ниже целей.
+  id: 239
+  url: https://github.com/makura-games/fish-station/pull/731
