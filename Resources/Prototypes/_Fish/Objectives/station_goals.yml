@@ -6,3 +6,15 @@
   - ChemistryBottleUnknownPathogen
   - ChemistryBottleUnknownPathogen
   - ChemistryBottleUnknownPathogen
+
+- type: stationGoal
+  id: FishAutoinjectors
+  text: station-goal-autoinjectors
+  lockBoxPrototypeId: LockboxCaptain
+  minPlayers: 40
+
+- type: stationGoal
+  id: FishAutoinjectorsHard
+  text: station-goal-advanced-autoinjectors
+  lockBoxPrototypeId: LockboxCaptain
+  minPlayers: 80

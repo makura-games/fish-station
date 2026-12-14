@@ -54,6 +54,8 @@
         - Examination
         - StationGoalPolymorph
         - VirusFlesh
+        - FishAutoinjectors
+        - FishAutoinjectorsHard
       - type: StationJobs
         availableJobs:
           #command

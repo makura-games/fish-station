@@ -107,8 +107,10 @@ public sealed class ConcurrentArrivalsTest
             firstPassenger = entMan.SpawnEntity("MobHuman", new EntityCoordinates(first, 0.5f, 1.5f));
             secondPassenger = entMan.SpawnEntity("MobHuman", new EntityCoordinates(second, 0.5f, 1.5f));
 
-            entMan.AddComponent<SunriseArrivalsShuttleComponent>(first);
-            entMan.AddComponent<SunriseArrivalsShuttleComponent>(second);
+            // Fish-start: задаём SpawnTime, чтобы failsafe не удалял шаттлы при CurTime > 2 минут
+            entMan.AddComponent<SunriseArrivalsShuttleComponent>(first).SpawnTime = server.Timing.CurTime;
+            entMan.AddComponent<SunriseArrivalsShuttleComponent>(second).SpawnTime = server.Timing.CurTime;
+            // Fish-end
 
             firstConfig = docking.GetDockingConfig(first, station);
             if (firstConfig == null)
@@ -191,7 +193,7 @@ public sealed class ConcurrentArrivalsTest
                 var shuttle = MakeDepartShuttle(pair, map.MapId, new Vector2(-100f * (i + 1), 0f));
                 shuttles[i] = shuttle;
                 shuttleDocks[i] = GetShuttleDock(entMan, shuttle);
-                entMan.AddComponent<SunriseArrivalsShuttleComponent>(shuttle);
+                entMan.AddComponent<SunriseArrivalsShuttleComponent>(shuttle).SpawnTime = server.Timing.CurTime; // Fish-edit: задаём SpawnTime, чтобы failsafe не удалял шаттл при CurTime > 2 минут
 
                 configs[i] = docking.GetDockingConfig(shuttle, station, "DockArrivals", ignored: false);
                 if (configs[i] != null)
