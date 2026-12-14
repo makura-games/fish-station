@@ -135,6 +135,7 @@ public sealed partial class SunriseArrivalsSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<PlayerSpawningEvent>(OnPlayerSpawning, after: new []{ typeof(ContainerSpawnPointSystem) }, before: new []{ typeof(SpawnPointSystem) });
+        SubscribeLocalEvent<SunriseArrivalsShuttleComponent, ComponentStartup>(OnShuttleStartup); // Fish-edit: инициализируем SpawnTime при добавлении компонента
         SubscribeLocalEvent<SunriseArrivalsShuttleComponent, FTLCompletedEvent>(OnFTLCompleted);
         SubscribeLocalEvent<SunriseArrivalsShuttleComponent, ComponentShutdown>(OnShuttleShutdown);
 
@@ -255,6 +256,14 @@ public sealed partial class SunriseArrivalsSystem : EntitySystem
         Log.Info($"arrivals shuttle {ToPrettyString(shuttleUid)} spawned for " +
                  $"'{arrivals.PlayerName}' heading to {ToPrettyString(station)}");
     }
+
+    // Fish-start: задаём SpawnTime при старте компонента, если он не указан вручную
+    private void OnShuttleStartup(EntityUid uid, SunriseArrivalsShuttleComponent component, ComponentStartup args)
+    {
+        if (component.SpawnTime == TimeSpan.Zero)
+            component.SpawnTime = _timing.CurTime;
+    }
+    // Fish-end
 
     private void OnFTLCompleted(EntityUid uid, SunriseArrivalsShuttleComponent component, ref FTLCompletedEvent args)
     {
