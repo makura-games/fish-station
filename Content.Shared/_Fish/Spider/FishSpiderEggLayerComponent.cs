@@ -37,20 +37,20 @@ public sealed partial class FishSpiderEggLayerComponent : Component
     /// даже если текущий голод меньше <see cref="HungerCost"/> (итоговое значение ограничивается нижней границей <c>SatiationSystem</c>).
     /// </summary>
     [DataField]
-    public float HungerCost = 40f;
+    public float HungerCost = 50f;
 
     /// <summary>
     /// Минимальная доля сытости (от 0 до 1), ниже которой невозможно отложить яйцо.
     /// Проверяется именно текущий уровень сытости без предварительного вычитания <see cref="HungerCost"/>.
     /// </summary>
     [DataField]
-    public float MinHungerRatio = 0.2f;
+    public float MinHungerRatio = 0.6f;
 
     /// <summary>
     /// Длительность процесса откладывания яйца.
     /// </summary>
     [DataField]
-    public TimeSpan LayDelay = TimeSpan.FromSeconds(3);
+    public TimeSpan LayDelay = TimeSpan.FromSeconds(10);
 }
 
 /// <summary>

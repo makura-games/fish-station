@@ -149,7 +149,7 @@ public sealed partial class FishSpiderEggLayerSystem : EntitySystem
             return false;
         }
 
-        // По правилу частичной оплаты блокируем создание яйца только если текущая сытость ниже MinHungerRatio (20%).
+        // По правилу частичной оплаты блокируем создание яйца только если текущая сытость ниже MinHungerRatio.
         if (!_satiationQuery.TryComp(ent, out var satiation) ||
             _satiation.GetValueOrNull((ent, satiation), SatiationSystem.Hunger) is not { } currentHunger ||
             _satiation.GetMaximumValue((ent, satiation), SatiationSystem.Hunger) is not { } maxHunger ||
