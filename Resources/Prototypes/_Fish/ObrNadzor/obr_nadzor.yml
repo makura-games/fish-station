@@ -44,3 +44,34 @@
     prototype: FishComputerObrNadzor
   - type: Sprite
     state: cpu_command
+
+- type: entity
+  id: FishActionObrNadzorRelease
+  name: end remote control
+  description: "End the surveillance session and lift the Surveillance code on the station if no other active surveillance console remains on it. OOC: Also closes console menus."
+  suffix: Fish
+  components:
+  - type: Action
+    priority: -20
+    itemIconStyle: BigAction
+    checkConsciousness: false
+    checkCanInteract: false
+  - type: Sprite
+    sprite: Interface/Actions/actions_ai.rsi
+    layers:
+    - state: ai_core
+  - type: InstantAction
+    event: !type:ObrNadzorReleaseSessionEvent
+
+- type: alertLevel
+  id: FishNadzor
+  isAdditional: true
+  visualPriority: 34
+  name: alert-level-fish-nadzor
+  announcement: alert-level-fish-nadzor-announcement
+  instructions: alert-level-fish-nadzor-instructions
+  selectable: false
+  sound: /Audio/_Fish/Announcements/nadzor.ogg
+  color: '#1A3760'
+  emergencyLightColor: '#1A3760'
+  forceEnableEmergencyLights: true
