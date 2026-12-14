@@ -9,7 +9,7 @@ using Content.Shared.PowerCell;
 
 namespace Content.Server._Fish.Ipc;
 
-/// <summary>EMP: burn + shock (Paradise EMP на IPC), либо полный иммунитет с экраном за счёт половины заряда батареи.</summary>
+/// <summary>EMP: burn + shock (Paradise EMP на IPC), либо полный иммунитет с экраном за счёт 25% заряда батареи.</summary>
 public sealed partial class FishIpcEmpSystem : EntitySystem
 {
     [Dependency] private DamageableSystem _damageable = default!;

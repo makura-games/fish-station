@@ -14,7 +14,7 @@ public enum FishIpcVisionKind : byte
     Thermal,
 }
 
-/// <summary>Маркер хоста: полный EMP-иммунитет с просадкой половины батареи и снижением шока до 1.0.</summary>
+/// <summary>Маркер хоста: полный EMP-иммунитет с просадкой 25% батареи и снижением шока до 1.0.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class FishIpcEmpScreenHostComponent : Component
 {
@@ -28,7 +28,7 @@ public sealed partial class FishIpcEmpScreenHostComponent : Component
 
     /// <summary>Доля текущего заряда батареи, сжигаемая при срабатывании экрана от EMP.</summary>
     [DataField]
-    public float BatteryDrainFraction = 0.5f;
+    public float BatteryDrainFraction = 0.25f;
 
     /// <summary>Набор модификаторов урона с Shock = 1.0 на время работы модуля.</summary>
     [DataField]

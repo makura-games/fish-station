@@ -85,7 +85,6 @@
       types:
         Heat: -6
         Shock: -6
-        Cold: -6 # Fish-edit: кабель также лечит урон от холода
         Caustic: -6
         Mangleness: -1
     # #Sunrise-End
@@ -160,7 +159,6 @@
       types:
         Heat: -6
         Shock: -6
-        Cold: -6 # Fish-edit: кабель также лечит урон от холода
         Caustic: -6
         Mangleness: -1
     # #Sunrise-End
@@ -221,7 +219,6 @@
       types:
         Heat: -6
         Shock: -6
-        Cold: -6 # Fish-edit: кабель также лечит урон от холода
         Caustic: -6
         Mangleness: -1
     # Sunrise end

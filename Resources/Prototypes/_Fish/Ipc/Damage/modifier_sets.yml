@@ -6,7 +6,7 @@
     Slash: 1
     Piercing: 1
     Shock: 3
-    Cold: 0.2
+    Cold: 0
     Heat: 2
     # Fish-edit: таран/структура 0.3; радиация и клеточный урон проходят, фильтр режет их отдельно
     Structural: 0.3
@@ -23,7 +23,7 @@
     Slash: 1
     Piercing: 1
     Shock: 1
-    Cold: 0.2
+    Cold: 0
     Heat: 2
     Structural: 0.3
     Poison: 0

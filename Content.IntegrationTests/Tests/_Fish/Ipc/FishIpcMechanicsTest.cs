@@ -187,7 +187,6 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
             human = SSpawnAtPosition("MobHuman", map.GridCoords);
             Hurt(ipc, "Blunt", 20);
             Hurt(ipc, "Heat", 20);
-            Hurt(ipc, "Cold", 20);
             // Катушка ещё и кладёт провод по клику. Лечение гоняем тем же do-after, что HealingSystem.
             StartHealingDoAfter(human, ipc, "CableApcStack1");
         });
@@ -199,25 +198,16 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
             Assert.Multiple(() =>
             {
                 Assert.That(Damage(ipc, "Heat"), Is.LessThan(15f));
-                Assert.That(Damage(ipc, "Cold"), Is.LessThan(15f));
                 Assert.That(Damage(ipc, "Blunt"), Is.EqualTo(20f));
             });
         });
 
-        await Server.WaitPost(() =>
-        {
-            Hurt(ipc, "Cold", 20);
-            StartHealingDoAfter(human, ipc, "Nanopaste1");
-        });
+        await Server.WaitPost(() => StartHealingDoAfter(human, ipc, "Nanopaste1"));
         await RunSeconds(0.4f);
 
         await Server.WaitAssertion(() =>
         {
-            Assert.Multiple(() =>
-            {
-                Assert.That(Damage(ipc, "Blunt"), Is.LessThan(11f));
-                Assert.That(Damage(ipc, "Cold"), Is.LessThan(26f));
-            });
+            Assert.That(Damage(ipc, "Blunt"), Is.LessThan(11f));
         });
 
         float blunt = 0;
@@ -421,7 +411,7 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
     }
 
     [Test]
-    public async Task EmpScreen_GrantsImmunity_DrainsHalfBattery_AndLowersShockToOne()
+    public async Task EmpScreen_GrantsImmunity_DrainsQuarterBattery_AndLowersShockToOne()
     {
         EntityUid bare = default;
         EntityUid screened = default;
@@ -455,7 +445,7 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
                 Assert.That(Damage(bare, "Heat"), Is.GreaterThan(1f));
                 Assert.That(Damage(screened, "Heat"), Is.EqualTo(0f));
                 Assert.That(Damage(screened, "Shock"), Is.EqualTo(0f));
-                Assert.That(CellCharge(screened), Is.EqualTo(beforeCharge * 0.5f).Within(0.05f));
+                Assert.That(CellCharge(screened), Is.EqualTo(beforeCharge * 0.75f).Within(0.05f));
             });
         });
 
@@ -482,6 +472,30 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(Damage(screened, "Shock"), Is.EqualTo(40f).Within(0.05f));
+        });
+    }
+
+    [Test]
+    public async Task ColdDamage_IsDisabledOnIpc()
+    {
+        EntityUid ipc = default;
+
+        await Server.WaitPost(() =>
+        {
+            DisableDamageVariance();
+            ipc = SSpawn("MobIpc");
+            Hurt(ipc, "Cold", 20, ignoreResistances: false);
+            InstallModule(ipc, "FishIpcModuleEmpScreen");
+            Hurt(ipc, "Cold", 20, ignoreResistances: false);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(Damage(ipc, "Cold"), Is.EqualTo(0f));
+                Assert.That(SComp<Content.Shared.Temperature.Components.TemperatureDamageComponent>(ipc).ColdDamage.Empty, Is.True);
+            });
         });
     }
 
