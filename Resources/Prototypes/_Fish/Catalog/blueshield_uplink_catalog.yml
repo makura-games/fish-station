@@ -1216,7 +1216,7 @@
   productEntity: FishERTHammer
   icon: { sprite: _Fish/Objects/Weapons/Melee/fish_ert_hammer.rsi, state: icon }
   cost:
-    Bluecrystal: 20
+    Bluecrystal: 18
   categories:
     - FishNTMelee
   conditions:
