@@ -41,8 +41,6 @@
         - SampleCollection
         - Examination
         - StationGoalPolymorph
-        - FishAutoinjectors
-        - FishAutoinjectorsHard
       - type: StationJobs
         availableJobs:
           #command
