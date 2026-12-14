@@ -33,6 +33,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Overlays;
 using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Preferences;
 using Content.Shared.Radio.Components;
 using Content.Shared.Speech;
@@ -413,39 +414,37 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
     [Test]
     public async Task EmpScreen_GrantsImmunity_DrainsQuarterBattery_AndLowersShockToOne()
     {
+        var map = await Pair.CreateTestMap();
         EntityUid bare = default;
         EntityUid screened = default;
-        var bareDisabled = false;
-        var screenedDisabled = true;
+        EntityUid looseCell = default;
         float beforeCharge = 0;
 
         await Server.WaitPost(() =>
         {
             DisableDamageVariance();
-            bare = SSpawn("MobIpc");
-            screened = SSpawn("MobIpc");
+            bare = SSpawnAtPosition("MobIpc", map.GridCoords);
+            screened = SSpawnAtPosition("MobIpc", map.GridCoords);
+            looseCell = SSpawnAtPosition("PowerCellMedium", map.GridCoords);
             InstallModule(screened, "FishIpcModuleEmpScreen");
             SetCellCharge(screened, 600f);
+            Server.System<SharedBatterySystem>().SetCharge(looseCell, 600f);
             beforeCharge = CellCharge(screened);
 
-            var bareEv = new EmpPulseEvent(10_000f, false, false, TimeSpan.FromSeconds(2), null);
-            var screenedEv = bareEv;
-            SEntMan.EventBus.RaiseLocalEvent(bare, ref bareEv);
-            SEntMan.EventBus.RaiseLocalEvent(screened, ref screenedEv);
-            bareDisabled = bareEv.Disabled;
-            screenedDisabled = screenedEv.Disabled;
+            Server.System<SharedEmpSystem>().EmpPulse(map.MapCoords, 2f, 10_000f, TimeSpan.FromSeconds(2));
         });
 
         await Server.WaitAssertion(() =>
         {
             Assert.Multiple(() =>
             {
-                Assert.That(bareDisabled, Is.True);
-                Assert.That(screenedDisabled, Is.False);
+                Assert.That(SEntMan.HasComponent<EmpDisabledComponent>(bare), Is.True);
+                Assert.That(SEntMan.HasComponent<EmpDisabledComponent>(screened), Is.False);
                 Assert.That(Damage(bare, "Heat"), Is.GreaterThan(1f));
                 Assert.That(Damage(screened, "Heat"), Is.EqualTo(0f));
                 Assert.That(Damage(screened, "Shock"), Is.EqualTo(0f));
                 Assert.That(CellCharge(screened), Is.EqualTo(beforeCharge * 0.75f).Within(0.05f));
+                Assert.That(Server.System<SharedBatterySystem>().GetCharge(looseCell).Charge, Is.EqualTo(0f));
             });
         });
 

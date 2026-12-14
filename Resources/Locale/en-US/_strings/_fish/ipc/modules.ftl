@@ -43,7 +43,7 @@ ent-FishIpcModuleReactiveRepair = IPC thermal repair module
     .suffix = Fish
 
 ent-FishIpcModuleEmpScreen = IPC EMP screen module
-    .desc = Grants full EMP immunity (drains 25% of current battery on trigger) and lowers shock damage modifier to 1.0x. Toggleable.
+    .desc = An armored shielding board that protects an IPC chassis from electromagnetic pulses and electrical surges. OOC: Grants full EMP immunity (drains 25% of current battery on trigger), lowers shock damage modifier to 1.0x, toggleable.
     .suffix = Fish
 
 ent-FishIpcModuleJumpstarter = IPC jumpstarter module
