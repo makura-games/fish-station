@@ -2374,3 +2374,12 @@
     message: Новые 2 цели для станции на изготовление боевых инъекторов.
   id: 241
   url: https://github.com/makura-games/fish-station/pull/748
+- author: Kaiten
+  time: '2026-12-14T16:56:38.0000000+00:00'
+  changes:
+  - type: Add
+    message: КПБ получили полный иммунитет к урону от холода.
+  - type: Tweak
+    message: Модуль EMP-экрана КПБ теперь даёт полный иммунитет к ЭМИ со сжиганием 25% текущего заряда батареи при срабатывании и снижает модификатор урона от электричества  до 1.0, пока активен.
+  id: 242
+  url: https://github.com/makura-games/fish-station/pull/747
