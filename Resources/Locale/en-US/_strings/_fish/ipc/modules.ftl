@@ -43,7 +43,7 @@ ent-FishIpcModuleReactiveRepair = IPC thermal repair module
     .suffix = Fish
 
 ent-FishIpcModuleEmpScreen = IPC EMP screen module
-    .desc = Greatly cuts EMP damage and stops a full chassis blackout. Toggleable.
+    .desc = An armored shielding board that protects an IPC chassis from electromagnetic pulses and electrical surges. OOC: Grants full EMP immunity (drains 25% of current battery on trigger), lowers shock damage modifier to 1.0x, toggleable.
     .suffix = Fish
 
 ent-FishIpcModuleJumpstarter = IPC jumpstarter module
@@ -110,7 +110,7 @@ fish-ipc-module-defib-hands = The pads need both hands free.
 fish-ipc-module-wire-interface-self = Wire interface active: nearby panels give extra diagnostics.
 fish-ipc-module-wire-interface-panel-open = Wire interface: panel open.
 fish-ipc-module-wire-interface-panel-closed = Wire interface: panel closed.
-fish-ipc-emp-hit-screened = EMP hits the chassis, but the screen bleeds off most of it.
+fish-ipc-emp-hit-screened = The EMP screen completely blocks the pulse, draining 25% of the battery.
 fish-ipc-health-analyzer-refuse = A normal health analyzer cannot read an IPC chassis.
 
 research-technology-fish-ipc-healthcare = IPC Healthcare Modules

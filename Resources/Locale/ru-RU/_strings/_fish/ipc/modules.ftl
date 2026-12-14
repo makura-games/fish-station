@@ -43,7 +43,7 @@ ent-FishIpcModuleReactiveRepair = модуль термического ремо
     .suffix = Fish
 
 ent-FishIpcModuleEmpScreen = модуль EMP-экрана КПБ
-    .desc = Сильно снижает урон от ЭМИ, шасси не уходит в полный отклюк. Можно выключить.
+    .desc = Экранирующая плата для защиты шасси КПБ от электромагнитных импульсов и скачков напряжения. OOC: Даёт полный иммунитет к ЭМИ (сжигает 25% текущего заряда батареи при срабатывании), снижает урон от тока до 1.0x, можно выключить.
     .suffix = Fish
 
 ent-FishIpcModuleJumpstarter = модуль jumpstarter КПБ
@@ -110,7 +110,7 @@ fish-ipc-module-defib-hands = Для накладок нужны две своб
 fish-ipc-module-wire-interface-self = Интерфейс проводов активен: панели рядом дают доп. диагностику.
 fish-ipc-module-wire-interface-panel-open = Интерфейс проводов: панель открыта.
 fish-ipc-module-wire-interface-panel-closed = Интерфейс проводов: панель закрыта.
-fish-ipc-emp-hit-screened = EMP бьёт по шасси, но экран снимает большую часть удара.
+fish-ipc-emp-hit-screened = EMP-экран полностью блокирует импульс, но сжигает 25% заряда батареи.
 fish-ipc-health-analyzer-refuse = Обычный медсканер не читает шасси КПБ.
 
 research-technology-fish-ipc-healthcare = Модули здравоохранения КПБ

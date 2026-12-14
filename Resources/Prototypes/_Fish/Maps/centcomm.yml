@@ -13,7 +13,7 @@
         mapNameTemplate: '{0} Центральное Коммандование {1}'
         nameGenerator:
           !type:NanotrasenNameGenerator
-          prefixCreator: '-AHQ'
+          prefixCreator: 'FH'
       - type: SpawnGridAndDockToStation
         grids:
         - gridPath: /Maps/_Fish/Shuttles/DSO/CentCommOfficial.yml
