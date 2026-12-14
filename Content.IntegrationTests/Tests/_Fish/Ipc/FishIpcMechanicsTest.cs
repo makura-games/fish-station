@@ -187,6 +187,7 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
             human = SSpawnAtPosition("MobHuman", map.GridCoords);
             Hurt(ipc, "Blunt", 20);
             Hurt(ipc, "Heat", 20);
+            Hurt(ipc, "Cold", 20);
             // Катушка ещё и кладёт провод по клику. Лечение гоняем тем же do-after, что HealingSystem.
             StartHealingDoAfter(human, ipc, "CableApcStack1");
         });
@@ -198,16 +199,25 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
             Assert.Multiple(() =>
             {
                 Assert.That(Damage(ipc, "Heat"), Is.LessThan(15f));
+                Assert.That(Damage(ipc, "Cold"), Is.LessThan(15f));
                 Assert.That(Damage(ipc, "Blunt"), Is.EqualTo(20f));
             });
         });
 
-        await Server.WaitPost(() => StartHealingDoAfter(human, ipc, "Nanopaste1"));
+        await Server.WaitPost(() =>
+        {
+            Hurt(ipc, "Cold", 20);
+            StartHealingDoAfter(human, ipc, "Nanopaste1");
+        });
         await RunSeconds(0.4f);
 
         await Server.WaitAssertion(() =>
         {
-            Assert.That(Damage(ipc, "Blunt"), Is.LessThan(11f));
+            Assert.Multiple(() =>
+            {
+                Assert.That(Damage(ipc, "Blunt"), Is.LessThan(11f));
+                Assert.That(Damage(ipc, "Cold"), Is.LessThan(26f));
+            });
         });
 
         float blunt = 0;
@@ -411,12 +421,13 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
     }
 
     [Test]
-    public async Task EmpScreen_CutsDamageAndDoesNotDisable()
+    public async Task EmpScreen_GrantsImmunity_DrainsHalfBattery_AndLowersShockToOne()
     {
         EntityUid bare = default;
         EntityUid screened = default;
         var bareDisabled = false;
         var screenedDisabled = true;
+        float beforeCharge = 0;
 
         await Server.WaitPost(() =>
         {
@@ -424,6 +435,8 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
             bare = SSpawn("MobIpc");
             screened = SSpawn("MobIpc");
             InstallModule(screened, "FishIpcModuleEmpScreen");
+            SetCellCharge(screened, 600f);
+            beforeCharge = CellCharge(screened);
 
             var bareEv = new EmpPulseEvent(10_000f, false, false, TimeSpan.FromSeconds(2), null);
             var screenedEv = bareEv;
@@ -439,10 +452,36 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
             {
                 Assert.That(bareDisabled, Is.True);
                 Assert.That(screenedDisabled, Is.False);
-                Assert.That(Damage(screened, "Heat"), Is.EqualTo(Damage(bare, "Heat") * 0.4f).Within(0.05f));
-                Assert.That(Damage(screened, "Shock"), Is.EqualTo(Damage(bare, "Shock") * 0.4f).Within(0.05f));
                 Assert.That(Damage(bare, "Heat"), Is.GreaterThan(1f));
+                Assert.That(Damage(screened, "Heat"), Is.EqualTo(0f));
+                Assert.That(Damage(screened, "Shock"), Is.EqualTo(0f));
+                Assert.That(CellCharge(screened), Is.EqualTo(beforeCharge * 0.5f).Within(0.05f));
             });
+        });
+
+        // Пока экран активен — модификатор Shock = 1.0 вместо 3.0.
+        await Server.WaitPost(() =>
+        {
+            Hurt(screened, "Shock", 10, ignoreResistances: false);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Damage(screened, "Shock"), Is.EqualTo(10f).Within(0.05f));
+        });
+
+        // При потере питания экран выключается и Shock снова 3.0.
+        await Server.WaitPost(() => SetCellCharge(screened, 0f));
+        await RunSeconds(0.5f);
+
+        await Server.WaitPost(() =>
+        {
+            Hurt(screened, "Shock", 10, ignoreResistances: false);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Damage(screened, "Shock"), Is.EqualTo(40f).Within(0.05f));
         });
     }
 

@@ -35,7 +35,7 @@ ent-FishIpcModuleNightVision = модуль термального зрения 
     .suffix = Fish
 
 ent-FishIpcModuleNanoRepair = модуль физического ремонта КПБ
-    .desc = Медленно чинит удары, порезы и проколы. Не ставится вместе с термическим ремонтом. Можно выключить.
+    .desc = Медленно чинит удары, порезы, проколы и обморожение. Не ставится вместе с термическим ремонтом. Можно выключить.
     .suffix = Fish
 
 ent-FishIpcModuleReactiveRepair = модуль термического ремонта КПБ
@@ -43,7 +43,7 @@ ent-FishIpcModuleReactiveRepair = модуль термического ремо
     .suffix = Fish
 
 ent-FishIpcModuleEmpScreen = модуль EMP-экрана КПБ
-    .desc = Сильно снижает урон от ЭМИ, шасси не уходит в полный отклюк. Можно выключить.
+    .desc = Даёт полный иммунитет к ЭМИ (сжигает половину текущего заряда батареи при срабатывании) и снижает урон от тока до 1.0x. Можно выключить.
     .suffix = Fish
 
 ent-FishIpcModuleJumpstarter = модуль jumpstarter КПБ
@@ -110,7 +110,7 @@ fish-ipc-module-defib-hands = Для накладок нужны две своб
 fish-ipc-module-wire-interface-self = Интерфейс проводов активен: панели рядом дают доп. диагностику.
 fish-ipc-module-wire-interface-panel-open = Интерфейс проводов: панель открыта.
 fish-ipc-module-wire-interface-panel-closed = Интерфейс проводов: панель закрыта.
-fish-ipc-emp-hit-screened = EMP бьёт по шасси, но экран снимает большую часть удара.
+fish-ipc-emp-hit-screened = EMP-экран полностью блокирует импульс, но сжигает половину заряда батареи.
 fish-ipc-health-analyzer-refuse = Обычный медсканер не читает шасси КПБ.
 
 research-technology-fish-ipc-healthcare = Модули здравоохранения КПБ

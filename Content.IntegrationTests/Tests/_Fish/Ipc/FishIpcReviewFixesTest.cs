@@ -42,6 +42,7 @@ public sealed class FishIpcReviewFixesTest : FishIpcGameTest
             ipc = SSpawn("MobIpc");
             InstallModule(ipc, "FishIpcModuleNanoRepair");
             Hurt(ipc, "Blunt", 20);
+            Hurt(ipc, "Cold", 20);
             Hurt(ipc, "Heat", 20);
         });
 
@@ -53,6 +54,7 @@ public sealed class FishIpcReviewFixesTest : FishIpcGameTest
             {
                 // 0.15/с, применение раз в секунду. За 5 с успевает около 0.6–0.75.
                 Assert.That(Damage(ipc, "Blunt"), Is.EqualTo(19.4f).Within(0.4f));
+                Assert.That(Damage(ipc, "Cold"), Is.EqualTo(19.4f).Within(0.4f));
                 Assert.That(Damage(ipc, "Heat"), Is.EqualTo(20f));
             });
         });

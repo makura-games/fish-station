@@ -1,4 +1,5 @@
 using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
@@ -13,17 +14,29 @@ public enum FishIpcVisionKind : byte
     Thermal,
 }
 
-/// <summary>Маркер хоста: частичная EMP-защита шасси.</summary>
+/// <summary>Маркер хоста: полный EMP-иммунитет с просадкой половины батареи и снижением шока до 1.0.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class FishIpcEmpScreenHostComponent : Component
 {
-    /// <summary>Множитель энергии EMP-урона (0.4 = −60%).</summary>
+    /// <summary>Множитель энергии EMP-урона (0 = полный иммунитет).</summary>
     [DataField]
-    public float DamageMultiplier = 0.4f;
+    public float DamageMultiplier = 0f;
 
     /// <summary>Не выставлять Disabled на EmpPulse при установленном экране.</summary>
     [DataField]
     public bool BlockDisable = true;
+
+    /// <summary>Доля текущего заряда батареи, сжигаемая при срабатывании экрана от EMP.</summary>
+    [DataField]
+    public float BatteryDrainFraction = 0.5f;
+
+    /// <summary>Набор модификаторов урона с Shock = 1.0 на время работы модуля.</summary>
+    [DataField]
+    public ProtoId<DamageModifierSetPrototype> ModifierSetId = "FishIpcEmpScreen";
+
+    /// <summary>Исходный набор модификаторов шасси до активации экрана.</summary>
+    [ViewVariables]
+    public ProtoId<DamageModifierSetPrototype>? StoredDamageModifierSetId;
 }
 
 /// <summary>Маркер хоста: ускоренная зарядка от ЛКП.</summary>

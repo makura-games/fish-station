@@ -15,4 +15,20 @@
     Asphyxiation: 0
     Bloodloss: 0
     Cellular: 1
+
+- type: damageModifierSet
+  id: FishIpcEmpScreen
+  coefficients:
+    Blunt: 1
+    Slash: 1
+    Piercing: 1
+    Shock: 1
+    Cold: 0.2
+    Heat: 2
+    Structural: 0.3
+    Poison: 0
+    Radiation: 1
+    Asphyxiation: 0
+    Bloodloss: 0
+    Cellular: 1
 # Fish-end

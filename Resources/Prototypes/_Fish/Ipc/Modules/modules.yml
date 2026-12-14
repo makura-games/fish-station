@@ -134,7 +134,7 @@
   parent: FishBaseIpcModule
   id: FishIpcModuleNanoRepair
   name: IPC physical repair module
-  description: Draws 1.5 J/s above 10% charge. Heals only blunt, slash and piercing. Not with reactive repair.
+  description: Draws 1.5 J/s above 10% charge. Heals blunt, slash, piercing and cold. Not with reactive repair.
   suffix: Fish
   components:
   - type: Sprite
@@ -150,6 +150,7 @@
         Blunt: -0.15
         Slash: -0.15
         Piercing: -0.15
+        Cold: -0.15
 
 - type: entity
   parent: FishBaseIpcModule
@@ -175,7 +176,7 @@
   parent: FishBaseIpcModule
   id: FishIpcModuleEmpScreen
   name: IPC EMP screen module
-  description: Draws 0.9 J/s. EMP damage times 0.4, no full EMP disable. Toggleable.
+  description: Draws 0.9 J/s. Full EMP immunity (burns half of current battery on trigger) and reduces Shock damage modifier to 1.0 while active. Toggleable.
   suffix: Fish
   components:
   - type: Sprite
