@@ -45,10 +45,10 @@
   job: FishInvestigativeOfficer
   hasMindShield: true
   equipment:
-    head: ClothingHeadHatWarden
+    head: FishClothingHeadHatInvestigativeOfficer
     mask: ClothingMaskGasSecurity
-    outerClothing: ClothingOuterCoatWarden
-    jumpsuit: ClothingUniformJumpsuitSeniorOfficer
+    outerClothing: FishClothingOuterCoatInvestigativeOfficer
+    jumpsuit: FishClothingUniformJumpsuitInvestigativeOfficer
     neck: Dinkystar
     belt: ClothingBeltSecurity
     gloves: ClothingHandsGlovesCombat

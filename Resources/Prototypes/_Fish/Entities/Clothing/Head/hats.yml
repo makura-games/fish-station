@@ -39,3 +39,20 @@
     - TopCovered # INTERACTIONS
     - WhitelistChameleon
   # SUNRISE EDIT
+
+- type: entity
+  parent: ClothingHeadBase
+  id: FishClothingHeadHatInvestigativeOfficer
+  name: investigative officer's peaked cap
+  description: An official peaked cap of the Investigative Committee officer.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hats/investigative_officer.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Head/Hats/investigative_officer.rsi
+  - type: Tag
+    tags:
+    - ClothMade
+    - TopCovered
+    - WhitelistChameleon
