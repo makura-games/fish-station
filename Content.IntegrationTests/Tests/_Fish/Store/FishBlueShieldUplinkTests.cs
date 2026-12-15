@@ -103,7 +103,7 @@ public sealed class FishBlueShieldUplinkTests : GameTest
             Assert.That(available["FishBlueShieldUplinkThermalSec"].IsCostModified, Is.False);
             Assert.That(available["FishBlueShieldUplinkEnergyDomeGrenade"].IsCostModified, Is.False);
             Assert.That(available["FishBlueShieldUplinkEnergyDomePersonalNT"].IsCostModified, Is.False);
-            Assert.That(available["FishBlueShieldUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
+            Assert.That(available["FishBlueShieldUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(18)));
             Assert.That(available["FishBlueShieldUplinkSword"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
             Assert.That(available["FishERTUplinkSpearUranium"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(1)));
             Assert.That(available["FishERTUplinkSpearUranium"].Categories, Does.Contain("FishNTMelee"));
@@ -200,7 +200,7 @@ public sealed class FishBlueShieldUplinkTests : GameTest
             {
                 var highTierStore = SEntMan.GetComponent<StoreComponent>(highTierUplink);
                 var highTierAvailable = storeSystem.GetAvailableListings(highTierUplink, highTierUplink, highTierStore).ToDictionary(x => x.ID);
-                Assert.That(highTierAvailable["FishERTUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(25)));
+                Assert.That(highTierAvailable["FishERTUplinkHammer"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(20)));
                 Assert.That(highTierAvailable["FishERTUplinkSword"].OriginalCost[Bluecrystal], Is.EqualTo(FixedPoint2.New(25)));
                 Assert.That(highTierAvailable["ERTUplinkEnergyDomeGeneratorPersonalNT"].OriginalCost[Crystallite], Is.EqualTo(FixedPoint2.New(15)));
             }
