@@ -1,0 +1,11 @@
+- type: entity
+  abstract: true
+  id: FishAllowSuitStorageGuitars
+  name: allow suit storage guitars
+  description: Allows storing string instruments in the suit storage slot.
+  suffix: Fish
+  components:
+  - type: AllowSuitStorage
+    whitelist:
+      tags:
+      - StringInstrument

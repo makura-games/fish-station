@@ -16,7 +16,7 @@
 
 - type: entity
   abstract: true
-  parent: Clothing
+  parent: [ Clothing, FishAllowSuitStorageGuitars ] # Fish-edit - все слои верхней одежды получают слот suit storage для струнных инструментов
   id: ClothingOuterBase
   components:
   - type: Clothing
