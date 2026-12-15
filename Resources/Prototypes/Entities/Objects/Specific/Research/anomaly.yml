@@ -29,7 +29,7 @@
   - type: ActivatableUI
     key: enum.AnomalyScannerUiKey.Key
     requireActiveHand: false
-    inHandsOnly: true
+    inHandsOnly: false # Fish-edit твик сканера аномалий
   - type: UserInterface
     interfaces:
       enum.AnomalyScannerUiKey.Key:
