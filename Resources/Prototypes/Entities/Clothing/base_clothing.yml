@@ -37,9 +37,7 @@
   id: AllowSuitStorageClothing
   components:
   - type: AllowSuitStorage
-    # Fish-start - явный whitelist Item: нужен ключ в YAML, чтобы он сливался
-    # с tags родительского FishAllowSuitStorageGuitars через AlwaysPushInheritance.
-    # Без явного ключа C#-дефолт Item не участвует в слиянии маппингов и теряется.
+    # Fish-start - явный whitelist Item, чтобы он не терялся при наследовании
     whitelist:
       components:
       - Item

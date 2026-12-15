@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Armor;
@@ -6,10 +7,10 @@ using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests
 {
-    // Tests that AllowSuitStorage whitelists merge across prototype parents:
-    // clothing bases restricting suit storage to Item or GasTank keep those
-    // restrictions while also allowing StringInstrument-tagged items,
-    // and plain outer clothing allows only string instruments.
+    // Проверяет, что whitelist компонента AllowSuitStorage объединяются между родителями прототипов:
+    // базовые ограничения одежды (только Item или только GasTank) сохраняются,
+    // но при этом разрешаются предметы с тегом StringInstrument,
+    // а обычная верхняя одежда разрешает только струнные инструменты.
     [TestFixture]
     public sealed class SuitStorageWhitelistTest : GameTest
     {
@@ -63,31 +64,37 @@ namespace Content.IntegrationTests.Tests
             var mapSystem = server.System<SharedMapSystem>();
             var entityMan = server.ResolveDependency<IEntityManager>();
 
-            // Expected suit storage access per clothing archetype:
-            // guitar (StringInstrument tag), arbitrary Item, gas tank.
-            // Expected whitelist components (null = no component restriction).
+            // Ожидаемый доступ к suit storage по архетипам одежды:
+            // гитара (тег StringInstrument), произвольный Item, газовый баллон.
+            // Ожидаемые компоненты whitelist (пустой список = ограничений по компонентам нет).
             var archetypes = new[]
             {
-                ("ClothingOuterCoatBomber", true, false, false, (string[]?) null),
+                ("ClothingOuterCoatBomber", true, false, false, Array.Empty<string>()),
                 ("ClothingOuterArmorBasic", true, true, true, new[] { "Item" }),
                 ("ClothingOuterSuitAtmosFire", true, true, true, new[] { "Item" }),
                 ("ClothingOuterVestTank", true, false, true, new[] { "GasTank" }),
-                ("ChangelingFleshClothingOuter", true, false, false, (string[]?) null),
+                ("ChangelingFleshClothingOuter", true, false, false, Array.Empty<string>()),
             };
 
-            await server.WaitAssertion(() =>
+            // Результаты изменяющих вызовов из WaitPost, проверяемые ниже в WaitAssertion.
+            var nakedCanEquip = false;
+            var nakedTryEquip = false;
+            var results = new List<(string ClothingProto, EntityUid Clothing,
+                bool ExpectGuitar, bool ExpectItem, bool ExpectTank, string[] ExpectComponents,
+                bool OuterEquipped, bool CanGuitar, bool CanItem, bool CanTank,
+                bool GuitarEquipped, bool GuitarInSlot, bool GuitarUnequipped)>();
+
+            // Все изменения состояния (создание сущностей, экипировка) — только здесь;
+            // проверки результатов вынесены в WaitAssertion ниже.
+            await server.WaitPost(() =>
             {
                 invSystem = entityMan.System<InventorySystem>();
 
-                // No outer clothing equipped: suit storage slot is unavailable.
+                // Без надетой верхней одежды слот suit storage недоступен.
                 var nakedHuman = entityMan.SpawnEntity("HumanSuitStorageDummy", coordinates);
                 var loneGuitar = entityMan.SpawnEntity("GuitarDummy", coordinates);
-                Assert.Multiple(() =>
-                {
-                    Assert.That(invSystem.CanEquip(nakedHuman, loneGuitar, "suitstorage", out _), Is.False,
-                        "suitstorage must be unavailable without outer clothing");
-                    Assert.That(invSystem.TryEquip(nakedHuman, loneGuitar, "suitstorage"), Is.False);
-                });
+                nakedCanEquip = invSystem.CanEquip(nakedHuman, loneGuitar, "suitstorage", out _);
+                nakedTryEquip = invSystem.TryEquip(nakedHuman, loneGuitar, "suitstorage");
 
                 foreach (var (clothingProto, expectGuitar, expectItem, expectTank, expectComponents) in archetypes)
                 {
@@ -97,14 +104,47 @@ namespace Content.IntegrationTests.Tests
                     var arbitraryItem = entityMan.SpawnEntity("ArbitraryItemDummy", coordinates);
                     var gasTank = entityMan.SpawnEntity("GasTankDummy", coordinates);
 
+                    var outerEquipped = invSystem.TryEquip(human, clothing, "outerClothing");
+                    // Проверки экипировки через реальную логику CanEquip.
+                    var canGuitar = invSystem.CanEquip(human, guitar, "suitstorage", out _);
+                    var canItem = invSystem.CanEquip(human, arbitraryItem, "suitstorage", out _);
+                    var canTank = invSystem.CanEquip(human, gasTank, "suitstorage", out _);
+                    // Реальный путь экипировки гитары через TryEquip.
+                    var guitarEquipped = invSystem.TryEquip(human, guitar, "suitstorage");
+                    var guitarInSlot = guitarEquipped
+                        && invSystem.TryGetSlotEntity(human, "suitstorage", out var equipped)
+                        && equipped == guitar;
+                    var guitarUnequipped = !guitarEquipped || invSystem.TryUnequip(human, "suitstorage");
+
+                    results.Add((clothingProto, clothing, expectGuitar, expectItem, expectTank, expectComponents,
+                        outerEquipped, canGuitar, canItem, canTank, guitarEquipped, guitarInSlot, guitarUnequipped));
+                }
+            });
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That(nakedCanEquip, Is.False,
+                        "suitstorage must be unavailable without outer clothing");
+                    Assert.That(nakedTryEquip, Is.False);
+                });
+
+                foreach (var result in results)
+                {
+                    var (clothingProto, clothing, expectGuitar, expectItem, expectTank, expectComponents,
+                        outerEquipped, canGuitar, canItem, canTank, guitarEquipped, guitarInSlot, guitarUnequipped) = result;
+
                     Assert.Multiple(() =>
                     {
-                        Assert.That(invSystem.TryEquip(human, clothing, "outerClothing"), Is.True,
+                        Assert.That(outerEquipped, Is.True,
                             $"{clothingProto} must equip to outerClothing");
 
-                        // Effective merged whitelist of the spawned clothing prototype.
-                        Assert.That(entityMan.TryGetComponent(clothing, out AllowSuitStorageComponent? suitStorage), Is.True,
+                        // Итоговый объединённый whitelist заспавненной одежды.
+                        Assert.That(entityMan.TryGetComponent<AllowSuitStorageComponent>(clothing, out var suitStorage), Is.True,
                             $"{clothingProto} must have AllowSuitStorageComponent");
+                        if (suitStorage == null)
+                            return;
                         Assert.That(suitStorage.Whitelist.RequireAll, Is.False,
                             $"{clothingProto} whitelist must not require all criteria");
                         Assert.That(suitStorage.Whitelist.RequireAllTags, Is.False,
@@ -112,7 +152,7 @@ namespace Content.IntegrationTests.Tests
                         Assert.That(suitStorage.Whitelist.Tags != null
                             && suitStorage.Whitelist.Tags.Any(tag => tag.Id == "StringInstrument"), Is.True,
                             $"{clothingProto} whitelist must allow StringInstrument tag");
-                        if (expectComponents == null)
+                        if (expectComponents.Length == 0)
                         {
                             Assert.That(suitStorage.Whitelist.Components, Is.Null.Or.Empty,
                                 $"{clothingProto} whitelist must not allow any component");
@@ -123,31 +163,26 @@ namespace Content.IntegrationTests.Tests
                                 $"{clothingProto} whitelist must allow {expectComponents[0]} component");
                         }
 
-                        // Equip checks against the real CanEquip logic.
-                        Assert.That(invSystem.CanEquip(human, guitar, "suitstorage", out _), Is.EqualTo(expectGuitar),
+                        Assert.That(canGuitar, Is.EqualTo(expectGuitar),
                             $"{clothingProto}: guitar expected {expectGuitar}");
-                        Assert.That(invSystem.CanEquip(human, arbitraryItem, "suitstorage", out _), Is.EqualTo(expectItem),
+                        Assert.That(canItem, Is.EqualTo(expectItem),
                             $"{clothingProto}: arbitrary Item expected {expectItem}");
-                        Assert.That(invSystem.CanEquip(human, gasTank, "suitstorage", out _), Is.EqualTo(expectTank),
+                        Assert.That(canTank, Is.EqualTo(expectTank),
                             $"{clothingProto}: gas tank expected {expectTank}");
-
-                        // Real equip path for the guitar.
-                        Assert.That(invSystem.TryEquip(human, guitar, "suitstorage"), Is.EqualTo(expectGuitar),
+                        Assert.That(guitarEquipped, Is.EqualTo(expectGuitar),
                             $"{clothingProto}: TryEquip guitar expected {expectGuitar}");
                         if (expectGuitar)
                         {
-                            Assert.That(invSystem.TryGetSlotEntity(human, "suitstorage", out var equipped)
-                                && equipped == guitar, Is.True,
+                            Assert.That(guitarInSlot, Is.True,
                                 $"{clothingProto}: guitar must be in suitstorage after TryEquip");
-                            Assert.That(invSystem.TryUnequip(human, "suitstorage"), Is.True);
+                            Assert.That(guitarUnequipped, Is.True,
+                                $"{clothingProto}: guitar must unequip from suitstorage");
                         }
                     });
                 }
             });
 
-            await server.WaitRunTicks(2);
-
-            await server.WaitAssertion(() =>
+            await server.WaitPost(() =>
             {
                 mapSystem.DeleteMap(testMap.MapId);
             });

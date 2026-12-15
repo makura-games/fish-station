@@ -275,7 +275,7 @@
 
   # TODO: Fix dress/shoes layering without taking the outerClothing slot
 - type: entity
-  parent: UnsensoredClothingUniformBase
+  parent: [UnsensoredClothingUniformBase, FishAllowSuitStorageGuitars] # Fish-edit - платье позволяет носить струнные инструменты в suit storage
   id: ClothingUniformWeddingDressMagnificent
   name: Magnificent wedding dress
   description: A dress where the bride is the center of the universe.
@@ -287,7 +287,7 @@
       sprite: _Sunrise/Clothing/Uniforms/Jumpskirt/weddingdressmagnificent.rsi
 
 - type: entity
-  parent: UnsensoredClothingUniformBase
+  parent: [UnsensoredClothingUniformBase, FishAllowSuitStorageGuitars] # Fish-edit - платье позволяет носить струнные инструменты в suit storage
   id: ClothingUniformWeddingDressBelt
   name: Wedding dress with belt
   description: An exquisite challenge to tradition.
@@ -299,7 +299,7 @@
       sprite: _Sunrise/Clothing/Uniforms/Jumpskirt/weddingdressbelt.rsi
 
 - type: entity
-  parent: UnsensoredClothingUniformBase
+  parent: [UnsensoredClothingUniformBase, FishAllowSuitStorageGuitars] # Fish-edit - платье позволяет носить струнные инструменты в suit storage
   id: ClothingUniformWeddingDressSplit
   name: Split wedding dress
   description: A wedding with a drop of extravagance.
