@@ -43,7 +43,7 @@
 - type: entity
   parent: ClothingHeadBase
   id: FishClothingHeadHatInvestigativeOfficer
-  name: investigative officer's peaked cap
+  name: investigative officer's cap
   description: An official peaked cap of the Investigative Committee officer.
   suffix: Fish
   components:

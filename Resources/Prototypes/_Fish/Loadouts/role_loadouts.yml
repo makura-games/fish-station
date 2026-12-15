@@ -225,11 +225,11 @@
 - type: roleLoadout
   id: JobFishInvestigativeOfficer
   groups:
-  - FishInvestigativeOfficerHead
-  - FishInvestigativeOfficerJumpsuit
+  - FishLoadoutGroupInvestigativeOfficerHead
+  - FishLoadoutGroupInvestigativeOfficerJumpsuit
   - SecurityBackpack
   - SecurityGlasses
-  - FishInvestigativeOfficerOuterClothing
+  - FishLoadoutGroupInvestigativeOfficerOuterClothing
   - SecurityBelt
   - SecurityShoes
   - SunriseSecurityGun
@@ -245,11 +245,11 @@
 - type: roleLoadout
   id: FishSunriseJobInvestigativeOfficer
   groups:
-  - FishInvestigativeOfficerHead
-  - FishInvestigativeOfficerJumpsuit
+  - FishLoadoutGroupInvestigativeOfficerHead
+  - FishLoadoutGroupInvestigativeOfficerJumpsuit
   - SecurityBackpack
   - SecurityGlasses
-  - FishInvestigativeOfficerOuterClothing
+  - FishLoadoutGroupInvestigativeOfficerOuterClothing
   - SunriseSecurityShoes
   - SecurityBelt
   - SunriseSurvivalSecurity

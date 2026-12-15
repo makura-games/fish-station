@@ -1,40 +1,40 @@
 # Loadouts & groups for FishInvestigativeOfficer
 
 - type: loadout
-  id: FishInvestigativeOfficerCap
+  id: FishLoadoutClothingHeadHatInvestigativeOfficer
   equipment:
     head: FishClothingHeadHatInvestigativeOfficer
 
 - type: loadout
-  id: FishInvestigativeOfficerShirt
+  id: FishLoadoutClothingUniformJumpsuitInvestigativeOfficer
   equipment:
     jumpsuit: FishClothingUniformJumpsuitInvestigativeOfficer
 
 - type: loadout
-  id: FishInvestigativeOfficerTrenchcoat
+  id: FishLoadoutClothingOuterCoatInvestigativeOfficer
   equipment:
     outerClothing: FishClothingOuterCoatInvestigativeOfficer
 
 - type: loadout
-  id: FishInvestigativeOfficerTrenchcoatOpen
+  id: FishLoadoutClothingOuterCoatInvestigativeOfficerOpen
   equipment:
     outerClothing: FishClothingOuterCoatInvestigativeOfficerOpen
 
 - type: loadoutGroup
-  id: FishInvestigativeOfficerHead
+  id: FishLoadoutGroupInvestigativeOfficerHead
   name: loadout-group-security-head
   loadouts:
-  - FishInvestigativeOfficerCap
+  - FishLoadoutClothingHeadHatInvestigativeOfficer
   - SecurityHelmet
   - SecurityBeret
   - SecurityHat
   - TrooperHat
 
 - type: loadoutGroup
-  id: FishInvestigativeOfficerJumpsuit
+  id: FishLoadoutGroupInvestigativeOfficerJumpsuit
   name: loadout-group-security-jumpsuit
   loadouts:
-  - FishInvestigativeOfficerShirt
+  - FishLoadoutClothingUniformJumpsuitInvestigativeOfficer
   - SecurityJumpsuit
   - SecurityJumpskirt
   - SecurityJumpsuitGrey
@@ -44,11 +44,11 @@
   - SeniorOfficerJumpskirt
 
 - type: loadoutGroup
-  id: FishInvestigativeOfficerOuterClothing
+  id: FishLoadoutGroupInvestigativeOfficerOuterClothing
   name: loadout-group-security-outerclothing
   loadouts:
-  - FishInvestigativeOfficerTrenchcoat
-  - FishInvestigativeOfficerTrenchcoatOpen
+  - FishLoadoutClothingOuterCoatInvestigativeOfficer
+  - FishLoadoutClothingOuterCoatInvestigativeOfficerOpen
   - ArmorVest
   - ArmorVestSlim
   - SecurityArmorCoat
