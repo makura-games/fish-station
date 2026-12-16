@@ -272,7 +272,7 @@
 - type: entity
   parent: TapePlayer
   id: FishPlushieGeredDeLebida
-  name: Gered De Lebida
+  name: Daniil De Lebida
   description: He is surrounded only by vulps.
   suffix: Fish
   components:

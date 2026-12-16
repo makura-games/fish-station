@@ -22,6 +22,6 @@ ent-FishPlushieToolbox = plush toolbox
     .desc = A soft, squeezable toolbox that squeaks when hugged.
     .suffix = Fish
 
-ent-FishPlushieGeredDeLebida = Gered De Lebida
+ent-FishPlushieGeredDeLebida = Daniil De Lebida
     .desc = He is surrounded only by vulps.
     .suffix = Fish
