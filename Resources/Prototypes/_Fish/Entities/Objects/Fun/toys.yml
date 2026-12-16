@@ -268,3 +268,62 @@
   - type: Item
     size: Tiny
     sprite: _Fish/Objects/Fun/Plushies/toolbox.rsi
+
+- type: entity
+  parent: TapePlayer
+  id: FishPlushieGeredDeLebida
+  name: Gered De Lebida
+  description: He is surrounded only by vulps.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Fun/toys.rsi
+    layers:
+    - state: gered_de_lebida
+      map: ["enum.TapePlayerVisualLayers.Base"]
+  - type: TapePlayer
+    onState: null
+    offState: null
+  - type: EmitSoundOnUse
+    handle: false
+    sound: &BasePlushieSound
+      collection: ToySqueak
+      params:
+        volume: -4
+  - type: EmitSoundOnActivate
+    handle: false
+    sound: *BasePlushieSound
+  - type: EmitSoundOnCollide
+    sound: *BasePlushieSound
+  - type: EmitSoundOnLand
+    sound: *BasePlushieSound
+  - type: EmitSoundOnTrigger
+    sound: *BasePlushieSound
+  - type: UseDelay
+    delay: 5.0
+  - type: TriggerOnUiOpen
+  - type: UseDelayOnTrigger
+  - type: UseDelayTriggerCondition
+  - type: SpeakOnTrigger
+    pack: FishFigurinesGeredDeLebida
+  - type: Speech
+    speechSounds: Pai
+  - type: TTS
+    voice: Geralt
+  - type: MeleeWeapon
+    attackRate: 0.333
+    wideAnimationRotation: 180
+    soundHit: *BasePlushieSound
+    damage:
+      types:
+        Blunt: 0
+    hidden: true
+  - type: PhysicalComposition
+    materialComposition:
+      Cloth: 100
+  - type: StaticPrice
+    price: 5
+  - type: Tag
+    tags:
+    - Payload
+    - ClothMade
