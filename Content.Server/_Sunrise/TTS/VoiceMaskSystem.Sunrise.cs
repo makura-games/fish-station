@@ -42,6 +42,11 @@ public partial class VoiceMaskSystem
 
     private void OnSpeakerVoiceTransform(EntityUid uid, TTSComponent component, TransformSpeakerVoiceEvent args)
     {
+        // Fish-start: поддержка смены TTS-голоса для врождённой маски голоса
+        if (TryComp<VoiceMaskComponent>(uid, out var innateMask) && innateMask.IsInnate && innateMask.Active)
+            args.VoiceId = innateMask.VoiceId;
+        // Fish-end
+
         if (TryComp<VoiceMaskerComponent>(uid, out var maskerComponent))
             args.VoiceId = maskerComponent.VoiceId;
 

@@ -13,17 +13,30 @@ mimic-reproduce-limit-reached = Вы больше не можете создав
 mimic-reproduce-no-targets = Рядом нет подходящих структур или хранилищ для превращения.
 mimic-reproduce-success = Вы превратили «{ $target }» в мимика!
 
+ent-FishMobMimicFish = мимик
+    .desc = Сюрприз.
+    .suffix = Fish
+
+ent-FishMobMimicPrimeFish = прайм-мимик
+    .desc = Сюрприз.
+    .suffix = Fish
+
 ent-FishMindRoleGhostRoleMimicFish = роль мимика
     .desc = { ent-BaseMindRoleAntag.desc }
+    .suffix = Fish
 
 ent-FishActionMimicJumpFish = прыжок
     .desc = Прыгнуть в указанном направлении, сбив с ног и укусив первую встреченную цель.
+    .suffix = Fish
 
 ent-FishActionMimicJumpWeakFish = слабый прыжок
     .desc = Совершить короткий прыжок, сбив с ног и укусив первую встреченную цель.
+    .suffix = Fish
 
 ent-FishActionMimicDisguiseFish = скопировать внешность
     .desc = Замаскироваться под ближайшую структуру, хранилище или торговый автомат.
+    .suffix = Fish
 
 ent-FishActionMimicReproduceFish = размножение
     .desc = Превратить случайную ближайшую структуру или хранилище в обычного мимика.
+    .suffix = Fish

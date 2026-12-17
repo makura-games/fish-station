@@ -3,16 +3,16 @@ using Content.Shared.Actions;
 namespace Content.Shared._Fish.Mimic;
 
 /// <summary>
-/// Pounce toward a target location, knocking down and damaging the first living mob hit.
+/// Совершить прыжок к указанной точке, сбивая с ног и нанося урон первому живому существу на пути.
 /// </summary>
 public sealed partial class MimicJumpActionEvent : WorldTargetActionEvent;
 
 /// <summary>
-/// Copy the appearance, name, and description of a nearby structure or storage entity.
+/// Скопировать внешний вид, название и описание ближайшей структуры или хранилища.
 /// </summary>
 public sealed partial class MimicDisguiseActionEvent : EntityTargetActionEvent;
 
 /// <summary>
-/// Convert a nearby structure or storage entity into a lesser mimic.
+/// Превратить ближайшую подходящую структуру или хранилище в обычного мимика.
 /// </summary>
 public sealed partial class MimicReproduceActionEvent : InstantActionEvent;

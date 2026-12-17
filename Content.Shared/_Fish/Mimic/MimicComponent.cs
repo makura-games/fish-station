@@ -6,69 +6,87 @@ using Robust.Shared.Prototypes;
 namespace Content.Shared._Fish.Mimic;
 
 /// <summary>
-/// Marks an entity as a mimic capable of ambushing players, disguising as structures/storages,
-/// and optionally reproducing (for Prime mimics).
+/// Помечает сущность как мимика, способного устраивать засады, маскироваться под объекты
+/// и (для Прайм-мимика) размножаться.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class MimicComponent : Component
 {
     /// <summary>
-    /// Prototype ID of the entity whose appearance this mimic is currently copying.
+    /// Идентификатор прототипа сущности, внешний вид которой сейчас копирует мимик.
     /// </summary>
     [DataField, AutoNetworkedField]
     public EntProtoId? DisguiseProto;
 
     /// <summary>
-    /// Whether the mimic is currently dormant (waiting in ambush).
-    /// While dormant, interacting with or attacking it triggers an immediate ambush pounce.
+    /// Находится ли мимик в спящем режиме засады.
+    /// Пока мимик скрывается, любое взаимодействие или атака по нему немедленно запускает засадный прыжок.
     /// </summary>
     [DataField, AutoNetworkedField]
     public bool IsDormant = true;
 
     /// <summary>
-    /// Whether this mimic is a Prime mimic (can disguise and reproduce).
+    /// Является ли мимик Прайм-мимиком (умеет маскироваться и размножаться).
     /// </summary>
     [DataField, AutoNetworkedField]
     public bool IsPrime;
 
+    /// <summary>
+    /// Прототип действия прыжка.
+    /// </summary>
     [DataField]
     public EntProtoId? JumpAction = "FishActionMimicJumpWeakFish";
 
+    /// <summary>
+    /// Сущность выданного действия прыжка.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public EntityUid? JumpActionEntity;
 
+    /// <summary>
+    /// Прототип действия маскировки (для Прайм-мимика).
+    /// </summary>
     [DataField]
     public EntProtoId? DisguiseAction;
 
+    /// <summary>
+    /// Сущность выданного действия маскировки.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public EntityUid? DisguiseActionEntity;
 
+    /// <summary>
+    /// Прототип действия размножения (для Прайм-мимика).
+    /// </summary>
     [DataField]
     public EntProtoId? ReproduceAction;
 
+    /// <summary>
+    /// Сущность выданного действия размножения.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public EntityUid? ReproduceActionEntity;
 
     /// <summary>
-    /// Maximum distance in tiles for the jump/pounce ability.
+    /// Максимальная дальность прыжка в тайлах.
     /// </summary>
     [DataField]
     public float MaxJumpDistance = 4f;
 
     /// <summary>
-    /// Throw speed when pouncing.
+    /// Скорость броска при прыжке.
     /// </summary>
     [DataField]
     public float JumpThrowSpeed = 7f;
 
     /// <summary>
-    /// How long a target is paralyzed/knocked down when hit by a mimic pounce.
+    /// Длительность паралича/оглушения цели при попадании прыжком мимика.
     /// </summary>
     [DataField]
     public TimeSpan ParalyzeTime = TimeSpan.FromSeconds(1.5);
 
     /// <summary>
-    /// Damage dealt when hitting a target with the jump/pounce ability.
+    /// Урон, наносимый цели при попадании прыжком.
     /// </summary>
     [DataField]
     public DamageSpecifier ThrowDamage = new()
@@ -80,37 +98,37 @@ public sealed partial class MimicComponent : Component
     };
 
     /// <summary>
-    /// Search radius for finding a nearby structure/storage to turn into a mimic.
+    /// Радиус поиска ближайшей структуры или хранилища для превращения в мимика.
     /// </summary>
     [DataField]
     public float ReproduceRadius = 3f;
 
     /// <summary>
-    /// Number of mimics already spawned by this Prime mimic.
+    /// Количество обычных мимиков, уже созданных этим Прайм-мимиком.
     /// </summary>
-    [DataField]
+    [ViewVariables]
     public int ReproduceSpawnedCount;
 
     /// <summary>
-    /// Maximum number of mimics this Prime mimic can spawn.
+    /// Максимальное количество мимиков, которых может создать этот Прайм-мимик.
     /// </summary>
     [DataField]
     public int MaxReproduceCount = 5;
 
     /// <summary>
-    /// Prototype spawned by the reproduce ability.
+    /// Прототип сущности, создаваемой способностью размножения.
     /// </summary>
     [DataField]
     public EntProtoId SpawnedChildProto = "FishMobMimicFish";
 
     /// <summary>
-    /// Tracks whether the current pounce throw has already hit a living mob.
+    /// Отслеживает, было ли уже обработано попадание по живому существу в текущем прыжке.
     /// </summary>
-    [DataField]
+    [ViewVariables]
     public bool PounceHitConsumed;
 
     /// <summary>
-    /// Optional sound played when ambushing or pouncing.
+    /// Необязательный звук, проигрываемый при засаде или прыжке.
     /// </summary>
     [DataField]
     public SoundSpecifier? AmbushSound;

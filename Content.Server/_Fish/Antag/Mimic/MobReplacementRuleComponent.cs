@@ -1,29 +1,31 @@
 using Robust.Shared.Prototypes;
 
+// Подавляем предупреждение, так как файл физически находится в другой папке
+// ReSharper disable once CheckNamespace
 namespace Content.Server.Antag.Mimic;
 
 public sealed partial class MobReplacementRuleComponent
 {
     /// <summary>
-    /// Prototype spawned for the first (Prime) mimic.
+    /// Прототип, спавнящийся для первого (Прайм) мимика.
     /// </summary>
     [DataField]
     public EntProtoId PrimeProto = "FishMobMimicPrimeFish";
 
     /// <summary>
-    /// Minimum number of entities to replace per rule activation.
+    /// Минимальное количество сущностей для замены при активации правила.
     /// </summary>
     [DataField]
     public int MinSpawns = 3;
 
     /// <summary>
-    /// Maximum number of entities to replace per rule activation.
+    /// Максимальное количество сущностей для замены при активации правила.
     /// </summary>
     [DataField]
     public int MaxSpawns = 6;
 
     /// <summary>
-    /// Whether the first spawned mimic should be <see cref="PrimeProto"/>.
+    /// Должен ли первый заспавненный мимик иметь прототип <see cref="PrimeProto"/>.
     /// </summary>
     [DataField]
     public bool SpawnPrime = true;
