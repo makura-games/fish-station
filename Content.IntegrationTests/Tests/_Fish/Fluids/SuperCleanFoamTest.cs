@@ -29,6 +29,8 @@ public sealed class SuperCleanFoamTest
         var map = await pair.CreateTestMap();
 
         EntityUid fixture = default;
+        EntityUid brokenFixture = default;
+        EntityUid brokenFixtureBulb = default;
         EntityUid looseWorkingBulb = default;
         EntityUid looseBrokenBulb = default;
         EntityUid trash = default;
@@ -37,6 +39,9 @@ public sealed class SuperCleanFoamTest
         await server.WaitPost(() =>
         {
             fixture = entMan.SpawnEntity("Poweredlight", map.GridCoords);
+            brokenFixture = entMan.SpawnEntity("Poweredlight", map.GridCoords);
+            lights.TryDestroyBulb(brokenFixture);
+            brokenFixtureBulb = lights.GetBulb(brokenFixture)!.Value;
             looseWorkingBulb = entMan.SpawnEntity("LightBulb", map.GridCoords);
             looseBrokenBulb = entMan.SpawnEntity("LightBulbBroken", map.GridCoords);
             trash = entMan.SpawnEntity("TrashBananaPeel", map.GridCoords);
@@ -60,7 +65,7 @@ public sealed class SuperCleanFoamTest
         {
             Assert.That(entMan.Deleted(projectile), Is.True);
 
-            // Лампочка в светильнике должна остаться на месте и в рабочем состоянии.
+            // Лампочка в рабочем светильнике должна остаться на месте и в рабочем состоянии.
             var fixtureBulb = lights.GetBulb(fixture);
             Assert.That(fixtureBulb, Is.Not.Null);
             Assert.That(entMan.Deleted(fixtureBulb!.Value), Is.False);
@@ -70,10 +75,12 @@ public sealed class SuperCleanFoamTest
             Assert.That(entMan.Deleted(looseWorkingBulb), Is.False);
             Assert.That(entMan.GetComponent<LightBulbComponent>(looseWorkingBulb).State, Is.EqualTo(LightBulbState.Normal));
 
-            // Суперпена должна удалить мусор и сломанную лампочку, обычная пена — оставить.
+            // Суперпена должна удалить мусор, сломанную лампочку на полу и сломанную лампочку в светильнике, обычная пена — оставить.
             var isSuper = projectileProto == "FishBulletSuperGrenadeCleanade";
             Assert.That(entMan.Deleted(looseBrokenBulb), Is.EqualTo(isSuper));
             Assert.That(entMan.Deleted(trash), Is.EqualTo(isSuper));
+            Assert.That(entMan.Deleted(brokenFixtureBulb), Is.EqualTo(isSuper));
+            Assert.That(lights.GetBulb(brokenFixture) == null, Is.EqualTo(isSuper));
         });
 
         await pair.CleanReturnAsync();
