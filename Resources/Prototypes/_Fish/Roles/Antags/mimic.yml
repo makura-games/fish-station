@@ -13,6 +13,7 @@
   parent: BaseMindRoleAntag
   id: FishMindRoleGhostRoleMimicFish
   name: mimic role
+  suffix: Fish
   components:
   - type: MindRole
     antagPrototype: Mimic

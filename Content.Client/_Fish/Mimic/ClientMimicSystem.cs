@@ -5,7 +5,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Client._Fish.Mimic;
 
 /// <summary>
-/// Updates mimic sprite visuals on the client to match <see cref="MimicComponent.DisguiseProto"/>.
+/// Обновляет визуал спрайта мимика на клиенте в соответствии с <see cref="MimicComponent.DisguiseProto"/>.
 /// </summary>
 public sealed partial class ClientMimicSystem : EntitySystem
 {

@@ -2,8 +2,11 @@
   name: mimic
   id: FishMobMimicFish
   parent: MobMimic
+  suffix: Fish
   description: Surprise.
   components:
+  - type: Speech
+    speechSounds: Bass
   - type: MeleeWeapon
     angle: 0
     animation: WeaponArcBite
@@ -23,9 +26,9 @@
       components:
       - MobState
   - type: TTS
+    voice: Voljin
   - type: VoiceMask
     isInnate: true
-    overrideIdentity: true
   - type: UserInterface
     interfaces:
       enum.VoiceMaskUIKey.Key:
@@ -50,6 +53,7 @@
   name: prime mimic
   id: FishMobMimicPrimeFish
   parent: FishMobMimicFish
+  suffix: Fish
   description: Surprise.
   components:
   - type: MeleeWeapon
