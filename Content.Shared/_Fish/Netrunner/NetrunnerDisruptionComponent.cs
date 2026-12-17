@@ -6,7 +6,9 @@ namespace Content.Shared._Fish.Netrunner;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true), AutoGenerateComponentPause]
 public sealed partial class NetrunnerDisruptionComponent : Component
 {
+    /// <summary>Type of active netrunner disruption applied to this entity.</summary>
     [AutoNetworkedField] public NetrunnerHackKind Kind;
+    /// <summary>Simulation time when this disruption expires and is removed.</summary>
     [AutoNetworkedField, AutoPausedField] public TimeSpan EndsAt;
     /// <summary>Body whose vision or movement must be refreshed when this effect changes.</summary>
     [AutoNetworkedField] public EntityUid? AffectedUser;

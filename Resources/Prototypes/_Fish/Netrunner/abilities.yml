@@ -6,7 +6,7 @@
   action: FishActionNetrunnerOpenAirlock
   ramCost: 4
   traceCost: 12
-  castTime: 2
+  castTime: 4
   duration: 0
   cooldown: 15
   range: 6
@@ -20,7 +20,7 @@
   action: FishActionNetrunnerDisableCamera
   ramCost: 5
   traceCost: 18
-  castTime: 2
+  castTime: 4
   duration: 20
   cooldown: 30
   range: 6
@@ -34,7 +34,7 @@
   action: FishActionNetrunnerDisableLight
   ramCost: 9
   traceCost: 30
-  castTime: 5
+  castTime: 10
   duration: 300
   cooldown: 150
   range: 6
@@ -49,7 +49,7 @@
   action: FishActionNetrunnerDisableSensors
   ramCost: 5
   traceCost: 18
-  castTime: 3
+  castTime: 6
   duration: 20
   cooldown: 30
   range: 6
@@ -63,7 +63,7 @@
   action: FishActionNetrunnerDisableHeadset
   ramCost: 4
   traceCost: 20
-  castTime: 3
+  castTime: 6
   duration: 15
   cooldown: 30
   range: 6
@@ -72,13 +72,13 @@
 - type: netrunnerAbility
   id: FishNetrunnerNeuralOverload
   linkCost: 10
-  minCastTime: 4
+  minCastTime: 6
   suffix: Fish
   kind: NeuralOverload
   action: FishActionNetrunnerNeuralOverload
   ramCost: 10
   traceCost: 90
-  castTime: 6
+  castTime: 12
   duration: 6
   cooldown: 150
   range: 6
@@ -92,7 +92,7 @@
   linkCost: 5
   ramCost: 7
   traceCost: 40
-  castTime: 4
+  castTime: 8
   duration: 0
   cooldown: 50
   range: 5
@@ -109,7 +109,7 @@
   linkCost: 5
   ramCost: 6
   traceCost: 30
-  castTime: 3.5
+  castTime: 7
   duration: 7
   cooldown: 45
   range: 5
@@ -124,7 +124,7 @@
   linkCost: 4
   ramCost: 5
   traceCost: 25
-  castTime: 3
+  castTime: 6
   duration: 3
   cooldown: 40
   range: 5
@@ -138,7 +138,7 @@
   linkCost: 5
   ramCost: 6
   traceCost: 30
-  castTime: 3.5
+  castTime: 7
   duration: 6
   cooldown: 45
   range: 6
@@ -152,7 +152,7 @@
   linkCost: 4
   ramCost: 4
   traceCost: 20
-  castTime: 2
+  castTime: 4
   cooldown: 35
   duration: 0
   range: 5
@@ -166,7 +166,7 @@
   linkCost: 5
   ramCost: 6
   traceCost: 30
-  castTime: 3
+  castTime: 6
   cooldown: 45
   duration: 0
   range: 5
@@ -181,7 +181,7 @@
   linkCost: 5
   ramCost: 7
   traceCost: 35
-  castTime: 4
+  castTime: 8
   cooldown: 60
   duration: 0
   range: 5
@@ -199,7 +199,7 @@
   linkCost: 4
   ramCost: 5
   traceCost: 25
-  castTime: 3
+  castTime: 6
   cooldown: 50
   duration: 0
   range: 5
@@ -214,7 +214,7 @@
   linkCost: 3
   ramCost: 5
   traceCost: 18
-  castTime: 3
+  castTime: 6
   cooldown: 30
   duration: 12
   range: 6
@@ -228,8 +228,69 @@
   linkCost: 4
   ramCost: 5
   traceCost: 5
-  castTime: 4
+  castTime: 8
   cooldown: 60
   duration: 0
+  range: 6
+  allowOverload: false
+
+- type: netrunnerAbility
+  id: FishNetrunnerPortBreach
+  suffix: Fish
+  kind: PortBreach
+  action: FishActionNetrunnerPortBreach
+  linkCost: 0
+  ramCost: 2
+  traceCost: 5
+  castTime: 5
+  minCastTime: 2
+  cooldown: 15
+  duration: 60
+  range: 6
+  localOnly: true
+  allowOverload: false
+
+- type: netrunnerAbility
+  id: FishNetrunnerRemoteConsole
+  suffix: Fish
+  kind: RemoteConsole
+  action: FishActionNetrunnerRemoteConsole
+  linkCost: 4
+  ramCost: 5
+  traceCost: 22
+  castTime: 6
+  minCastTime: 2
+  cooldown: 30
+  duration: 30
+  range: 6
+  allowOverload: true
+
+- type: netrunnerAbility
+  id: FishNetrunnerPowerCut
+  suffix: Fish
+  kind: PowerCut
+  action: FishActionNetrunnerPowerCut
+  linkCost: 4
+  ramCost: 6
+  traceCost: 24
+  castTime: 6
+  minCastTime: 2
+  cooldown: 40
+  duration: 10
+  range: 6
+  allowOverload: false
+
+- type: netrunnerAbility
+  id: FishNetrunnerGridOverload
+  suffix: Fish
+  kind: GridOverload
+  action: FishActionNetrunnerGridOverload
+  linkCost: 7
+  ramCost: 9
+  traceCost: 45
+  castTime: 10
+  minCastTime: 3
+  cooldown: 90
+  duration: 15
   range: 6
   allowOverload: false

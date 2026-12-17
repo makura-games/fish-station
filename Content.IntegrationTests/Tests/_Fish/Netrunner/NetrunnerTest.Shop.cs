@@ -34,7 +34,12 @@ public sealed partial class NetrunnerTest
             var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
             Assert.That(resources.UnlockedAbilities, Is.Empty);
             Assert.That(resources.GrantedActions, Is.Empty);
-            Assert.That(resources.NeuralLinks, Is.EqualTo(12));
+            Assert.That(resources.NeuralLinks, Is.EqualTo(5));
+        });
+        await Server.WaitPost(() =>
+        {
+            var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
+            resources.NeuralLinks = 12;
         });
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
@@ -98,7 +103,9 @@ public sealed partial class NetrunnerTest
             Assert.That(resources.MaxRam, Is.EqualTo(18));
             Assert.That(resources.Ram, Is.EqualTo(12));
             var duration = SEntMan.System<NetrunnerSystem>().GetCastTime((implant, resources), SProtoMan.Index(NeuralOverload));
-            Assert.That(duration.TotalSeconds, Is.EqualTo(4.2).Within(0.001));
+            Assert.That(duration.TotalSeconds, Is.EqualTo(6.6).Within(0.001));
+            var remoteDuration = SEntMan.System<NetrunnerSystem>().GetCastTime((implant, resources), SProtoMan.Index(NeuralOverload), remote: true);
+            Assert.That(remoteDuration.TotalSeconds, Is.EqualTo(13.2).Within(0.001));
         });
     }
 

@@ -1,6 +1,7 @@
 using Content.Server.Administration.Logs;
 using Content.Server.Pinpointer;
 using Content.Server.Radio.EntitySystems;
+using Content.Server.Shuttles.Components;
 using Content.Server.SurveillanceCamera;
 using Content.Shared._Fish.Cyberpsychosis;
 using Content.Shared._Fish.Netrunner;
@@ -11,6 +12,7 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
+using Content.Shared.Emp;
 using Content.Shared.GameTicking;
 using Content.Shared.Implants;
 using Content.Shared.Implants.Components;
@@ -35,6 +37,8 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.Stunnable;
 using Content.Shared.SurveillanceCamera.Components;
 using Robust.Server.GameObjects;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Map;
@@ -51,13 +55,18 @@ namespace Content.Server._Fish.Netrunner;
 public sealed partial class NetrunnerSystem : EntitySystem
 {
     private static readonly ProtoId<RadioChannelPrototype> AlertRadioChannel = "Binary";
+    private static readonly SoundSpecifier HackStartSound = new SoundPathSpecifier("/Audio/Machines/anomaly_sync_connect.ogg", AudioParams.Default.WithVolume(-5f).WithVariation(0.08f));
+    private static readonly SoundSpecifier HackSuccessSound = new SoundPathSpecifier("/Audio/Machines/high_tech_confirm.ogg", AudioParams.Default.WithVolume(-5f).WithVariation(0.06f));
+    private static readonly SoundSpecifier HackCancelSound = new SoundPathSpecifier("/Audio/Machines/buzz-two.ogg", AudioParams.Default.WithVolume(-7f).WithVariation(0.06f));
 
     [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private NavMapSystem _navMap = default!;
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedSubdermalImplantSystem _subdermal = default!;
     [Dependency] private SharedPowerReceiverSystem _power = default!;
     [Dependency] private SharedStationSystem _station = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -90,6 +99,8 @@ public sealed partial class NetrunnerSystem : EntitySystem
     [Dependency] private EntityQuery<ActorComponent> _actorQuery = default!;
     [Dependency] private EntityQuery<MapGridComponent> _gridQuery = default!;
     [Dependency] private EntityQuery<BroadphaseComponent> _broadphaseQuery = default!;
+    [Dependency] private EntityQuery<EmpDisabledComponent> _empDisabledQuery = default!;
+    [Dependency] private EntityQuery<ShuttleComponent> _shuttleQuery = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedTemperatureSystem _temperature = default!;
@@ -107,6 +118,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
         base.Initialize();
         InitializeShop();
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundCleanup);
+        SubscribeLocalEvent<NetrunnerImplantComponent, ContainerGettingInsertedAttemptEvent>(OnDuplicateImplantAttempt);
         SubscribeLocalEvent<NetrunnerImplantComponent, ImplantImplantedEvent>(OnImplanted);
         SubscribeLocalEvent<NetrunnerImplantComponent, ImplantRemovedEvent>(OnRemoved);
         SubscribeLocalEvent<NetrunnerImplantComponent, ComponentShutdown>(OnImplantShutdown);
@@ -187,12 +199,28 @@ public sealed partial class NetrunnerSystem : EntitySystem
         return true;
     }
 
+    private void OnDuplicateImplantAttempt(Entity<NetrunnerImplantComponent> ent, ref ContainerGettingInsertedAttemptEvent args)
+    {
+        if (args.Container.ID != ImplanterComponent.ImplantSlotId || !_userQuery.HasComp(args.Container.Owner))
+            return;
+        args.Cancel();
+        _popup.PopupEntity(Loc.GetString("fish-netrunner-duplicate"), args.Container.Owner, args.Container.Owner);
+    }
+
     private void OnImplanted(Entity<NetrunnerImplantComponent> ent, ref ImplantImplantedEvent args)
     {
-        if (_userQuery.HasComp(args.Implanted))
+        TryInstallImplant(ent, args.Implanted);
+    }
+
+    /// <summary>Initializes operator bindings for a newly implanted netrunner implant, rolling back duplicates.</summary>
+    public bool TryInstallImplant(Entity<NetrunnerImplantComponent> ent, EntityUid implanted)
+    {
+        if (_userQuery.HasComp(implanted))
         {
-            _popup.PopupEntity(Loc.GetString("fish-netrunner-duplicate"), args.Implanted, args.Implanted);
-            return;
+            _popup.PopupEntity(Loc.GetString("fish-netrunner-duplicate"), implanted, implanted);
+            // Fish-edit: Откатываем дублирующую установку, если она обошла ContainerGettingInsertedAttemptEvent.
+            _subdermal.ForceRemove(implanted, ent.Owner);
+            return false;
         }
         if (!ent.Comp.ResourcesInitialized)
         {
@@ -200,7 +228,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
             ent.Comp.NeuralLinks = ent.Comp.StartingLinks;
             ent.Comp.ResourcesInitialized = true;
         }
-        ent.Comp.User = args.Implanted;
+        ent.Comp.User = implanted;
         ent.Comp.LastUpdate = _timing.CurTime;
         if (ent.Comp.DebugMode)
         {
@@ -208,11 +236,12 @@ public sealed partial class NetrunnerSystem : EntitySystem
                 ent.Comp.UnlockedAbilities.Add(id);
             ent.Comp.Ram = ent.Comp.MaxRam;
         }
-        var user = AddComp<NetrunnerUserComponent>(args.Implanted);
+        var user = AddComp<NetrunnerUserComponent>(implanted);
         user.Implant = ent;
         foreach (var id in ent.Comp.UnlockedAbilities)
-            GrantProgram(ent, args.Implanted, id);
+            GrantProgram(ent, implanted, id);
         Publish(ent);
+        return true;
     }
 
     private void OnRoundCleanup(RoundRestartCleanupEvent args)
@@ -290,20 +319,30 @@ public sealed partial class NetrunnerSystem : EntitySystem
         if (args.Handled || ent.Comp.Pending is not { } pending || pending.DoAfter != args.DoAfter.Id)
             return;
         args.Handled = true;
-        if (args.Cancelled || !CanContinueHack(ent))
+        TryFinishHack(ent, args.User, args.Cancelled);
+    }
+
+    /// <summary>Applies or cancels the active hack after its DoAfter window ends.</summary>
+    public bool TryFinishHack(Entity<NetrunnerImplantComponent> ent, EntityUid user, bool cancelled)
+    {
+        if (ent.Comp.Pending is not { } pending)
+            return false;
+        if (cancelled || !CanContinueHack(ent))
         {
             FinishHack(ent, false);
-            return;
+            return false;
         }
         var ability = ProtoMan.Index(pending.Ability);
         if (pending.AreaCoordinates != null)
         {
-            FinishHack(ent, ApplyAreaHack(ent, pending, ability));
-            return;
+            var areaApplied = ApplyAreaHack(ent, pending, ability);
+            FinishHack(ent, areaApplied);
+            return areaApplied;
         }
-        var apply = new NetrunnerApplyHackEvent(args.User, pending.Device, ability);
+        var apply = new NetrunnerApplyHackEvent(user, pending.Device, ability);
         RaiseLocalEvent(pending.Target, ref apply);
         FinishHack(ent, apply.Applied);
+        return apply.Applied;
     }
 
     private void OnUiAttempt(Entity<NetrunnerImplantComponent> ent, ref BoundUserInterfaceMessageAttempt args)
@@ -320,11 +359,11 @@ public sealed partial class NetrunnerSystem : EntitySystem
     }
     private void OnUserShutdown(Entity<NetrunnerUserComponent> ent, ref ComponentShutdown args) => StopUser(ent);
 
-    private void OnGrantBundleItem(EntityUid uid, TransformComponent xform, NetrunnerGrantBundleItemEvent args)
+    private void OnGrantBundleItem(Entity<TransformComponent> ent, ref NetrunnerGrantBundleItemEvent args)
     {
         // Fish-edit: Выдаём дополнительный предмет комплекта отдельно от коробки.
-        var item = Spawn(args.Prototype, xform.Coordinates);
-        _hands.PickupOrDrop(uid, item);
+        var item = Spawn(args.Prototype, ent.Comp.Coordinates);
+        _hands.PickupOrDrop(ent.Owner, item);
     }
 
     /// <summary>Starts one validated program, reserving its RAM until completion.</summary>
@@ -333,21 +372,22 @@ public sealed partial class NetrunnerSystem : EntitySystem
     {
         if (ProtoMan.TryIndex(id, out var areaAbility) && areaAbility.AreaRadius > 0 && !Terminating(target))
             return TryStartAreaHack(ent, user, Transform(target).Coordinates, id);
-        if (!CanStartHack(ent, user, target, id, out var device))
+        if (!CanStartHack(ent, user, target, id, out var device, out var researchTarget))
         {
             _popup.PopupEntity(Loc.GetString("fish-netrunner-unavailable"), user, user);
             return false;
         }
         var ability = ProtoMan.Index(id);
-        return StartProgram(ent, user, target, device, id, ability);
+        return StartProgram(ent, user, target, device, id, ability, researchTarget: researchTarget);
     }
 
     private bool StartProgram(Entity<NetrunnerImplantComponent> ent, EntityUid user, EntityUid target,
         EntityUid device, ProtoId<NetrunnerAbilityPrototype> id, NetrunnerAbilityPrototype ability,
-        Robust.Shared.Map.EntityCoordinates? areaCoordinates = null, List<EntityUid>? areaTargets = null)
+        Robust.Shared.Map.EntityCoordinates? areaCoordinates = null, List<EntityUid>? areaTargets = null,
+        EntityUid? researchTarget = null)
     {
         var origin = ent.Comp.RemoteEye ?? user;
-        var castTime = GetCastTime(ent, ability);
+        var castTime = GetCastTime(ent, ability, ent.Comp.RemoteEye != null);
         var finished = new NetrunnerHackDoAfterEvent();
         var args = new DoAfterArgs(EntityManager, user, castTime, finished,
             ent.Owner, target: areaCoordinates == null ? target : null)
@@ -365,6 +405,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
             Ability = id,
             Target = target,
             Device = device,
+            ResearchTarget = researchTarget ?? device,
             Origin = origin,
             FinishesAt = _timing.CurTime + castTime,
             AreaCoordinates = areaCoordinates,
@@ -402,9 +443,11 @@ public sealed partial class NetrunnerSystem : EntitySystem
         ApplyActivationHeat(ent, user, ability);
         if (!ent.Comp.DebugMode)
             _cyberpsychosis.TryModifyCyberpsychosis(user, ability.RamCost * ent.Comp.CyberpsychosisPerRam, out _);
-        // Fish-edit: Мгновенное завершение обрабатываем после фиксации перезарядки и следа.
+        // Fish-edit: Личный звуковой отклик начала взлома для нетраннера.
+        _audio.PlayGlobal(HackStartSound, user);
+        // Fish-edit: Мгновенное завершение обрабатываем напрямую после фиксации перезарядки и следа.
         if (!_doAfter.IsRunning(doAfter))
-            OnHackFinished(ent, ref finished);
+            TryFinishHack(ent, user, finished.Cancelled);
         Publish(ent);
         return true;
     }
@@ -412,8 +455,14 @@ public sealed partial class NetrunnerSystem : EntitySystem
     /// <summary>Checks authorization, available RAM, view and program-specific restrictions.</summary>
     public bool CanStartHack(Entity<NetrunnerImplantComponent> ent, EntityUid user, EntityUid target,
         ProtoId<NetrunnerAbilityPrototype> id, out EntityUid device)
+        => CanStartHack(ent, user, target, id, out device, out _);
+
+    /// <summary>Checks authorization, available RAM, view and program-specific restrictions, returning both device and research target.</summary>
+    public bool CanStartHack(Entity<NetrunnerImplantComponent> ent, EntityUid user, EntityUid target,
+        ProtoId<NetrunnerAbilityPrototype> id, out EntityUid device, out EntityUid researchTarget)
     {
         device = default;
+        researchTarget = default;
         if (!CanRunProgram(ent, user, id, out var ability) || !CanTarget(ent, target, ability))
             return false;
         var check = new NetrunnerValidateHackEvent(user, ability);
@@ -421,6 +470,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
         if (!check.Supported || !check.Allowed || check.Device is not { } actual)
             return false;
         device = actual;
+        researchTarget = check.ResearchTarget ?? actual;
         return true;
     }
 
@@ -431,6 +481,8 @@ public sealed partial class NetrunnerSystem : EntitySystem
         if (!IsOperator(ent, user) || ent.Comp.Pending != null || ent.Comp.Connection != null
             || !ent.Comp.Abilities.Contains(id) || !ent.Comp.UnlockedAbilities.Contains(id)
             || !ProtoMan.TryIndex(id, out var program))
+            return false;
+        if (program.LocalOnly && (ent.Comp.Chair != null || ent.Comp.RemoteEye != null))
             return false;
         ability = program;
         return ent.Comp.DebugMode || _timing.CurTime >= ent.Comp.ReadyAt
@@ -469,7 +521,8 @@ public sealed partial class NetrunnerSystem : EntitySystem
             var range = enforceRange ? ability.Range : RemoteViewVisibilityRange;
             if (Terminating(remote) || !_transform.InRange((remote, null), (target, null), range)
                 || !_remoteEyeQuery.TryComp(remote, out var viewer)
-                || _station.GetOwningStation(target) != viewer.Station)
+                || _station.GetOwningStation(target) != viewer.Station
+                || ent.Comp.Chair is not { } chair || !IsAuthorizedStationGrid(chair, target))
                 return false;
             var targetXform = Transform(target);
             if (targetXform.GridUid is not { } gridUid || !_gridQuery.TryComp(gridUid, out var grid)
@@ -529,10 +582,8 @@ public sealed partial class NetrunnerSystem : EntitySystem
         {
             if (success)
             {
-                var researchedDevice = pending.AreaTargets is { Count: > 0 } areaTargets
-                    ? areaTargets[0]
-                    : pending.Device;
-                RewardResearch(ent, researchedDevice);
+                if (ability.Kind == NetrunnerHackKind.PortBreach)
+                    RewardResearch(ent, pending.ResearchTarget);
                 ApplyOverload(ent, user, deficit, pending.Target);
             }
             var name = Deleted(pending.Target) ? string.Empty : Name(pending.Target);
@@ -542,6 +593,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
                 RecordDeviceAudits(pending, entry);
             _adminLog.Add(LogType.Action, LogImpact.Medium,
                 $"{ToPrettyString(user):user} used netrunner program {ability.ID} on {ToPrettyString(pending.Target):target}; success: {success}");
+            _audio.PlayGlobal(success ? HackSuccessSound : HackCancelSound, user);
             _popup.PopupEntity(Loc.GetString(success ? "fish-netrunner-success" : "fish-netrunner-cancelled"), user, user);
         }
         Publish(ent);
@@ -689,15 +741,16 @@ public sealed partial class NetrunnerSystem : EntitySystem
             return false;
         if (!ProtoMan.TryIndex(AlertRadioChannel, out var channel))
             return false;
-        if (!revealLocation)
-            ent.Comp.NextTraceAlertAt = _timing.CurTime + TimeSpan.FromSeconds(30);
         var message = revealLocation
             ? Loc.GetString("fish-netrunner-trace-alert-location",
                 ("position", FormattedMessage.RemoveMarkupPermissive(_navMap.GetNearestBeaconString(source))))
             : Loc.GetString("fish-netrunner-trace-alert");
         // Fish-edit: Системное оповещение станции не должно глушиться радиоглушилкой или ЭМИ рядом с оператором.
         var radioSource = channel.LongRange ? station : source;
-        _radio.SendRadioMessage(station, message, channel, radioSource);
+        if (!_radio.TrySendRadioMessage(station, message, channel, radioSource))
+            return false;
+        if (!revealLocation)
+            ent.Comp.NextTraceAlertAt = _timing.CurTime + TimeSpan.FromSeconds(30);
         return true;
     }
 

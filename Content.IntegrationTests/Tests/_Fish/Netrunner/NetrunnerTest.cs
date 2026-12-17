@@ -110,8 +110,9 @@ public sealed partial class NetrunnerTest : GameTest
             SEntMan.RemoveComponent<RespiratorComponent>(target);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, user);
             implant = implants.AddImplant(user, "FishNetrunnerImplant")!.Value;
-            SEntMan.System<NetrunnerSystem>().TryBuyProgram(
-                (implant, SEntMan.GetComponent<NetrunnerImplantComponent>(implant)), user, abilityId);
+            var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
+            resources.NeuralLinks = 30;
+            SEntMan.System<NetrunnerSystem>().TryBuyProgram((implant, resources), user, abilityId);
             if (instant)
                 SEntMan.System<TagSystem>().AddTag(user, InstantDoAftersTag);
             if (ability.Kind is NetrunnerHackKind.NeuralOverload or NetrunnerHackKind.MotorInterference
@@ -415,8 +416,9 @@ public sealed partial class NetrunnerTest : GameTest
             Server.PlayerMan.SetAttachedEntity(ServerSession!, user);
             var implants = SEntMan.System<SharedSubdermalImplantSystem>();
             implant = implants.AddImplant(user, "FishNetrunnerImplant")!.Value;
-            SEntMan.System<NetrunnerSystem>().TryBuyProgram(
-                (implant, SEntMan.GetComponent<NetrunnerImplantComponent>(implant)), user, NeuralOverload);
+            var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
+            resources.NeuralLinks = 30;
+            SEntMan.System<NetrunnerSystem>().TryBuyProgram((implant, resources), user, NeuralOverload);
             implants.AddImplant(target, "MindShieldImplant");
             origin = user;
             if (remote)
@@ -519,7 +521,7 @@ public sealed partial class NetrunnerTest : GameTest
             Assert.That(resources.Trace, Is.EqualTo(61));
             Assert.That(resources.Cooldowns[ability], Is.EqualTo(cooldown));
             Assert.That(resources.UnlockedAbilities.Contains(ability), Is.True);
-            Assert.That(resources.NeuralLinks, Is.EqualTo(10));
+            Assert.That(resources.NeuralLinks, Is.EqualTo(3));
             Assert.That(SEntMan.GetComponent<NetrunnerUserComponent>(user).Implant, Is.EqualTo(implant));
             var actionPrototype = SProtoMan.Index(ability).Action;
             var action = resources.GrantedActions.Find(uid => SEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == actionPrototype);
@@ -685,7 +687,7 @@ public sealed partial class NetrunnerTest : GameTest
             Assert.That(SEntMan.GetComponent<MovementSpeedModifierComponent>(mech).CurrentSprintSpeed, Is.LessThan(initialSprintSpeed));
         });
 
-        // 4. ShortCircuit immobilizes mech and restores CanRun after expiry
+        // 4. ShortCircuit обездвиживает мех и возвращает CanRun после истечения эффекта.
         await Server.WaitPost(() =>
         {
             SEntMan.RemoveComponent<NetrunnerDisruptionComponent>(mech);
@@ -703,7 +705,7 @@ public sealed partial class NetrunnerTest : GameTest
             Assert.That(SEntMan.GetComponent<InputMoverComponent>(mech).CanMove, Is.False);
         });
 
-        // 5. OpticalGlitch applies disruption on mech
+        // 5. OpticalGlitch накладывает подавление на мех.
         await Server.WaitPost(() =>
         {
             SEntMan.RemoveComponent<NetrunnerDisruptionComponent>(mech);

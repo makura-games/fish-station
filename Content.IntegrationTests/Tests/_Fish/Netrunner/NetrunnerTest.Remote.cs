@@ -256,10 +256,10 @@ public sealed partial class NetrunnerTest
             SEntMan.RemoveComponent<RespiratorComponent>(user);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, user);
             implant = SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(user, "FishNetrunnerImplant")!.Value;
-            SEntMan.System<NetrunnerSystem>().TryBuyProgram(
-                (implant, SEntMan.GetComponent<NetrunnerImplantComponent>(implant)), user, "FishNetrunnerOpenAirlock");
-            SEntMan.System<NetrunnerSystem>().TryBuyProgram(
-                (implant, SEntMan.GetComponent<NetrunnerImplantComponent>(implant)), user, "FishNetrunnerLockAirlock");
+            var implantComp = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
+            implantComp.NeuralLinks = 20;
+            SEntMan.System<NetrunnerSystem>().TryBuyProgram((implant, implantComp), user, "FishNetrunnerOpenAirlock");
+            SEntMan.System<NetrunnerSystem>().TryBuyProgram((implant, implantComp), user, "FishNetrunnerLockAirlock");
 
             door = SEntMan.SpawnEntity("Airlock",
                 new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitX));
@@ -311,7 +311,7 @@ public sealed partial class NetrunnerTest
             Assert.That(SEntMan.GetComponent<NetrunnerImplantComponent>(implant).JumpToChairAction, Is.Not.Null);
         });
 
-        // Verify jump to chair returns eye to chair coordinates.
+        // Проверяем, что прыжок к креслу возвращает глаз к координатам кресла.
         await Server.WaitPost(() => SEntMan.System<SharedTransformSystem>().SetCoordinates(remote,
             new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitX * 4)));
         await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(new RequestPerformActionEvent(jumpActionNet)));
@@ -322,7 +322,7 @@ public sealed partial class NetrunnerTest
             Assert.That(Vector2.Distance(xform.GetWorldPosition(remote), xform.GetWorldPosition(chair)), Is.LessThan(0.1f));
         });
 
-        // Verify airlock script logs to AccessReaderComponent for LogProbe.
+        // Проверяем, что скрипт шлюза записывается в AccessReaderComponent для LogProbe.
         await Server.WaitPost(() =>
         {
             SEntMan.System<SharedBuckleSystem>().TryUnbuckle(user, user);
@@ -345,7 +345,7 @@ public sealed partial class NetrunnerTest
             Assert.That(SEntMan.GetComponent<NetrunnerImplantComponent>(implant).JumpToChairAction, Is.Null);
         });
 
-        // Verify pressing ActivateItemInWorld (E/У) cancels an active script.
+        // Проверяем, что нажатие ActivateItemInWorld (E/У) отменяет активный скрипт.
         await Server.WaitPost(() =>
         {
             var closedDoor = SEntMan.SpawnEntity("Airlock",

@@ -7,7 +7,7 @@ namespace Content.Shared._Fish.Cyberpsychosis;
 public sealed partial class CyberpsychosisComponent : Component
 {
     /// <summary>Current cyberpsychosis level in percent (0 to 100).</summary>
-    [DataField, AutoNetworkedField]
+    [AutoNetworkedField]
     public float Level;
 
     /// <summary>Passive decay rate in percent per second (default: 5% per minute).</summary>

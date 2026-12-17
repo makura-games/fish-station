@@ -18,7 +18,7 @@ public sealed partial class ChatUIController
 
     private ChatMessage ApplyCyberpsychosisSpeechDistortion(ChatMessage msg)
     {
-        // Never mutate stored replay messages during replay playback or scrubbing.
+        // Никогда не изменяем сохранённые сообщения реплея при воспроизведении или перемотке.
         if (_cyberpsychosisReplay.Replay != null)
             return msg;
 
@@ -33,7 +33,7 @@ public sealed partial class ChatUIController
             || psycho.Level < CyberpsychosisSpeechThreshold)
             return msg;
 
-        // Do not distort the player's own local/whispered voice to themselves.
+        // Не искажаем собственную локальную речь и шёпот игрока для него самого.
         if (msg.Channel != ChatChannel.Radio && msg.SenderEntity == _ent.GetNetEntity(local))
             return msg;
 
@@ -125,7 +125,7 @@ public sealed partial class ChatUIController
             if (!_cyberpsychosisRandom.Prob(0.5f))
                 continue;
 
-            // Matches AnomalyAccentSystem Unicode character shift.
+            // Повторяет сдвиг Unicode-символов из AnomalyAccentSystem.
             var shifted = chars[i] + _cyberpsychosisRandom.Next(CyberpsychosisShiftMin, CyberpsychosisShiftMax);
             if (shifted < 0xD800)
                 chars[i] = (char) shifted;

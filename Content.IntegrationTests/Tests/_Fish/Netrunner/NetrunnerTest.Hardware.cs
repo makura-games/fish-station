@@ -70,7 +70,7 @@ public sealed partial class NetrunnerTest
             Assert.That(memoryPurchased && speedPurchased && visorPurchased, Is.True);
             Assert.That(resources.NeuralLinks, Is.Zero);
             Assert.That(resources.Ram, Is.EqualTo(resources.MaxRam));
-            Assert.That(resources.UnlockedAbilities, Has.Count.EqualTo(16));
+            Assert.That(resources.UnlockedAbilities, Has.Count.EqualTo(20));
             foreach (var action in resources.GrantedActions)
                 Assert.That(SEntMan.GetComponent<ActionComponent>(action).UseDelay, Is.EqualTo(TimeSpan.Zero));
             Assert.That(SEntMan.System<NetrunnerSystem>().GetCastTime((implant, resources), ability), Is.EqualTo(TimeSpan.Zero));
@@ -149,7 +149,7 @@ public sealed partial class NetrunnerTest
             {
                 Assert.That(purchased && equipped, Is.True);
                 Assert.That(duplicateAccepted, Is.False);
-                Assert.That(SEntMan.GetComponent<NetrunnerImplantComponent>(implant).NeuralLinks, Is.EqualTo(1));
+                Assert.That(SEntMan.GetComponent<NetrunnerImplantComponent>(implant).NeuralLinks, Is.EqualTo(0));
             }
             Assert.That(heat, Is.EqualTo(ability.RamCost * 0.135f * (wearVisor ? 2 : 1)).Within(0.001f));
             Assert.That(cooldown, Is.EqualTo(ability.Cooldown.TotalSeconds / (wearVisor ? 1.5 : 1)).Within(0.001));

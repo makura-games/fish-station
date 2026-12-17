@@ -304,6 +304,58 @@
   components:
   - type: EntityTargetAction
     whitelist:
-      components: [Airlock, PoweredLight, SurveillanceCamera, Gun, MobState, Clothing]
+      components: [Airlock, PoweredLight, SurveillanceCamera, Gun, MobState, Clothing, ActivatableUI]
     event: !type:NetrunnerHackActionEvent
       ability: FishNetrunnerEraseTrace
+
+- type: entity
+  id: FishActionNetrunnerPortBreach
+  parent: FishActionNetrunnerCovertBase
+  name: port breach
+  description: Locally breaches a powered console with restricted access, temporarily stripping its access lock for 60 seconds with sparks and awarding 1 neural link per unique console.
+  suffix: Fish
+  components:
+  - type: EntityTargetAction
+    whitelist:
+      components: [AccessReader]
+    event: !type:NetrunnerHackActionEvent
+      ability: FishNetrunnerPortBreach
+
+- type: entity
+  id: FishActionNetrunnerRemoteConsole
+  parent: FishActionNetrunnerCovertBase
+  name: remote console access
+  description: Remotely opens a powered console interface for 30 seconds using your own access credentials.
+  suffix: Fish
+  components:
+  - type: EntityTargetAction
+    whitelist:
+      components: [ActivatableUI]
+    event: !type:NetrunnerHackActionEvent
+      ability: FishNetrunnerRemoteConsole
+
+- type: entity
+  id: FishActionNetrunnerPowerCut
+  parent: FishActionNetrunnerInfrastructureBase
+  name: power cutoff
+  description: Cuts power to a machine, APC or substation for 10 seconds. Generators and SMES units are unaffected.
+  suffix: Fish
+  components:
+  - type: EntityTargetAction
+    whitelist:
+      components: [ApcPowerReceiver, ActivatableUI]
+    event: !type:NetrunnerHackActionEvent
+      ability: FishNetrunnerPowerCut
+
+- type: entity
+  id: FishActionNetrunnerGridOverload
+  parent: FishActionNetrunnerInfrastructureBase
+  name: grid overload
+  description: Overloads an APC or substation, triggering a 4-tile EMP pulse and tripping the node offline without destroying it.
+  suffix: Fish
+  components:
+  - type: EntityTargetAction
+    whitelist:
+      components: [ActivatableUI]
+    event: !type:NetrunnerHackActionEvent
+      ability: FishNetrunnerGridOverload

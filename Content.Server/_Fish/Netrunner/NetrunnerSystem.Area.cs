@@ -61,6 +61,9 @@ public sealed partial class NetrunnerSystem
         if (ent.Comp.RemoteEye is not { } remote)
             return _interaction.InRangeUnobstructed(origin, coordinates, ability.Range, CollisionGroup.Opaque);
         return _remoteEyeQuery.TryComp(remote, out var viewer)
+            && ent.Comp.Chair is { } chair
+            && _transform.GetGrid(coordinates) is { } grid
+            && IsAuthorizedStationGrid(chair, grid)
             && IsAreaCellVisible(coordinates, viewer.Station, ent.Comp.Chair);
     }
 
@@ -115,25 +118,31 @@ public sealed partial class NetrunnerSystem
 
     private void RecordDeviceAudits(NetrunnerPendingHack pending, NetrunnerLogEntry entry)
     {
+        if (!entry.Success)
+            return;
         if (pending.AreaTargets is { } targets)
         {
             foreach (var target in targets)
-                RecordDeviceAudit(target, entry);
+            {
+                var targetName = Deleted(target) ? string.Empty : Name(target);
+                var lightEntry = new NetrunnerLogEntry(entry.Time, entry.Kind, targetName, entry.Success);
+                RecordDeviceAudit(target, lightEntry);
+            }
         }
         else
-            RecordDeviceAudit(entry.Kind == NetrunnerHackKind.BatteryDrain ? pending.Target : pending.Device, entry);
+            RecordDeviceAudit(entry.Kind == NetrunnerHackKind.BatteryDrain ? pending.ResearchTarget : pending.Device, entry);
     }
 
     private void RecordDeviceAudit(EntityUid device, NetrunnerLogEntry entry)
     {
-        if (Terminating(device))
+        if (!entry.Success || Terminating(device))
             return;
         var audit = EnsureComp<NetrunnerAuditComponent>(device);
         if (HasComp<AirlockComponent>(device))
             audit.Retention = TimeSpan.FromMinutes(10);
         AppendJournal(audit.Entries, entry);
         // Fish-start: Логирование взлома шлюза для зонда логов без дублирования времени раунда.
-        if (entry.Success && entry.Kind is NetrunnerHackKind.OpenAirlock or NetrunnerHackKind.LockAirlock
+        if (entry.Kind is NetrunnerHackKind.OpenAirlock or NetrunnerHackKind.LockAirlock
             && TryComp<AccessReaderComponent>(device, out var accessReader))
         {
             var context = Loc.GetString("fish-netrunner-access-log-entry",

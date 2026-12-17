@@ -1,6 +1,8 @@
 using Content.Shared.Eye;
+using Content.Shared.Interaction;
 using Content.Shared.Light.EntitySystems;
 using Content.Shared.Medical.SuitSensors;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Radio;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Inventory;
@@ -12,16 +14,20 @@ using Content.Shared.Doors;
 using Content.Shared.Vehicle;
 using Content.Shared.Vehicle.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Timing;
 
 namespace Content.Shared._Fish.Netrunner;
 
 /// <summary>Suppresses device operation without changing persistent user settings.</summary>
 public sealed partial class NetrunnerDisruptionSystem : EntitySystem
 {
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MovementSpeedModifierSystem _movementSpeedModifier = default!;
     [Dependency] private BlindableSystem _blindable = default!;
     [Dependency] private SharedEyeSystem _eye = default!;
+    [Dependency] private SharedPowerReceiverSystem _power = default!;
     [Dependency] private VehicleSystem _vehicle = default!;
+    [Dependency] private EntityQuery<NetrunnerUserComponent> _userQuery = default!;
 
     public override void Initialize()
     {
@@ -45,6 +51,17 @@ public sealed partial class NetrunnerDisruptionSystem : EntitySystem
         SubscribeLocalEvent<StationAiHeldComponent, GetVisMaskEvent>(OnStationAiVisMask);
         SubscribeLocalEvent<NetrunnerRemoteEyeComponent, GetVisMaskEvent>(OnRemoteEyeVisMask);
         SubscribeLocalEvent<NetrunnerUserComponent, GetVisMaskEvent>(OnNetrunnerUserVisMask);
+    }
+
+    /// <summary>Returns true if the netrunner currently has an active remote console session for the target.</summary>
+    public bool HasActiveRemoteUi(EntityUid user, EntityUid target)
+    {
+        if (!_userQuery.TryComp(user, out var state)
+            || state.RemoteUiTarget != target
+            || _timing.CurTime > state.RemoteUiEndsAt)
+            return false;
+
+        return _power.IsPowered((target, null));
     }
 
     private void OnStationAiVisibilityRefresh<TEvent>(Entity<StationAiHeldComponent> ent, ref TEvent args)

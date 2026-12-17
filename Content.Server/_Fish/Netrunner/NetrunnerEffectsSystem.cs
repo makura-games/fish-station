@@ -25,18 +25,33 @@ using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.Laws.Components;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.SurveillanceCamera.Components;
+using Content.Server.Construction.Components;
 using Content.Server.Mech.Systems;
 using Content.Server.Medical.CrewMonitoring;
+using Content.Server.Power.Components;
+using Content.Server.Power.EntitySystems;
+using Content.Server.Power.SMES;
 using Content.Server.SurveillanceCamera;
+using Content.Shared.Access;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Content.Shared.DeviceNetwork.Components;
+using Content.Shared.Emag.Systems;
 using Content.Shared.FixedPoint;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Mech.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Power.Components;
 using Content.Shared.PowerCell;
+using Content.Shared.Tag;
 using Content.Shared.Temperature.Components;
 using Content.Shared.Temperature.Systems;
+using Content.Shared.UserInterface;
 using Content.Shared.Vehicle.Systems;
+using Robust.Server.GameObjects;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Fish.Netrunner;
@@ -60,8 +75,31 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     [Dependency] private SharedBatterySystem _battery = default!;
     [Dependency] private PowerCellSystem _powerCell = default!;
     [Dependency] private CrewMonitoringServerSystem _crewMonitoring = default!;
+    private static readonly ProtoId<TagPrototype> AccessBreakerImmuneTag = "AccessBreakerImmune";
+    private static readonly EntProtoId PortBreachSparksEffect = "EffectSparks";
+    private static readonly SoundSpecifier PortBreachSparksSound = new SoundCollectionSpecifier("sparks");
+
+    [Dependency] private AccessReaderSystem _accessReader = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private EmagSystem _emag = default!;
+    [Dependency] private ApcSystem _apc = default!;
+    [Dependency] private SharedEmpSystem _emp = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TagSystem _tag = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private MechSystem _mech = default!;
     [Dependency] private VehicleSystem _vehicle = default!;
+    [Dependency] private EntityQuery<AccessReaderComponent> _accessReaderQuery = default!;
+    [Dependency] private EntityQuery<NetrunnerPortBreachComponent> _portBreachQuery = default!;
+    [Dependency] private EntityQuery<ApcComponent> _apcQuery = default!;
+    [Dependency] private EntityQuery<ApcPowerReceiverComponent> _powerReceiverQuery = default!;
+    [Dependency] private EntityQuery<PowerNetworkBatteryComponent> _netBatteryQuery = default!;
+    [Dependency] private EntityQuery<BatteryDischargerComponent> _dischargerQuery = default!;
+    [Dependency] private EntityQuery<PowerSupplierComponent> _powerSupplierQuery = default!;
+    [Dependency] private EntityQuery<SmesComponent> _smesQuery = default!;
+    [Dependency] private EntityQuery<ComputerComponent> _computerQuery = default!;
+    [Dependency] private EntityQuery<ActivatableUIComponent> _activatableUiQuery = default!;
+    [Dependency] private EntityQuery<NetrunnerUserComponent> _userQuery = default!;
     [Dependency] private EntityQuery<NetrunnerDisruptionComponent> _disruptionQuery = default!;
     [Dependency] private EntityQuery<BorgChassisComponent> _borgQuery = default!;
     [Dependency] private EntityQuery<FishIpcComponent> _ipcQuery = default!;
@@ -98,8 +136,18 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         SubscribeLocalEvent<MobStateComponent, NetrunnerApplyHackEvent>(OnApplyPerson);
         SubscribeLocalEvent<GunComponent, NetrunnerValidateHackEvent>(OnValidateWeapon);
         SubscribeLocalEvent<GunComponent, NetrunnerApplyHackEvent>(OnApplyWeapon);
+        SubscribeLocalEvent<ComputerComponent, NetrunnerValidateHackEvent>(OnValidateComputer);
+        SubscribeLocalEvent<ComputerComponent, NetrunnerApplyHackEvent>(OnApplyComputer);
+        SubscribeLocalEvent<ApcPowerReceiverComponent, NetrunnerValidateHackEvent>(OnValidatePowerReceiver);
+        SubscribeLocalEvent<ApcPowerReceiverComponent, NetrunnerApplyHackEvent>(OnApplyPowerReceiver);
+        SubscribeLocalEvent<PowerNetworkBatteryComponent, NetrunnerValidateHackEvent>(OnValidatePowerNode);
+        SubscribeLocalEvent<PowerNetworkBatteryComponent, NetrunnerApplyHackEvent>(OnApplyPowerNode);
         SubscribeLocalEvent<NetrunnerDisruptionComponent, SurveillanceCameraSetActiveAttemptEvent>(OnCameraActivate);
+        SubscribeLocalEvent<NetrunnerDisruptionComponent, ApcToggleMainBreakerAttemptEvent>(OnApcToggleAttempt);
         SubscribeLocalEvent<NetrunnerDisruptionComponent, NetrunnerDisruptionEndedEvent>(OnDisruptionRemoved);
+        SubscribeLocalEvent<NetrunnerPortBreachComponent, GotEmaggedEvent>(OnPortBreachRealEmag);
+        SubscribeLocalEvent<NetrunnerPortBreachComponent, OnAccessOverriderAccessUpdatedEvent>(OnPortBreachAccessModified);
+        SubscribeLocalEvent<NetrunnerPortBreachComponent, AccessReaderConfigurationChangedEvent>(OnPortBreachAccessModified);
         SubscribeLocalEvent<NetrunnerAuditComponent, NetrunnerForensicScanEvent>(OnForensicScanAudit);
         SubscribeLocalEvent<NetrunnerAuditComponent, NetrunnerValidateHackEvent>(OnValidateAudit);
         SubscribeLocalEvent<NetrunnerAuditComponent, NetrunnerApplyHackEvent>(OnApplyAudit);
@@ -192,8 +240,9 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             or NetrunnerHackKind.NeuralStatic or NetrunnerHackKind.ThermalSurge or NetrunnerHackKind.BatteryDrain)
         {
             args.Supported = true;
-            args.Allowed = CanAffectCombatTarget(ent, args.Ability.Kind, out var device);
+            args.Allowed = CanAffectCombatTarget(ent, args.Ability.Kind, out var device, out var researchTarget);
             args.Device = device;
+            args.ResearchTarget = researchTarget;
             return;
         }
         if (args.Ability.Kind == NetrunnerHackKind.NeuralOverload)
@@ -314,8 +363,9 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         if (args.Ability.Kind == NetrunnerHackKind.BatteryDrain)
         {
             args.Supported = true;
-            args.Allowed = TryGetDrainBattery(ent, out var device);
+            args.Allowed = TryGetDrainBattery(ent, out var device, out var researchTarget);
             args.Device = device;
+            args.ResearchTarget = researchTarget;
             return;
         }
         if (args.Ability.Kind != NetrunnerHackKind.LockWeapon)
@@ -352,8 +402,12 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         => (_borgQuery.HasComp(target) || IsMechTarget(target)) && !_blindableQuery.HasComp(target);
 
     private bool CanAffectCombatTarget(EntityUid target, NetrunnerHackKind kind, out EntityUid device)
+        => CanAffectCombatTarget(target, kind, out device, out _);
+
+    private bool CanAffectCombatTarget(EntityUid target, NetrunnerHackKind kind, out EntityUid device, out EntityUid? researchTarget)
     {
         device = target;
+        researchTarget = null;
         if (!_mobStateQuery.TryComp(target, out var mob) || mob.CurrentState != MobState.Alive)
             return false;
         switch (kind)
@@ -395,7 +449,8 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                     && _hands.TryGetActiveItem((target, null), out _);
             case NetrunnerHackKind.NeuralStatic:
                 return (IsSyntheticTarget(target) || HasMindshieldImplant(target))
-                    && _staminaQuery.HasComp(target);
+                    && _staminaQuery.TryComp(target, out var stamina)
+                    && !stamina.Critical;
             case NetrunnerHackKind.ThermalSurge:
                 if (!IsSyntheticTarget(target) && !IsMechTarget(target) && !HasMindshieldImplant(target))
                     return false;
@@ -403,7 +458,10 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                     return true;
                 return (_borgQuery.HasComp(target) || IsMechTarget(target)) && _damageableQuery.HasComp(target);
             case NetrunnerHackKind.BatteryDrain:
-                return TryGetDrainBattery(target, out device);
+                if (!TryGetDrainBattery(target, out device, out var drainTarget))
+                    return false;
+                researchTarget = drainTarget;
+                return true;
             default:
                 return false;
         }
@@ -440,6 +498,13 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             args.Cancelled = true;
     }
 
+    private void OnApcToggleAttempt(Entity<NetrunnerDisruptionComponent> ent, ref ApcToggleMainBreakerAttemptEvent args)
+    {
+        if (ent.Comp.LifeStage < ComponentLifeStage.Stopping
+            && ent.Comp.Kind is NetrunnerHackKind.PowerCut or NetrunnerHackKind.GridOverload)
+            args.Cancelled = true;
+    }
+
     private void OnDisruptionRemoved(Entity<NetrunnerDisruptionComponent> ent, ref NetrunnerDisruptionEndedEvent args)
     {
         if (Terminating(ent))
@@ -449,6 +514,238 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         else if (ent.Comp.Kind == NetrunnerHackKind.DisableCamera
             && !_empDisabledQuery.HasComp(ent) && _power.IsPowered((ent.Owner, null)))
             _camera.SetActive(ent, true);
+        else if (ent.Comp.Kind == NetrunnerHackKind.PowerCut)
+        {
+            if (_apcQuery.TryComp(ent, out var apc) && _netBatteryQuery.TryComp(ent, out var apcBat))
+            {
+                if (!apc.MainBreakerEnabled && !_empDisabledQuery.HasComp(ent))
+                    _apc.ApcToggleBreaker(ent.Owner, apc, apcBat);
+            }
+            else if (_netBatteryQuery.TryComp(ent, out var subBat) && !_smesQuery.HasComp(ent))
+            {
+                subBat.CanDischarge = true;
+            }
+            else if (_powerReceiverQuery.TryComp(ent, out var receiver) && receiver.PowerDisabled)
+            {
+                _power.SetPowerDisabled(ent.Owner, false, receiver);
+            }
+        }
+        else if (ent.Comp.Kind == NetrunnerHackKind.PortBreach)
+        {
+            RestorePortBreachAccess(ent.Owner);
+        }
+    }
+
+    private void OnPortBreachRealEmag(Entity<NetrunnerPortBreachComponent> ent, ref GotEmaggedEvent args)
+    {
+        // Fish-edit: Настоящий AccessBreaker навсегда снимает доступ и отменяет автовозврат от «Портового взлома».
+        if (args.EmagUid == null || !_emag.CompareFlag(args.Type, EmagType.Access))
+            return;
+
+        args.Handled = true;
+        args.Repeatable = true;
+        CancelPortBreachRestore(ent.Owner);
+    }
+
+    private void OnPortBreachAccessModified<TEvent>(Entity<NetrunnerPortBreachComponent> ent, ref TEvent args)
+    {
+        // Fish-edit: Ручное изменение доступа (например, через AccessConfigurator) отменяет автовозврат.
+        CancelPortBreachRestore(ent.Owner);
+    }
+
+    private void CancelPortBreachRestore(EntityUid uid)
+    {
+        RemComp<NetrunnerPortBreachComponent>(uid);
+        if (_disruptionQuery.TryComp(uid, out var disruption)
+            && disruption.Kind == NetrunnerHackKind.PortBreach
+            && disruption.LifeStage < ComponentLifeStage.Stopping)
+            RemCompDeferred<NetrunnerDisruptionComponent>(uid);
+    }
+
+    private void RestorePortBreachAccess(EntityUid uid)
+    {
+        if (!_portBreachQuery.TryComp(uid, out var breach))
+            return;
+
+        var readerEntity = breach.ReaderEntity;
+        var saved = breach.SavedAccessLists;
+        RemComp<NetrunnerPortBreachComponent>(uid);
+
+        if (_accessReaderQuery.TryComp(readerEntity, out var reader) && reader.AccessLists.Count == 0)
+            _accessReader.TrySetAccesses((readerEntity, reader), saved);
+    }
+
+    private void OnValidateComputer(Entity<ComputerComponent> ent, ref NetrunnerValidateHackEvent args)
+    {
+        if (args.Ability.Kind == NetrunnerHackKind.PortBreach)
+        {
+            args.Supported = true;
+            args.Device = ent;
+            args.Allowed = _power.IsPowered((ent.Owner, null))
+                && !_tag.HasTag(ent.Owner, AccessBreakerImmuneTag)
+                && _accessReader.GetMainAccessReader(ent.Owner, out var reader)
+                && reader.Value.Comp.BreakOnAccessBreaker
+                && reader.Value.Comp.AccessLists.Count > 0;
+            return;
+        }
+
+        if (args.Ability.Kind == NetrunnerHackKind.RemoteConsole)
+        {
+            args.Supported = true;
+            args.Device = ent;
+            args.Allowed = _power.IsPowered((ent.Owner, null))
+                && _activatableUiQuery.TryComp(ent.Owner, out var activatable)
+                && activatable.Key != null
+                && _ui.HasUi(ent.Owner, activatable.Key);
+        }
+    }
+
+    private void OnApplyComputer(Entity<ComputerComponent> ent, ref NetrunnerApplyHackEvent args)
+    {
+        if (args.Ability.Kind == NetrunnerHackKind.PortBreach)
+        {
+            if (!_power.IsPowered((ent.Owner, null))
+                || _tag.HasTag(ent.Owner, AccessBreakerImmuneTag)
+                || !_accessReader.GetMainAccessReader(ent.Owner, out var reader)
+                || !reader.Value.Comp.BreakOnAccessBreaker
+                || reader.Value.Comp.AccessLists.Count == 0)
+                return;
+
+            var savedAccess = new List<HashSet<ProtoId<AccessLevelPrototype>>>(reader.Value.Comp.AccessLists.Count);
+            foreach (var list in reader.Value.Comp.AccessLists)
+                savedAccess.Add(new HashSet<ProtoId<AccessLevelPrototype>>(list));
+
+            var emagEv = new GotEmaggedEvent(args.User, EmagType.Access);
+            RaiseLocalEvent(ent.Owner, ref emagEv);
+            args.Applied = emagEv.Handled;
+            if (args.Applied)
+            {
+                // Fish-start: Видимый и слышимый эффект дешифратора на консоли и временное снятие доступа.
+                Spawn(PortBreachSparksEffect, Transform(ent.Owner).Coordinates);
+                _audio.PlayPvs(PortBreachSparksSound, ent.Owner);
+                _popup.PopupEntity(Loc.GetString("emag-success", ("target", Identity.Entity(ent.Owner, EntityManager))),
+                    ent.Owner, PopupType.Medium);
+
+                if (args.Ability.Duration > TimeSpan.Zero)
+                {
+                    var breach = EnsureComp<NetrunnerPortBreachComponent>(ent.Owner);
+                    breach.ReaderEntity = reader.Value.Owner;
+                    breach.SavedAccessLists = savedAccess;
+                    Suppress(ent.Owner, args.Ability);
+                }
+                // Fish-end
+            }
+            return;
+        }
+
+        if (args.Ability.Kind == NetrunnerHackKind.RemoteConsole)
+        {
+            if (!_power.IsPowered((ent.Owner, null))
+                || !_activatableUiQuery.TryComp(ent.Owner, out var activatable)
+                || activatable.Key == null
+                || !_ui.HasUi(ent.Owner, activatable.Key)
+                || !_userQuery.TryComp(args.User, out var userState))
+                return;
+
+            userState.RemoteUiTarget = ent.Owner;
+            userState.RemoteUiEndsAt = _timing.CurTime + args.Ability.Duration;
+            Dirty(args.User, userState);
+            args.Applied = _ui.TryOpenUi(ent.Owner, activatable.Key, args.User);
+            if (!args.Applied)
+            {
+                userState.RemoteUiTarget = null;
+                userState.RemoteUiEndsAt = TimeSpan.Zero;
+                Dirty(args.User, userState);
+            }
+        }
+    }
+
+    private bool IsHackablePowerNode(EntityUid uid)
+    {
+        if (_smesQuery.HasComp(uid) || _powerSupplierQuery.HasComp(uid))
+            return false;
+        return _apcQuery.HasComp(uid) || (_netBatteryQuery.HasComp(uid) && _dischargerQuery.HasComp(uid));
+    }
+
+    private void OnValidatePowerReceiver(Entity<ApcPowerReceiverComponent> ent, ref NetrunnerValidateHackEvent args)
+    {
+        if (args.Ability.Kind != NetrunnerHackKind.PowerCut)
+            return;
+        if (_apcQuery.HasComp(ent) || _netBatteryQuery.HasComp(ent)
+            || _smesQuery.HasComp(ent) || _powerSupplierQuery.HasComp(ent))
+            return;
+
+        args.Supported = true;
+        args.Device = ent;
+        args.Allowed = !ent.Comp.PowerDisabled
+            && _power.IsPowered((ent.Owner, ent.Comp))
+            && !_disruptionQuery.HasComp(ent);
+    }
+
+    private void OnApplyPowerReceiver(Entity<ApcPowerReceiverComponent> ent, ref NetrunnerApplyHackEvent args)
+    {
+        if (args.Ability.Kind != NetrunnerHackKind.PowerCut)
+            return;
+        if (_apcQuery.HasComp(ent) || _netBatteryQuery.HasComp(ent)
+            || _smesQuery.HasComp(ent) || _powerSupplierQuery.HasComp(ent)
+            || ent.Comp.PowerDisabled || !_power.IsPowered((ent.Owner, ent.Comp))
+            || _disruptionQuery.HasComp(ent))
+            return;
+
+        _power.SetPowerDisabled(ent.Owner, true, ent.Comp);
+        Suppress(ent.Owner, args.Ability);
+        args.Applied = true;
+    }
+
+    private void OnValidatePowerNode(Entity<PowerNetworkBatteryComponent> ent, ref NetrunnerValidateHackEvent args)
+    {
+        if (args.Ability.Kind is not (NetrunnerHackKind.PowerCut or NetrunnerHackKind.GridOverload))
+            return;
+        if (!IsHackablePowerNode(ent.Owner))
+            return;
+
+        args.Supported = true;
+        args.Device = ent;
+        if (_disruptionQuery.HasComp(ent))
+        {
+            args.Allowed = false;
+            return;
+        }
+
+        if (_apcQuery.TryComp(ent, out var apc))
+            args.Allowed = apc.MainBreakerEnabled;
+        else
+            args.Allowed = ent.Comp.CanDischarge;
+    }
+
+    private void OnApplyPowerNode(Entity<PowerNetworkBatteryComponent> ent, ref NetrunnerApplyHackEvent args)
+    {
+        if (args.Ability.Kind is not (NetrunnerHackKind.PowerCut or NetrunnerHackKind.GridOverload))
+            return;
+        if (!IsHackablePowerNode(ent.Owner) || _disruptionQuery.HasComp(ent))
+            return;
+
+        if (args.Ability.Kind == NetrunnerHackKind.GridOverload)
+        {
+            // Fish-edit: Перегрузка сети вызывает ЭМИ радиусом 4 клетки и отключает сам узел без его уничтожения.
+            _emp.EmpPulse(_transform.GetMapCoordinates(ent.Owner), 4f, 50000f, args.Ability.Duration, args.User);
+        }
+
+        if (_apcQuery.TryComp(ent, out var apc))
+        {
+            if (apc.MainBreakerEnabled)
+                _apc.ApcToggleBreaker(ent.Owner, apc, ent.Comp);
+            Suppress(ent.Owner, args.Ability);
+            args.Applied = true;
+            return;
+        }
+
+        if (ent.Comp.CanDischarge || args.Ability.Kind == NetrunnerHackKind.GridOverload)
+        {
+            ent.Comp.CanDischarge = false;
+            Suppress(ent.Owner, args.Ability);
+            args.Applied = true;
+        }
     }
 
     public override void Update(float frameTime)
@@ -497,8 +794,12 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             case NetrunnerHackKind.GripShock:
                 return _hands.TryDrop((target, null), checkActionBlocker: false);
             case NetrunnerHackKind.NeuralStatic:
-                _stamina.TakeStaminaDamage(target, ability.StaminaDamage, source: user, visual: false);
-                return true;
+                if (!_staminaQuery.TryComp(target, out var stamina) || stamina.Critical)
+                    return false;
+                var beforeStamina = stamina.StaminaDamage;
+                var wasCritical = stamina.Critical;
+                _stamina.TakeStaminaDamage(target, ability.StaminaDamage, stamina, source: user, visual: false);
+                return stamina.StaminaDamage > beforeStamina || (!wasCritical && stamina.Critical);
             case NetrunnerHackKind.ThermalSurge:
                 if (_temperatureQuery.TryComp(target, out var body) && body.HeatCapacity > 0)
                     return _temperature.ChangeHeat((target, body), ability.TemperatureIncrease * body.HeatCapacity, ignoreHeatResistance: true) > 0;
@@ -512,15 +813,17 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         }
     }
 
-    private bool TryGetDrainBattery(EntityUid target, out EntityUid device)
+    private bool TryGetDrainBattery(EntityUid target, out EntityUid device, out EntityUid researchTarget)
     {
         device = default;
+        researchTarget = target;
         if (_mechQuery.TryComp(target, out var mech))
         {
             if (mech.Broken || mech.Energy <= FixedPoint2.Zero || mech.MaxEnergy <= FixedPoint2.Zero
                 || mech.BatterySlot.ContainedEntity is not { } mechBattery)
                 return false;
             device = mechBattery;
+            researchTarget = target;
             return true;
         }
         var source = target;
@@ -534,12 +837,13 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             || _battery.GetCharge(battery.Value.Owner).Charge <= 0)
             return false;
         device = battery.Value.Owner;
+        researchTarget = source;
         return true;
     }
 
     private bool TryDrainBattery(EntityUid target, EntityUid device, float fraction)
     {
-        if (!TryGetDrainBattery(target, out var battery) || battery != device)
+        if (!TryGetDrainBattery(target, out var battery, out _) || battery != device)
             return false;
         if (_mechQuery.TryComp(target, out var mech) && !mech.Broken && mech.BatterySlot.ContainedEntity == device)
         {

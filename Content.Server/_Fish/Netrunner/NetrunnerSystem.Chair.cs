@@ -79,9 +79,9 @@ public sealed partial class NetrunnerSystem
         }
         implant.Comp.Connection = id;
         implant.Comp.NextConnectionCharge = _timing.CurTime + connectTime + chair.Comp.ChargeInterval;
-        // Fish-edit: Мгновенное подключение завершаем после сохранения идентификатора DoAfter.
+        // Fish-edit: Мгновенное подключение завершаем напрямую без обратного вызова обработчика события.
         if (!_doAfter.IsRunning(id))
-            OnConnected(implant, ref finished);
+            TryFinishConnection(implant, finished.Cancelled);
         Publish(implant);
         _ui.TryOpenUi(implant.Owner, NetrunnerUiKey.Terminal, user);
         return true;
@@ -114,9 +114,20 @@ public sealed partial class NetrunnerSystem
         if (args.Handled || ent.Comp.Connection != args.DoAfter.Id)
             return;
         args.Handled = true;
+        TryFinishConnection(ent, args.Cancelled);
+    }
+
+    private bool TryFinishConnection(Entity<NetrunnerImplantComponent> ent, bool cancelled)
+    {
+        if (ent.Comp.Connection == null)
+            return false;
         ent.Comp.Connection = null;
-        if (args.Cancelled || !TryCompleteConnection(ent))
+        if (cancelled || !TryCompleteConnection(ent))
+        {
             EndRemoteSession(ent);
+            return false;
+        }
+        return true;
     }
 
     /// <summary>Checks whether a pending chair connection can transition into an active remote session.</summary>
@@ -160,16 +171,33 @@ public sealed partial class NetrunnerSystem
                 && _relayMoverQuery.TryComp(user, out var relay) && relay.RelayEntity == remote);
     }
 
+    private bool IsAuthorizedStationGrid(EntityUid chair, EntityUid target)
+    {
+        var chairXform = Transform(chair);
+        var targetXform = Transform(target);
+        if (chairXform.MapID != targetXform.MapID)
+            return false;
+        if (chairXform.GridUid is not { } chairGrid || targetXform.GridUid is not { } targetGrid)
+            return false;
+        if (targetGrid == chairGrid)
+            return true;
+        // Fish-edit: Не даём креслу доступ к камерам шаттлов и других гридов вне основной станции.
+        return !_shuttleQuery.HasComp(chairGrid) && !_shuttleQuery.HasComp(targetGrid);
+    }
+
     private bool CanUseCamera(Entity<NetrunnerImplantComponent> ent, EntityUid camera)
     {
         return CanUseChair(ent) && !Terminating(camera) && !Paused(camera)
             && _cameraQuery.TryComp(camera, out var surveillance) && surveillance.Active
-            && !_disruptionQuery.HasComp(camera) && _eyeQuery.HasComp(camera)
+            && !_disruptionQuery.HasComp(camera) && !_empDisabledQuery.HasComp(camera)
+            && _eyeQuery.HasComp(camera)
             && _aiVisionQuery.TryComp(camera, out var vision) && vision.Enabled
             && (!vision.NeedsAnchoring || Transform(camera).Anchored)
             && _power.IsPowered((camera, null))
-            && _station.GetOwningStation(ent.Comp.Chair) is { } station
-            && _station.GetOwningStation(camera) == station;
+            && ent.Comp.Chair is { } chair
+            && _station.GetOwningStation(chair) is { } station
+            && _station.GetOwningStation(camera) == station
+            && IsAuthorizedStationGrid(chair, camera);
     }
 
     private bool StartRemoteView(Entity<NetrunnerImplantComponent> ent)
@@ -263,7 +291,7 @@ public sealed partial class NetrunnerSystem
         _transform.AttachToGridOrMap(remote);
         _mover.ResetCamera(user);
         ent.Comp.Camera = camera;
-        ent.Comp.NextCameraSwitch = _timing.CurTime + (ent.Comp.DebugMode ? TimeSpan.Zero : TimeSpan.FromSeconds(2));
+        ent.Comp.NextCameraSwitch = _timing.CurTime + (ent.Comp.DebugMode ? TimeSpan.Zero : TimeSpan.FromSeconds(0.2));
         Publish(ent);
         return true;
     }
@@ -321,6 +349,12 @@ public sealed partial class NetrunnerSystem
             return;
         if (ent.Comp.User is { } user && !Terminating(user))
         {
+            if (_userQuery.TryComp(user, out var userState) && userState.RemoteUiTarget != null)
+            {
+                userState.RemoteUiTarget = null;
+                userState.RemoteUiEndsAt = TimeSpan.Zero;
+                Dirty(user, userState);
+            }
             if (ent.Comp.JumpToChairAction is { } jumpAction)
             {
                 _actions.RemoveAction(user, jumpAction);

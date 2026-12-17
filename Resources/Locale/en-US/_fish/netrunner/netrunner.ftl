@@ -45,6 +45,10 @@ fish-netrunner-program-thermal-surge = Thermal surge
 fish-netrunner-program-battery-drain = Battery drain
 fish-netrunner-program-lock-airlock = Hold airlock
 fish-netrunner-program-erase-trace = Buffer purge
+fish-netrunner-program-port-breach = Port breach
+fish-netrunner-program-remote-console = Remote console access
+fish-netrunner-program-power-cut = Power cutoff
+fish-netrunner-program-grid-overload = Grid overload
 fish-netrunner-brand = CYBERSUN INDUSTRIES LLC / NEURAL SYSTEMS
 fish-netrunner-terminal-heading = NEURAL TERMINAL
 fish-netrunner-shop-heading = SCRIPT EXCHANGE
@@ -75,20 +79,21 @@ fish-netrunner-shop-visor-owned = Visor delivered
 fish-netrunner-shop-visor-hint = The visor divides cooldowns by 1.5 and shows mindshields. Body heat per activation doubles. One order per implant; delivery goes to a hand or the floor nearby.
 fish-netrunner-shop-upgrades = Implant expansions
 fish-netrunner-shop-programs = Scripts
-fish-netrunner-shop-earning = Starting credit: 12 links. Each successfully hacked new device grants 1 link. The chair compiles 1 link per quiet minute at up to 30% trace, capped at 20 per implant. Purchases remain in the implant.
+fish-netrunner-shop-earning = Starting credit: 5 links; Port breach is available for free in the shop. Each newly breached restricted console grants 1 link. The chair compiles 1 link per quiet minute at up to 30% trace, capped at 20 per implant. Purchases remain in the implant.
 fish-netrunner-shop-memory = +{ $gain } RAM · { $price } links
 fish-netrunner-shop-speed = Acceleration { $gain }% · { $price } links
 fish-netrunner-shop-hardware = Memory: { $ram } RAM · Expansions: { $memory }/{ $maxMemory }
     Acceleration: { $speed }/{ $maxSpeed } · Activation time: { $percent }% of original
 fish-netrunner-shop-owned = Purchased
 fish-netrunner-shop-buy = Buy · { $price } links
+fish-netrunner-shop-buy-free = Free
 fish-netrunner-shop-stats = RAM: { $ram } · Trace: { $trace }% · Activation: { $cast } s · Cooldown: { $cooldown } s
 fish-netrunner-shop-unavailable = Purchase unavailable. Check your balance and upgrade limits, and finish any current activation.
 fish-netrunner-combat-warning = Your electronics have been subjected to network interference!
 fish-netrunner-weapon-jammed = The weapon's electronic controller is temporarily locked.
 fish-netrunner-uplink-name = Netrunner kit
     .suffix = Fish
-fish-netrunner-uplink-description = An implant with 12 initial neural links, a chair board, a jacket and a Cybersun instruction sheet. Scripts, memory expansions, accelerators and the visor are purchased in a separate shop. The chair provides a mobile camera view, faster memory recovery and link compilation. Interference leaves a trace and heats the body.
+fish-netrunner-uplink-description = An implant with 5 initial neural links and a free Port breach action, a chair board, a jacket and a Cybersun quick guide. Scripts, memory expansions, accelerators and the visor are purchased in a separate shop. The chair provides a mobile station camera view, faster memory recovery and link compilation. Interference leaves a trace and heats the body.
 
 ent-FishNetrunnerImplant = netrunner implant
     .desc = A compact neural interface with a miniature cooling assembly.
@@ -217,35 +222,39 @@ ent-FishActionNetrunnerEraseTrace = buffer purge
     .desc = Clears successful netrunner intervention traces detectable by a forensic scanner on a visible object. The operator's journal remains intact.
     .suffix = Fish
 
+ent-FishActionNetrunnerPortBreach = port breach
+    .desc = Local breach of a restricted-access console. Temporarily strips access restrictions for 60 seconds with sparks like an access breaker and awards 1 neural link per unique console. Local only.
+    .suffix = Fish
+
+ent-FishActionNetrunnerRemoteConsole = remote console access
+    .desc = Remotely opens a powered console interface using the netrunner's own access credentials.
+    .suffix = Fish
+
+ent-FishActionNetrunnerPowerCut = power cut
+    .desc = Cuts power to a target machine, APC, or substation for 10 seconds. Does not affect generators or SMES units.
+    .suffix = Fish
+
+ent-FishActionNetrunnerGridOverload = grid overload
+    .desc = Triggers a 4-tile EMP pulse from an APC or substation and trips the power node offline without destroying it.
+    .suffix = Fish
+
 fish-netrunner-manual-content =
-    { "[head=1]" }Manual: Neural Terminal[/head]
+    { "[head=1]" }Netrunner Quick Guide[/head]
     ================================================
-    Thank you for purchasing the [bold]Neural Terminal[/bold] kit from [bold]Cybersun Industries LLC[/bold]!
+    Short reference for the [bold]Cybersun Neural Terminal[/bold].
 
-    { "[head=2]" }1. Contents and installation[/head]
-    The kit includes an implanter, a neural interface chair board, a coolant pack, this holographic manual, and a corporate jacket (delivered separately from the box). Metal, cable, manipulators and power must be obtained separately. Install the implant and invoke the neural terminal interface. A new implant starts with no purchased scripts and receives [bold]12 neural links[/bold] once. Open [bold]Script shop[/bold] to download programs and expansions into quick access.
+    { "[head=2]" }1. Getting started & neural links[/head]
+    - Inject the implant and open the terminal UI. You start with [bold]5 links[/bold], and the manual [bold]Port breach[/bold] action is free in the shop.
+    - Use [bold]Port breach[/bold] up close on restricted-access consoles: it strips access restrictions (like an emag) and grants [bold]+1 link[/bold] per unique console.
+    - A powered chair also compiles [bold]1 link per minute[/bold] at up to 30% trace (up to 20 per implant).
+    - Buy scripts, memory (+2 RAM, up to 18), activation accelerators ([bold]+15%[/bold] per level, up to 45%) and the [bold]Visor[/bold] (26 links: 1.5x faster cooldowns and highlights borgs/IPCs/mindshields, but doubles heating) in the shop.
 
-    { "[head=2]" }2. Hardware expansions[/head]
-    Three memory expansions each add [bold]2 RAM[/bold] (max [bold]18 RAM[/bold]). Three activation accelerators each remove [bold]10%[/bold] of base activation time (max [bold]30%[/bold]). Successive upgrades of the same type cost [bold]6, 10 and 14 links[/bold]. Added memory starts empty and fills during recovery. Neural overload always requires at least 4 seconds to activate.
-    The [bold]netrunner visor[/bold] costs [bold]26 links[/bold] (one order per implant). Worn over the eyes, it divides cooldowns by 1.5, doubles body heating per activation and outlines genuine mindshield wearers, cyborgs, and IPCs with a blue-cyan contour.
+    { "[head=2]" }2. Local & remote hacking[/head]
+    - Local scripts require line of sight (5–6 m); walls block connections. Taking damage, losing sight or interacting with surroundings cancels activation.
+    - For remote work, build the [bold]netrunner chair[/bold] (frame, board, 5 steel, 5 cable, 2 manipulators), power it and buckle in. It emits a quiet hum, speeds up RAM recovery (0.4/s) and trace decay (0.3%/s).
+    - From the chair you can view cameras on your station (shuttles and CentComm are excluded), but [bold]remote hacking takes 2x longer[/bold]. Port breach cannot be used remotely.
 
-    { "[head=2]" }3. Local operation[/head]
-    Select a purchased script and a visible compatible target (6 m range for infrastructure, 5 m for most combat scripts, 6 m center for area blackout). Walls block local connections.
-    Movement does not cancel activation while the target stays in sight; damage, losing the target, or interacting with your surroundings cancels execution. An interrupted script's cooldown is capped at [bold]4 seconds[/bold]. Baseline recovery is 1 RAM every 10 seconds after an 8-second delay.
-
-    { "[head=2]" }4. Chair and netrunner eye[/head]
-    Assemble a machine frame with the board, [bold]5 steel, 5 cable and 2 manipulators[/bold], anchor and power it, then sit in the chair. Connection takes 5 seconds and 1 RAM, switches view to the [bold]netrunner eye[/bold] at the nearest camera and enables [bold]Jump to chair[/bold].
-    Guide the eye through bulkheads with ordinary movement effort. Working cameras on your station and the area around your chair provide vision; uncovered areas show static. Visible objects can be examined in eye mode. Scripts cancel if the target leaves vision or enters static. Minimizing the terminal interface preserves the connection; use [bold]Disconnect[/bold] or unbuckle to exit.
-
-    { "[head=2]" }5. Cooling and neural links[/head]
-    A powered chair restores [bold]0.4 RAM/s[/bold], decays trace by [bold]0.3%/s[/bold], and consumes 1 RAM upkeep every 20 seconds. Each newly hacked device grants [bold]1 neural link[/bold] once. Quiet operation at up to 30% trace compiles 1 link per 60 seconds (up to 20 per implant). Credits, scripts and upgrades survive extraction.
-
-    { "[head=2]" }6. Script compatibility[/head]
-    { "[bold]" }Infrastructure:[/bold] Open airlock opens a powered unbolted airlock; Hold airlock prevents opening a closed airlock for 12 s without changing bolts. Both actions are recorded in the airlock's access log (readable with a log probe). Disrupt camera disables a camera for 20 s. Area blackout suppresses powered lights in a 7 m radius for 5 minutes.
-    { "[bold]" }Covert:[/bold] Disrupt suit sensors (20 s), Disrupt headset (15 s), and Buffer purge (clears successful intervention traces on the target; airlock records also expire over time).
-    { "[bold]" }Combat:[/bold] Short circuit (electric damage and 5 s knockdown on borgs or IPCs), Motor interference (35% slow for 7 s on borgs, IPCs or mindshielded), Optical glitch (3 s blindness on borgs, IPCs or HUD glasses), Lock energy weapon (6 s), Grip shock, Neural static (30 stamina damage on IPCs or mindshielded), Thermal surge (+12 °C ignoring heat resistance, or 20 heat damage on borgs), Battery drain (up to 30% on borgs, IPCs or energy weapons).
-    { "[bold]" }Neural overload[/bold] requires a genuine mindshield: 6 s activation, 6 s paralysis, 10 RAM, 90% trace, 150 s cooldown; leaves no target warning or audit, but follows normal trace alert thresholds.
-
-    { "[head=2]" }7. Operating risks[/head]
-    Your body remains vulnerable in the chair. Every activation heats the body by [bold]0.135 °C per RAM[/bold] normally and [bold]0.27 °C per RAM[/bold] with the visor. Interruption does not undo heat already applied. Use a [bold]coolant pack[/bold] to rapidly cool the body down to 20 °C.
-    Some scripts allow up to 4 RAM deficit (RAM stops at 0 while the deficit and rapid bursts cause bleeding, brief paralysis and extra trace). Trace thresholds of 30 and 60% may broadcast warnings on the binary channel, while reaching 90% also reveals the operator's or chair's nearest beacon location. Cybersun Industries LLC does not guarantee concealment during combat use.
+    { "[head=2]" }3. Risks: heat & trace[/head]
+    - Every script heats your body (use the [bold]coolant pack[/bold] to cool down) and raises [bold]trace[/bold].
+    - Reaching [bold]30%[/bold] and [bold]60%[/bold] trace may send warnings on the binary channel; [bold]90%[/bold] reveals the operator's or chair's nearest beacon.
+    - Check each script's exact cost and effects in the [bold]Script shop[/bold].

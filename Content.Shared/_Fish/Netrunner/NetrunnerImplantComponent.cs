@@ -8,11 +8,17 @@ namespace Content.Shared._Fish.Netrunner;
 [RegisterComponent]
 public sealed partial class NetrunnerImplantComponent : Component
 {
+    /// <summary>Base maximum RAM capacity before memory expansions.</summary>
     [DataField] public float MaxRam = 12;
+    /// <summary>Maximum RAM deficit allowed when starting overload-capable programs.</summary>
     [DataField] public float MaxOverload = 4;
+    /// <summary>Idle RAM recovery rate per second outside a powered chair.</summary>
     [DataField] public float RamPerSecond = 0.1f;
+    /// <summary>Passive trace decay rate per second outside a powered chair.</summary>
     [DataField] public float TracePerSecond = 0.1f;
+    /// <summary>Delay after program completion before RAM begins regenerating.</summary>
     [DataField] public TimeSpan RecoveryDelay = TimeSpan.FromSeconds(8);
+    /// <summary>Global cooldown applied between consecutive program activations.</summary>
     [DataField] public TimeSpan GlobalCooldown = TimeSpan.FromSeconds(3);
     /// <summary>Administrative demonstration mode with free, instant programs.</summary>
     [DataField] public bool DebugMode;
@@ -24,9 +30,10 @@ public sealed partial class NetrunnerImplantComponent : Component
     [DataField] public int VisorPrice = 26;
     /// <summary>Prevents duplicate physical visor purchases from one implant.</summary>
     [ViewVariables] public bool VisorPurchased;
+    /// <summary>Catalog of program prototypes supported by this implant.</summary>
     [DataField] public List<ProtoId<NetrunnerAbilityPrototype>> Abilities = new();
     /// <summary>Initial credit, granted once when this implant is first installed.</summary>
-    [DataField] public int StartingLinks = 12;
+    [DataField] public int StartingLinks = 5;
     /// <summary>Maximum number of memory expansion purchases.</summary>
     [DataField] public int MaxMemoryUpgrades = 3;
     /// <summary>RAM capacity added by each memory expansion, initially empty.</summary>
@@ -34,7 +41,7 @@ public sealed partial class NetrunnerImplantComponent : Component
     /// <summary>Maximum number of activation acceleration purchases.</summary>
     [DataField] public int MaxSpeedUpgrades = 3;
     /// <summary>Additive cast time reduction per acceleration purchase.</summary>
-    [DataField] public float SpeedPerUpgrade = 0.1f;
+    [DataField] public float SpeedPerUpgrade = 0.15f;
     /// <summary>Price of the first hardware upgrade.</summary>
     [DataField] public int UpgradeBaseCost = 6;
     /// <summary>Price increase for each subsequent upgrade of the same type.</summary>
@@ -51,51 +58,80 @@ public sealed partial class NetrunnerImplantComponent : Component
     public readonly HashSet<ProtoId<NetrunnerAbilityPrototype>> UnlockedAbilities = new();
     /// <summary>Devices already used to earn a research credit.</summary>
     public readonly HashSet<EntityUid> ResearchedDevices = new();
+    /// <summary>Current available RAM.</summary>
     [ViewVariables] public float Ram;
+    /// <summary>Current network trace percentage (0 to 100).</summary>
     [ViewVariables] public float Trace;
     /// <summary>Prevents resource resets when the implant is removed and installed again.</summary>
     public bool ResourcesInitialized;
+    /// <summary>Currently implanted operator entity, if installed.</summary>
     public EntityUid? User;
+    /// <summary>Simulation time of the last resource update tick.</summary>
     public TimeSpan LastUpdate;
+    /// <summary>Simulation time when RAM regeneration is allowed to resume.</summary>
     public TimeSpan RecoverAt;
+    /// <summary>Simulation time when the global cooldown expires.</summary>
     public TimeSpan ReadyAt;
+    /// <summary>Simulation time of the most recent completed program.</summary>
     public TimeSpan LastHackAt;
+    /// <summary>Number of rapid consecutive hacks used to compute overload severity.</summary>
     public int BurstCount;
+    /// <summary>Highest trace alert tier already delivered for the current spike.</summary>
     public int TraceTier;
+    /// <summary>Earliest time the next non-location trace alert may be broadcast.</summary>
     public TimeSpan NextTraceAlertAt;
+    /// <summary>Per-program cooldown expiration timestamps.</summary>
     public readonly Dictionary<ProtoId<NetrunnerAbilityPrototype>, TimeSpan> Cooldowns = new();
+    /// <summary>Action entities currently granted to the operator.</summary>
     public readonly List<EntityUid> GrantedActions = new();
+    /// <summary>Bounded personal log of recent hack attempts and results.</summary>
     public readonly List<NetrunnerLogEntry> Journal = new();
+    /// <summary>Active in-flight hack context, if any.</summary>
     public NetrunnerPendingHack? Pending;
+    /// <summary>Pending chair connection DoAfter identifier, if connecting.</summary>
     public DoAfterId? Connection;
+    /// <summary>Connected netrunner chair entity, if buckled and linked.</summary>
     public EntityUid? Chair;
+    /// <summary>Camera entity currently focused by the remote eye, if any.</summary>
     public EntityUid? Camera;
     /// <summary>Mobile, nonphysical viewer controlled through the body.</summary>
     public EntityUid? RemoteEye;
     /// <summary>Temporary action granted while connected to a netrunner chair.</summary>
     public EntityUid? JumpToChairAction;
-    /// <summary>The body's original eye settings, restored on disconnection.</summary>
+    /// <summary>The body's original eye target, restored on disconnection.</summary>
     public EntityUid? OriginalEyeTarget;
+    /// <summary>The body's original DrawFov flag, restored on disconnection.</summary>
     public bool OriginalDrawFov;
     /// <summary>Next passive compilation credit deadline.</summary>
     public TimeSpan NextLinkAt;
+    /// <summary>Next chair upkeep RAM/trace charge timestamp.</summary>
     public TimeSpan NextConnectionCharge;
+    /// <summary>Earliest time the operator may switch cameras again.</summary>
     public TimeSpan NextCameraSwitch;
+    /// <summary>Next scheduled terminal UI refresh timestamp.</summary>
     public TimeSpan NextUiUpdate;
 }
 
 /// <summary>One in-flight program and its fixed execution context.</summary>
 public sealed class NetrunnerPendingHack
 {
+    /// <summary>Prototype identifier of the running program.</summary>
     public required ProtoId<NetrunnerAbilityPrototype> Ability;
+    /// <summary>Primary entity selected as the program target.</summary>
     public required EntityUid Target;
+    /// <summary>Specific component or battery entity validated for execution.</summary>
     public required EntityUid Device;
+    /// <summary>Canonical entity tracked for research rewards and device audits.</summary>
+    public required EntityUid ResearchTarget;
+    /// <summary>Viewer entity from which line of sight is continuously checked.</summary>
     public required EntityUid Origin;
+    /// <summary>Expected completion timestamp of the DoAfter.</summary>
     public required TimeSpan FinishesAt;
     /// <summary>Fixed location chosen for an area activation.</summary>
     public EntityCoordinates? AreaCoordinates;
     /// <summary>Candidate lights gathered once, then validated again at completion.</summary>
     public List<EntityUid>? AreaTargets;
+    /// <summary>DoAfter identifier associated with this pending hack.</summary>
     public DoAfterId? DoAfter;
 }
 
@@ -103,6 +139,7 @@ public sealed class NetrunnerPendingHack
 [DataDefinition]
 public sealed partial class NetrunnerGrantBundleItemEvent : EntityEventArgs
 {
+    /// <summary>Entity prototype to spawn and place in the buyer's hands or at their feet.</summary>
     [DataField(required: true)]
     public EntProtoId Prototype;
 }

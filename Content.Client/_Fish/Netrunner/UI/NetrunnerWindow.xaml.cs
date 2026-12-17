@@ -30,6 +30,8 @@ public sealed partial class NetrunnerWindow : FancyWindow
         {
             if (Cameras[args.ItemIndex].Metadata is NetEntity camera)
                 CameraSelected?.Invoke(camera);
+            // Fish-edit: Снимаем выделение сразу после клика, чтобы повторный выбор камеры срабатывал с первого нажатия.
+            Cameras.ClearSelected();
         };
         Refresh.OnPressed += _ => RefreshRequested?.Invoke();
         Disconnect.OnPressed += _ => DisconnectRequested?.Invoke();

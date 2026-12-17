@@ -71,6 +71,7 @@ public sealed partial class NetrunnerShopWindow : FancyWindow
                 _rows.Add(program.Ability, row);
             }
             row.Buy.Text = program.Owned ? _loc.GetString("fish-netrunner-shop-owned")
+                : program.Price <= 0 ? _loc.GetString("fish-netrunner-shop-buy-free")
                 : _loc.GetString("fish-netrunner-shop-buy", ("price", program.Price));
             row.Buy.Disabled = program.Owned || !state.CanBuy || !state.DebugMode && state.NeuralLinks < program.Price;
             row.Stats.SetMessage(_loc.GetString("fish-netrunner-shop-stats", ("ram", Round(program.RamCost)),
@@ -160,8 +161,10 @@ public sealed partial class NetrunnerShopWindow : FancyWindow
     private static ProgramCategory GetCategory(NetrunnerHackKind kind) => kind switch
     {
         NetrunnerHackKind.OpenAirlock or NetrunnerHackKind.LockAirlock or NetrunnerHackKind.DisableCamera
-            or NetrunnerHackKind.DisableLight => ProgramCategory.Infrastructure,
+            or NetrunnerHackKind.DisableLight or NetrunnerHackKind.PowerCut or NetrunnerHackKind.GridOverload
+            => ProgramCategory.Infrastructure,
         NetrunnerHackKind.DisableSensors or NetrunnerHackKind.DisableHeadset or NetrunnerHackKind.EraseTrace
+            or NetrunnerHackKind.PortBreach or NetrunnerHackKind.RemoteConsole
             => ProgramCategory.Covert,
         _ => ProgramCategory.Combat,
     };

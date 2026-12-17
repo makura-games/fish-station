@@ -115,12 +115,16 @@ public sealed partial class NetrunnerSystem
     }
 
     /// <summary>Returns the effective, bounded activation duration for a purchased program.</summary>
-    public TimeSpan GetCastTime(Entity<NetrunnerImplantComponent> ent, NetrunnerAbilityPrototype ability)
+    public TimeSpan GetCastTime(Entity<NetrunnerImplantComponent> ent, NetrunnerAbilityPrototype ability, bool remote = false)
     {
         if (ent.Comp.DebugMode)
             return TimeSpan.Zero;
         var seconds = ability.CastTime.TotalSeconds * GetCastMultiplier(ent);
-        return TimeSpan.FromSeconds(Math.Max(seconds, ability.MinCastTime.TotalSeconds));
+        seconds = Math.Max(seconds, ability.MinCastTime.TotalSeconds);
+        // Fish-edit: Удалённый взлом через кресло и камеры занимает в 2 раза больше времени.
+        if (remote)
+            seconds *= 2.0;
+        return TimeSpan.FromSeconds(seconds);
     }
 
     private bool CanPurchase(Entity<NetrunnerImplantComponent> ent, EntityUid user)

@@ -4,11 +4,17 @@ namespace Content.Shared._Fish.Netrunner;
 [RegisterComponent]
 public sealed partial class NetrunnerChairComponent : Component
 {
+    /// <summary>DoAfter duration required to link into the chair's camera interface.</summary>
     [DataField] public TimeSpan ConnectTime = TimeSpan.FromSeconds(5);
+    /// <summary>Interval between periodic upkeep RAM and trace charges while connected.</summary>
     [DataField] public TimeSpan ChargeInterval = TimeSpan.FromSeconds(20);
+    /// <summary>Initial RAM cost paid upon completing chair connection.</summary>
     [DataField] public float ConnectionCost = 1;
+    /// <summary>Initial trace added upon completing chair connection.</summary>
     [DataField] public float ConnectionTrace = 3;
+    /// <summary>Periodic RAM cost required to maintain an active chair connection.</summary>
     [DataField] public float UpkeepCost = 1;
+    /// <summary>Periodic trace added on each chair upkeep tick.</summary>
     [DataField] public float UpkeepTrace = 1;
     /// <summary>Idle RAM regeneration while the cooling unit is powered.</summary>
     [DataField] public float RamPerSecond = 0.4f;

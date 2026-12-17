@@ -28,6 +28,10 @@
     - FishNetrunnerBatteryDrain
     - FishNetrunnerLockAirlock
     - FishNetrunnerEraseTrace
+    - FishNetrunnerPortBreach
+    - FishNetrunnerRemoteConsole
+    - FishNetrunnerPowerCut
+    - FishNetrunnerGridOverload
   - type: UserInterface
     interfaces:
       enum.NetrunnerUiKey.Terminal:
@@ -201,6 +205,12 @@
     noRot: true
   - type: ApcPowerReceiver
     powerLoad: 1000
+  - type: AmbientOnPowered
+  - type: AmbientSound
+    range: 5
+    volume: -6
+    sound:
+      path: /Audio/Ambience/Objects/anomaly_generator.ogg
   - type: ExtensionCableReceiver
   - type: Strap
     position: Stand

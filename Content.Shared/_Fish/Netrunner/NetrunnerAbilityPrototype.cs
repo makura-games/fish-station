@@ -22,6 +22,8 @@ public sealed partial class NetrunnerAbilityPrototype : IPrototype
     [DataField] public TimeSpan Cooldown = TimeSpan.FromSeconds(15);
     [DataField] public float Range = 6;
     [DataField] public bool AllowOverload = true;
+    /// <summary>Requires direct physical proximity and cannot be run via a chair or remote eye.</summary>
+    [DataField] public bool LocalOnly;
     /// <summary>Permanent unlock price in neural links.</summary>
     [DataField] public int LinkCost = 3;
     /// <summary>Minimum activation time after all purchased accelerators.</summary>
@@ -60,6 +62,10 @@ public enum NetrunnerHackKind : byte
     BatteryDrain,
     LockAirlock,
     EraseTrace,
+    PortBreach,
+    RemoteConsole,
+    PowerCut,
+    GridOverload,
 }
 
 public static class NetrunnerProgramNames
@@ -82,6 +88,10 @@ public static class NetrunnerProgramNames
         NetrunnerHackKind.BatteryDrain => "fish-netrunner-program-battery-drain",
         NetrunnerHackKind.LockAirlock => "fish-netrunner-program-lock-airlock",
         NetrunnerHackKind.EraseTrace => "fish-netrunner-program-erase-trace",
+        NetrunnerHackKind.PortBreach => "fish-netrunner-program-port-breach",
+        NetrunnerHackKind.RemoteConsole => "fish-netrunner-program-remote-console",
+        NetrunnerHackKind.PowerCut => "fish-netrunner-program-power-cut",
+        NetrunnerHackKind.GridOverload => "fish-netrunner-program-grid-overload",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 }
@@ -119,6 +129,7 @@ public record struct NetrunnerValidateHackEvent(EntityUid User, NetrunnerAbility
     public bool Supported;
     public bool Allowed;
     public EntityUid? Device;
+    public EntityUid? ResearchTarget;
 }
 
 /// <summary>Applies an already validated program and reports whether it took effect.</summary>
