@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Shared._Fish.Netrunner; // Fish-edit: Проверка удалённого доступа к консоли нетраннера.
 using Content.Shared.ActionBlocker;
 using Content.Shared.Administration.Logs;
 using Content.Shared.CCVar;
@@ -72,6 +73,7 @@ namespace Content.Shared.Interaction
         [Dependency] private SharedPlayerRateLimitManager _rateLimit = default!;
         [Dependency] private TagSystem _tagSystem = default!;
         [Dependency] private UseDelaySystem _useDelay = default!;
+        [Dependency] private NetrunnerDisruptionSystem _netrunnerDisruption = default!; // Fish-edit: Удалённый доступ к консоли нетраннера.
 
         [Dependency] private EntityQuery<IgnoreUIRangeComponent> _ignoreUiRangeQuery = default!;
         [Dependency] private EntityQuery<FixturesComponent> _fixtureQuery = default!;
@@ -172,7 +174,7 @@ namespace Content.Shared.Interaction
             // As long as range>0, the UI frame updates should have auto-closed the UI if it is out of range.
             DebugTools.Assert(range <= 0 || UiRangeCheck(ev.Actor, ev.Target, range));
 
-            if (range <= 0 && !IsAccessible(ev.Actor, ev.Target))
+            if (range <= 0 && !IsAccessible(ev.Actor, ev.Target) && !_netrunnerDisruption.HasActiveRemoteUi(ev.Actor, ev.Target)) // Fish-edit: Разрешаем удалённый BUI нетраннера.
             {
                 ev.Cancel();
                 return;
@@ -207,7 +209,7 @@ namespace Content.Shared.Interaction
             if (target.Comp.ParentUid == user.Owner)
                 return true;
 
-            return InRangeAndAccessible(user, target, range) || _ignoreUiRangeQuery.HasComp(user);
+            return InRangeAndAccessible(user, target, range) || _ignoreUiRangeQuery.HasComp(user) || _netrunnerDisruption.HasActiveRemoteUi(user, target); // Fish-edit: Разрешаем удалённый BUI нетраннера.
         }
 
         /// <summary>
