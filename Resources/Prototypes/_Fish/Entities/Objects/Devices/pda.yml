@@ -48,9 +48,24 @@
   components:
   - type: Sprite
     sprite: _Fish/Objects/Devices/pda.rsi
+    layers:
+    - map: [ "enum.PdaVisualLayers.Base" ]
+      state: "pda-investigative"
+    - state: "light_overlay"
+      map: [ "enum.PdaVisualLayers.Flashlight" ]
+      shader: "unshaded"
+      visible: false
+    - state: "id_inserted"
+      map: [ "enum.PdaVisualLayers.IdLight" ]
+      shader: "unshaded"
+      visible: false
   - type: Icon
     sprite: _Fish/Objects/Devices/pda.rsi
     state: pda-investigative
+  - type: Item
+    sprite: _Sunrise/Objects/Devices/pda.rsi
+  - type: Clothing
+    sprite: _Sunrise/Objects/Devices/pda.rsi
   - type: Appearance
     appearanceDataInit:
       enum.PdaVisuals.PdaType:
