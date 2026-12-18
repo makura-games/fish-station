@@ -4,8 +4,8 @@ meta:
   engineVersion: 289.0.3
   forkId: ""
   forkVersion: ""
-  time: 12/18/2026 21:50:54
-  entityCount: 813
+  time: 12/18/2026 22:27:04
+  entityCount: 818
 maps: []
 grids:
 - 2
@@ -250,6 +250,8 @@ entities:
       - 380
       - 551
       - 538
+      - 792
+      - 793
     missingComponents:
     - AccessReader
   - uid: 548
@@ -264,8 +266,22 @@ entities:
       - 562
       - 541
       - 542
+      - 817
+      - 816
+      - 815
     missingComponents:
     - AccessReader
+  - uid: 814
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 2.5,3.5
+    - type: DeviceList
+      devices:
+      - 793
+      - 792
+      - 379
 - proto: AirCanister
   entities:
   - uid: 256
@@ -428,6 +444,33 @@ entities:
     - type: DeviceNetwork
       deviceLists:
       - 381
+  - uid: 815
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -3.5,-6.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 548
+  - uid: 816
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 0.5,-6.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 548
+  - uid: 817
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 4.5,-6.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 548
 - proto: APCBasic
   entities:
   - uid: 468
@@ -3091,6 +3134,7 @@ entities:
     - type: DeviceNetwork
       deviceLists:
       - 381
+      - 814
 - proto: FishClothingNeckHomelander
   entities:
   - uid: 501
@@ -3690,6 +3734,10 @@ entities:
     - type: Transform
       parent: 2
       pos: 0.5,4.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 381
+      - 814
     - type: AtmosPipeColor
       color: '#4169E1FF'
 - proto: GasVentScrubber
@@ -3755,6 +3803,10 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 0.5,5.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 381
+      - 814
     - type: AtmosPipeColor
       color: '#CD5C5CFF'
 - proto: GeneratorWallmountAPU
@@ -3929,6 +3981,17 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 6.5,2.5
+- proto: HolopadBluespace
+  entities:
+  - uid: 818
+    components:
+    - type: MetaData
+      name: блюспейс голопад Рыба-Меч
+    - type: Transform
+      parent: 2
+      pos: 0.5,-0.5
+    missingComponents:
+    - AccessReader
 - proto: JetpackSSFMarineFilled
   entities:
   - uid: 6
@@ -4226,6 +4289,18 @@ entities:
       storage: 261
 - proto: PlasmaWindoorNukeopLocked
   entities:
+  - uid: 441
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 1.5,-7.5
+  - uid: 442
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 1.5,-8.5
   - uid: 520
     components:
     - type: Transform
@@ -6183,18 +6258,4 @@ entities:
       parent: 20
     - type: Physics
       canCollide: False
-- proto: Windoor
-  entities:
-  - uid: 441
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 1.5,-7.5
-  - uid: 442
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 1.5,-8.5
 ...
