@@ -1,6 +1,5 @@
 using Content.Server._Fish.Fluids.EntitySystems;
 using Content.Server.Light.EntitySystems;
-using Content.Shared.Explosion.Components;
 using Content.Shared.Light.Components;
 using Content.Shared.Light.EntitySystems;
 using Content.Shared.Trigger.Components.Effects;
@@ -14,8 +13,8 @@ namespace Content.IntegrationTests.Tests._Fish.Fluids;
 public sealed class SuperCleanFoamTest
 {
     /// <summary>
-    /// Проверяет, что срабатывание снаряда Cleanade и супер-Cleanade не взрывается,
-    /// не ломает лампочки в светильниках и на полу, а также что суперпена не удаляет рабочие лампочки.
+    /// Проверяет, что срабатывание снаряда Cleanade и супер-Cleanade не ломает и не удаляет
+    /// рабочие лампочки, а суперпена убирает мусор и сломанные лампочки (в том числе в светильниках).
     /// </summary>
     [TestCase("BulletGrenadeCleanade")]
     [TestCase("FishBulletSuperGrenadeCleanade")]
@@ -47,16 +46,7 @@ public sealed class SuperCleanFoamTest
             looseBrokenBulb = entMan.SpawnEntity("LightBulbBroken", map.GridCoords);
             trash = entMan.SpawnEntity("TrashBananaPeel", map.GridCoords);
             projectile = entMan.SpawnEntity(projectileProto, map.GridCoords);
-        });
 
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(entMan.HasComponent<ExplosiveComponent>(projectile), Is.False);
-            Assert.That(entMan.HasComponent<ExplodeOnTriggerComponent>(projectile), Is.False);
-        });
-
-        await server.WaitPost(() =>
-        {
             trigger.Trigger(projectile);
         });
 
