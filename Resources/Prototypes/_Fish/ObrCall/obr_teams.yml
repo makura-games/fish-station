@@ -94,10 +94,10 @@
   account: Cargo
   priorityTag: DockFishCBURN
   sortOrder: 40
-  # 11 точек РХБЗЗ на centcomm.yml (кнопка вызова РХБЗЗ).
+  # 11 точек РХБЗЗ на centcomm.yml (1 лидер + 10 оперативников).
   cryoRoleSpawners:
-  - spawner: RandomHumanoidSpawnerCBURNUnit
-    roleKey: CBURN
+  - spawner: FishRandomHumanoidSpawnerCBURNLeader
+    roleKey: CBURNLeader
   - spawner: RandomHumanoidSpawnerCBURNUnit
     roleKey: CBURN
   - spawner: RandomHumanoidSpawnerCBURNUnit

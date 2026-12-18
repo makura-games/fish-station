@@ -34,24 +34,22 @@ public sealed partial class ObrCallSystem
             return false;
         }
 
-        var pointsByRole = CollectCryoSpawnPoints(centcommGrid);
-        if (pointsByRole.Count == 0)
+        var (pointsBySpawner, pointsByRole) = CollectCryoSpawnPoints(centcommGrid);
+        if (pointsBySpawner.Count == 0 && pointsByRole.Count == 0)
         {
             Fail(console, actor, Loc.GetString("obr-call-error-no-cryo-spawns"), purchaseMode: false);
             return false;
         }
 
+        var usedPoints = new HashSet<EntityUid>();
         var spawned = new List<EntityUid>();
         foreach (var entry in team.CryoRoleSpawners)
         {
-            if (!pointsByRole.TryGetValue(entry.RoleKey, out var points) || points.Count == 0)
+            if (!TryTakeFreeCryoPoint(entry, pointsBySpawner, pointsByRole, usedPoints, out var point))
             {
                 _sawmill.Warning($"OBR cryo: no free CentComm spawn point for role {entry.RoleKey} ({entry.Spawner})");
                 continue;
             }
-
-            var point = points[0];
-            points.RemoveAt(0);
 
             if (!TrySpawnCryoMember(entry.Spawner, Transform(point).Coordinates, mission, out var member))
             {
@@ -96,32 +94,98 @@ public sealed partial class ObrCallSystem
         return true;
     }
 
-    private Dictionary<string, List<EntityUid>> CollectCryoSpawnPoints(EntityUid centcommGrid)
+    private static bool TryTakeFreeCryoPoint(
+        ObrCryoRoleSpawner entry,
+        Dictionary<string, List<EntityUid>> pointsBySpawner,
+        Dictionary<string, List<EntityUid>> pointsByRole,
+        HashSet<EntityUid> usedPoints,
+        out EntityUid point)
+    {
+        // Сначала берём точку с точным прототипом отряда (Amber/Red/Gamma/CBURN), чтобы не спавнить в чужой комнате.
+        if (pointsBySpawner.TryGetValue(entry.Spawner.Id, out var exactPoints) &&
+            TryTakeFirstUnusedPoint(exactPoints, usedPoints, out point))
+        {
+            return true;
+        }
+
+        // Фолбэк по RoleKey для совместимости с нестандартными картами/тестами.
+        if (pointsByRole.TryGetValue(entry.RoleKey, out var rolePoints) &&
+            TryTakeFirstUnusedPoint(rolePoints, usedPoints, out point))
+        {
+            return true;
+        }
+
+        point = default;
+        return false;
+    }
+
+    private static bool TryTakeFirstUnusedPoint(
+        List<EntityUid> candidates,
+        HashSet<EntityUid> usedPoints,
+        out EntityUid point)
+    {
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var candidate = candidates[i];
+            if (!usedPoints.Add(candidate))
+                continue;
+
+            candidates.RemoveAt(i);
+            point = candidate;
+            return true;
+        }
+
+        point = default;
+        return false;
+    }
+
+    private (Dictionary<string, List<EntityUid>> BySpawner, Dictionary<string, List<EntityUid>> ByRole) CollectCryoSpawnPoints(EntityUid centcommGrid)
     {
         var roleBySpawner = BuildCryoRoleLookup();
-        var result = new Dictionary<string, List<EntityUid>>();
+        var bySpawner = new Dictionary<string, List<EntityUid>>();
+        var byRole = new Dictionary<string, List<EntityUid>>();
+        var centcommMapId = TryComp(centcommGrid, out TransformComponent? gridXform)
+            ? gridXform.MapID
+            : MapId.Nullspace;
+
         var query = EntityQueryEnumerator<SpawnOnTriggerComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var spawn, out var xform))
         {
-            if (xform.GridUid != centcommGrid)
+            var onCentComm = centcommMapId != MapId.Nullspace
+                ? xform.MapID == centcommMapId && (xform.GridUid is not { } gridUid || !HasComp<ObrCalledShuttleComponent>(gridUid))
+                : xform.GridUid == centcommGrid;
+
+            if (!onCentComm)
                 continue;
 
-            if (!roleBySpawner.TryGetValue(spawn.Proto.Id, out var roleKey))
+            var protoId = spawn.Proto.Id;
+            if (!roleBySpawner.TryGetValue(protoId, out var roleKey))
                 continue;
 
-            if (!result.TryGetValue(roleKey, out var list))
+            if (!bySpawner.TryGetValue(protoId, out var spawnerList))
             {
-                list = new List<EntityUid>();
-                result[roleKey] = list;
+                spawnerList = new List<EntityUid>();
+                bySpawner[protoId] = spawnerList;
             }
 
-            list.Add(uid);
+            spawnerList.Add(uid);
+
+            if (!byRole.TryGetValue(roleKey, out var roleList))
+            {
+                roleList = new List<EntityUid>();
+                byRole[roleKey] = roleList;
+            }
+
+            roleList.Add(uid);
         }
 
-        foreach (var list in result.Values)
+        foreach (var list in bySpawner.Values)
             list.Sort((a, b) => a.CompareTo(b));
 
-        return result;
+        foreach (var list in byRole.Values)
+            list.Sort((a, b) => a.CompareTo(b));
+
+        return (bySpawner, byRole);
     }
 
     /// <summary>
