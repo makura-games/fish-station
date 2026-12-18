@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server.Fluids.EntitySystems;
+using Content.Server._Fish.NPC.Queries; // Fish-edit - консидере́шн целей Бипски
 using Content.Server.Hands.Systems;
 using Content.Server.NPC.Queries;
 using Content.Server.NPC.Queries.Considerations;
@@ -375,6 +376,12 @@ public sealed partial class NPCUtilitySystem : EntitySystem
                 {
                     return HasComp<StunnedComponent>(targetUid) ? 1f : 0f;
                 }
+            // Fish-start - Бипски: розыск СБ и МШ после EMAG поверх фракционных целей
+            case FishBeepskyTargetCon:
+            {
+                return IsFishBeepskyTarget(owner, targetUid) ? 1f : 0f;
+            }
+            // Fish-end
             case TurretTargetingCon:
                 {
                     if (!TryComp<TurretTargetSettingsComponent>(owner, out var turretTargetSettings) ||
