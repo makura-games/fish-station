@@ -60,12 +60,19 @@ public sealed class ObrCallIntegrationTests
             Assert.That(proto.Index(CburnId).StationCost, Is.EqualTo(200000));
 
             Assert.That(proto.Index(AmberId).CryoRoleSpawners, Has.Count.EqualTo(7));
-            Assert.That(proto.Index(RedId).CryoRoleSpawners, Has.Count.EqualTo(7));
-            Assert.That(proto.Index(GammaId).CryoRoleSpawners, Has.Count.EqualTo(7));
+            var redSpawners = proto.Index(RedId).CryoRoleSpawners;
+            Assert.That(redSpawners, Has.Count.EqualTo(8));
+            Assert.That(redSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
+
+            var gammaSpawners = proto.Index(GammaId).CryoRoleSpawners;
+            Assert.That(gammaSpawners, Has.Count.EqualTo(8));
+            Assert.That(gammaSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
+
             var cburnSpawners = proto.Index(CburnId).CryoRoleSpawners;
-            Assert.That(cburnSpawners, Has.Count.EqualTo(11));
+            Assert.That(cburnSpawners, Has.Count.EqualTo(12));
             Assert.That(cburnSpawners.Count(s => s.Spawner == "FishRandomHumanoidSpawnerCBURNLeader"), Is.EqualTo(1));
             Assert.That(cburnSpawners.Count(s => s.Spawner == "RandomHumanoidSpawnerCBURNUnit"), Is.EqualTo(10));
+            Assert.That(cburnSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
         });
 
         await pair.CleanReturnAsync();
@@ -74,7 +81,7 @@ public sealed class ObrCallIntegrationTests
     [Test]
     public async Task TryGetCentCommGrid_StandaloneCentCommPrefersNonShuttleGrid()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var entMan = server.EntMan;
         var mapSys = server.System<MapSystem>();
@@ -99,7 +106,12 @@ public sealed class ObrCallIntegrationTests
 
             Assert.That(obrSys.TryGetCentCommGrid(out var resolvedGrid), Is.True);
             Assert.That(resolvedGrid, Is.EqualTo(mainGrid.Owner));
+
+            entMan.DeleteEntity(station);
+            mapSys.DeleteMap(mapId);
         });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]

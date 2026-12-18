@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Server.Humanoid.Components;
 using Content.Server.Humanoid.Systems;
 using Content.Server.StationEvents.Components;
@@ -43,13 +44,16 @@ public sealed partial class ObrCallSystem
 
         var usedPoints = new HashSet<EntityUid>();
         var spawned = new List<EntityUid>();
+        Vector2? teamAnchorWorldPos = null;
         foreach (var entry in team.CryoRoleSpawners)
         {
-            if (!TryTakeFreeCryoPoint(entry, pointsBySpawner, pointsByRole, usedPoints, out var point))
+            if (!TryTakeFreeCryoPoint(entry, pointsBySpawner, pointsByRole, usedPoints, teamAnchorWorldPos, out var point))
             {
                 _sawmill.Warning($"OBR cryo: no free CentComm spawn point for role {entry.RoleKey} ({entry.Spawner})");
                 continue;
             }
+
+            teamAnchorWorldPos ??= _transform.GetWorldPosition(point);
 
             if (!TrySpawnCryoMember(entry.Spawner, Transform(point).Coordinates, mission, out var member))
             {
@@ -94,23 +98,24 @@ public sealed partial class ObrCallSystem
         return true;
     }
 
-    private static bool TryTakeFreeCryoPoint(
+    private bool TryTakeFreeCryoPoint(
         ObrCryoRoleSpawner entry,
         Dictionary<string, List<EntityUid>> pointsBySpawner,
         Dictionary<string, List<EntityUid>> pointsByRole,
         HashSet<EntityUid> usedPoints,
+        Vector2? anchorWorldPos,
         out EntityUid point)
     {
-        // Сначала берём точку с точным прототипом отряда (Amber/Red/Gamma/CBURN), чтобы не спавнить в чужой комнате.
+        // Сначала берём точку с точным прототипом отряда; для общих сущностей (например, борг) выбираем ближайшую к лидеру отряда.
         if (pointsBySpawner.TryGetValue(entry.Spawner.Id, out var exactPoints) &&
-            TryTakeFirstUnusedPoint(exactPoints, usedPoints, out point))
+            TryTakeBestUnusedPoint(exactPoints, usedPoints, anchorWorldPos, out point))
         {
             return true;
         }
 
         // Фолбэк по RoleKey для совместимости с нестандартными картами/тестами.
         if (pointsByRole.TryGetValue(entry.RoleKey, out var rolePoints) &&
-            TryTakeFirstUnusedPoint(rolePoints, usedPoints, out point))
+            TryTakeBestUnusedPoint(rolePoints, usedPoints, anchorWorldPos, out point))
         {
             return true;
         }
@@ -119,24 +124,45 @@ public sealed partial class ObrCallSystem
         return false;
     }
 
-    private static bool TryTakeFirstUnusedPoint(
+    private bool TryTakeBestUnusedPoint(
         List<EntityUid> candidates,
         HashSet<EntityUid> usedPoints,
+        Vector2? anchorWorldPos,
         out EntityUid point)
     {
+        var bestIndex = -1;
+        var bestDistSq = float.MaxValue;
+
         for (var i = 0; i < candidates.Count; i++)
         {
             var candidate = candidates[i];
-            if (!usedPoints.Add(candidate))
+            if (usedPoints.Contains(candidate))
                 continue;
 
-            candidates.RemoveAt(i);
-            point = candidate;
-            return true;
+            if (anchorWorldPos == null)
+            {
+                bestIndex = i;
+                break;
+            }
+
+            var distSq = (_transform.GetWorldPosition(candidate) - anchorWorldPos.Value).LengthSquared();
+            if (distSq < bestDistSq)
+            {
+                bestDistSq = distSq;
+                bestIndex = i;
+            }
         }
 
-        point = default;
-        return false;
+        if (bestIndex < 0)
+        {
+            point = default;
+            return false;
+        }
+
+        point = candidates[bestIndex];
+        usedPoints.Add(point);
+        candidates.RemoveAt(bestIndex);
+        return true;
     }
 
     private (Dictionary<string, List<EntityUid>> BySpawner, Dictionary<string, List<EntityUid>> ByRole) CollectCryoSpawnPoints(EntityUid centcommGrid)
@@ -216,24 +242,29 @@ public sealed partial class ObrCallSystem
         EntProtoId spawnerProto,
         EntityCoordinates coordinates,
         string mission,
-        out EntityUid humanoid)
+        out EntityUid member)
     {
-        humanoid = default;
+        member = default;
 
         if (!_prototypes.TryIndex(spawnerProto, out EntityPrototype? proto))
             return false;
 
         var spawnerName = _factory.GetComponentName<RandomHumanoidSpawnerComponent>();
-        if (!proto.Components.TryGetValue(spawnerName, out var entry))
-            return false;
+        if (proto.Components.TryGetValue(spawnerName, out var entry))
+        {
+            var spawner = (RandomHumanoidSpawnerComponent)entry.Component;
+            if (spawner.SettingsPrototypeId is not { } settingsId)
+                return false;
 
-        var spawner = (RandomHumanoidSpawnerComponent)entry.Component;
-        if (spawner.SettingsPrototypeId is not { } settingsId)
-            return false;
+            member = _randomHumanoid.SpawnRandomHumanoid(settingsId, coordinates, proto.Name);
+        }
+        else
+        {
+            // Прямой спавн сущностей без RandomHumanoidSpawnerComponent (например, борг PlayerBorgChassisERTBattery).
+            member = Spawn(spawnerProto, coordinates);
+        }
 
-        humanoid = _randomHumanoid.SpawnRandomHumanoid(settingsId, coordinates, proto.Name);
-
-        var target = EnsureComp<ObrMissionTargetComponent>(humanoid);
+        var target = EnsureComp<ObrMissionTargetComponent>(member);
         target.Mission = mission;
         return true;
     }

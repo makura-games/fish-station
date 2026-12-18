@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/12/2026 23:16:09
-  entityCount: 15109
+  entityCount: 15112
 maps:
 - 1
 grids:
@@ -75671,6 +75671,17 @@ entities:
       proto: FishRandomHumanoidSpawnerCBURNLeader
       keysIn:
       - trigger
+  - uid: 15112
+    components:
+    - type: MetaData
+      name: Киборг РХБЗЗ
+    - type: Transform
+      parent: 2
+      pos: 22.5,-43.5
+    - type: SpawnOnTrigger
+      proto: PlayerBorgChassisERTBattery
+      keysIn:
+      - trigger
 - proto: SpawnPointCentcommBartender
   entities:
   - uid: 3818
@@ -76027,6 +76038,28 @@ entities:
       pos: 15.5,-68.5
     - type: SpawnOnTrigger
       proto: RandomHumanoidSpawnerERTLeaderRed
+      keysIn:
+      - trigger
+  - uid: 15110
+    components:
+    - type: MetaData
+      name: Киборг ОБР Гамма
+    - type: Transform
+      parent: 2
+      pos: 7.5,-72.5
+    - type: SpawnOnTrigger
+      proto: PlayerBorgChassisERTBattery
+      keysIn:
+      - trigger
+  - uid: 15111
+    components:
+    - type: MetaData
+      name: Киборг ОБР Красный
+    - type: Transform
+      parent: 2
+      pos: 15.5,-68.5
+    - type: SpawnOnTrigger
+      proto: PlayerBorgChassisERTBattery
       keysIn:
       - trigger
 - proto: SpawnPointERTMedical
