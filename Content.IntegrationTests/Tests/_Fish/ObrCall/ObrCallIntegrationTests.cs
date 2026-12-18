@@ -1,5 +1,14 @@
+using System.Linq;
+using Content.IntegrationTests.Pair;
 using Content.Server._Fish.ObrCall;
+using Content.Server.Shuttles.Components;
+using Content.Server.Station.Systems;
 using Content.Shared._Fish.ObrCall;
+using Content.Shared._Sunrise.Shuttles;
+using Robust.Server.GameObjects;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Fish.ObrCall;
@@ -51,9 +60,55 @@ public sealed class ObrCallIntegrationTests
             Assert.That(proto.Index(CburnId).StationCost, Is.EqualTo(200000));
 
             Assert.That(proto.Index(AmberId).CryoRoleSpawners, Has.Count.EqualTo(7));
-            Assert.That(proto.Index(RedId).CryoRoleSpawners, Has.Count.EqualTo(7));
-            Assert.That(proto.Index(GammaId).CryoRoleSpawners, Has.Count.EqualTo(7));
-            Assert.That(proto.Index(CburnId).CryoRoleSpawners, Has.Count.EqualTo(11));
+            var redSpawners = proto.Index(RedId).CryoRoleSpawners;
+            Assert.That(redSpawners, Has.Count.EqualTo(8));
+            Assert.That(redSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
+
+            var gammaSpawners = proto.Index(GammaId).CryoRoleSpawners;
+            Assert.That(gammaSpawners, Has.Count.EqualTo(8));
+            Assert.That(gammaSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
+
+            var cburnSpawners = proto.Index(CburnId).CryoRoleSpawners;
+            Assert.That(cburnSpawners, Has.Count.EqualTo(12));
+            Assert.That(cburnSpawners.Count(s => s.Spawner == "FishRandomHumanoidSpawnerCBURNLeader"), Is.EqualTo(1));
+            Assert.That(cburnSpawners.Count(s => s.Spawner == "RandomHumanoidSpawnerCBURNUnit"), Is.EqualTo(10));
+            Assert.That(cburnSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TryGetCentCommGrid_StandaloneCentCommPrefersNonShuttleGrid()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var mapSys = server.System<MapSystem>();
+        var stationSys = server.System<StationSystem>();
+        var obrSys = server.System<ObrCallSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            mapSys.CreateMap(out var mapId);
+            var shuttleGrid = mapSys.CreateGridEntity(mapId);
+            mapSys.SetTile(shuttleGrid, Vector2i.Zero, new Tile(1));
+            entMan.EnsureComponent<ShuttleComponent>(shuttleGrid);
+            entMan.EnsureComponent<CentCommShuttleComponent>(shuttleGrid);
+
+            var mainGrid = mapSys.CreateGridEntity(mapId);
+            mapSys.SetTile(mainGrid, new Vector2i(0, 0), new Tile(1));
+            mapSys.SetTile(mainGrid, new Vector2i(5, 5), new Tile(1));
+
+            var station = entMan.Spawn("NanotrasenCentralCommand");
+            stationSys.AddGridToStation(station, shuttleGrid);
+            stationSys.AddGridToStation(station, mainGrid);
+
+            Assert.That(obrSys.TryGetCentCommGrid(out var resolvedGrid), Is.True);
+            Assert.That(resolvedGrid, Is.EqualTo(mainGrid.Owner));
+
+            entMan.DeleteEntity(station);
+            mapSys.DeleteMap(mapId);
         });
 
         await pair.CleanReturnAsync();
