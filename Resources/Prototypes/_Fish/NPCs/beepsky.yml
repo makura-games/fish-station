@@ -1,0 +1,76 @@
+# Fish: поведение Бипски. Структура повторяет MeleeAttackTargetCompound, но сервис цели
+# использует FishBeepskyTargets (розыск СБ и МШ после EMAG), а не ванильный NearbyMeleeTargets.
+- type: htnCompound
+  id: FishBeepskyCompound
+  branches:
+  - tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:UtilityOperator
+        proto: FishBeepskyTargets
+    - !type:HTNPrimitiveTask
+      operator: !type:SpeakOperator
+        speech: !type:LocalizedSetSpeakOperatorSpeech
+          lineSet: FishBeepskyPhrases
+        hidden: false
+        cooldownID: fish-beepsky-speak
+        cooldown: 20
+    - !type:HTNCompoundTask
+      task: FishBeepskyAttackCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: IdleCompound
+
+- type: htnCompound
+  id: FishBeepskyAttackCompound
+  branches:
+  - preconditions:
+    - !type:KeyExistsPrecondition
+      key: Target
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MoveToOperator
+        shutdownState: PlanFinished
+        pathfindInPlanning: true
+        removeKeyOnFinish: false
+        targetKey: TargetCoordinates
+        pathfindKey: TargetPathfind
+        rangeKey: MeleeRange
+    - !type:HTNPrimitiveTask
+      operator: !type:MeleeOperator
+        targetKey: Target
+      preconditions:
+      - !type:KeyExistsPrecondition
+        key: Target
+      - !type:TargetInRangePrecondition
+        targetKey: Target
+        rangeKey: MeleeRange
+      services:
+      - !type:UtilityService
+        id: FishBeepskyService
+        proto: FishBeepskyTargets
+        key: Target
+
+- type: utilityQuery
+  id: FishBeepskyTargets
+  query:
+  - !type:ComponentQuery
+    components:
+    - type: MobState
+    - type: Damageable
+  considerations:
+  - !type:FishBeepskyTargetCon
+    curve: !type:BoolCurve
+  - !type:TargetIsAliveCon
+    curve: !type:BoolCurve
+  - !type:TargetIsVisibleCon
+    curve: !type:BoolCurve
+  - !type:TargetDistanceCon
+    curve: !type:PresetCurve
+      preset: TargetDistance
+  - !type:TargetHealthCon
+    curve: !type:PresetCurve
+      preset: TargetHealth
+  - !type:TargetAccessibleCon
+    curve: !type:BoolCurve
+  - !type:TargetInLOSOrCurrentCon
+    curve: !type:BoolCurve

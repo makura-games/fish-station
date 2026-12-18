@@ -1,0 +1,62 @@
+# Fish: Officer Beepsky — автономный робот безопасности.
+# Здоровье (порог 120) и стамина наследуются от MobSiliconBase — те же, что у медицинского бота (MobMedibot).
+- type: entity
+  parent: MobSiliconBase
+  id: FishOfficerBeepsky
+  name: officer beepsky
+  description: A security bot with a stun baton and no sense of humour. It is the law.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Mobs/Silicon/Bots/fishbeepsky.rsi
+    state: fishbeepsky
+  - type: NpcFactionMember
+    factions:
+    - NanoTrasen
+  - type: Access
+    tags:
+    - BasicSilicon
+    - Security
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4.5
+    baseSprintSpeed: 4.5
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        enum.ToggleableVisuals.Layer:
+          True: {state: fishbeepsky-anim-baton}
+          False: {state: fishbeepsky}
+  - type: CombatMode
+  - type: FishBeepsky
+  # Встроенная стан-дубинка: урон выносливости 20, интервал атак 1 секунда (attackRate 1).
+  # bluntStaminaDamageFactor 0 — чтобы физический урон не добавлял стамину сверх положенных 20.
+  - type: MeleeWeapon
+    attackRate: 1
+    range: 1.5
+    angle: 60
+    animation: WeaponArcThrust
+    wideAnimationRotation: -135
+    bluntStaminaDamageFactor: 0
+    soundHit:
+      path: /Audio/Weapons/egloves.ogg
+    damage:
+      types:
+        Blunt: 0
+  - type: StaminaDamageOnHit
+    damage: 20
+    sound: /Audio/Weapons/egloves.ogg
+  - type: HTN
+    rootTask:
+      task: FishBeepskyCompound
+  - type: Construction
+    graph: FishBeepskyBot
+    node: bot
+  - type: InteractionPopup
+    interactSuccessString: fish-beepsky-petting-success
+    interactFailureString: fish-beepsky-petting-failure
+    interactSuccessSound:
+      path: /Audio/Ambience/Objects/periodic_beep.ogg
+  - type: Vocalizer
+  - type: DatasetVocalizer
+    dataset: FishBeepskyPhrases

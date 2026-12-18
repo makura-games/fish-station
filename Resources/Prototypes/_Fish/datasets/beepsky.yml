@@ -1,0 +1,7 @@
+# Fish: обычные реплики Бипски. Секретная фраза («ОПРС для меня шутка») сюда не входит —
+# она произносится один раз при EMAG (FishBeepskyServerSystem).
+- type: localizedDataset
+  id: FishBeepskyPhrases
+  values:
+    prefix: fish-beepsky-phrase-
+    count: 4
