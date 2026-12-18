@@ -1,4 +1,3 @@
-# Fish: рецепт сборки Бипски в строительном меню (как у остальных ботов).
 - type: construction
   parent: BaseRobot
   id: FishBeepsky

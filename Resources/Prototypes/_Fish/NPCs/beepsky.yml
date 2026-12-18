@@ -1,5 +1,4 @@
-# Fish: поведение Бипски. Структура повторяет MeleeAttackTargetCompound, но сервис цели
-# использует FishBeepskyTargets (розыск СБ и МШ после EMAG), а не ванильный NearbyMeleeTargets.
+# Fish-edit: Поведение Бипски использует отдельный utility query FishBeepskyTargets для выбора целей.
 - type: htnCompound
   id: FishBeepskyCompound
   branches:
@@ -20,6 +19,7 @@
     - !type:HTNCompoundTask
       task: IdleCompound
 
+# Fish-edit: План атаки выбранной цели.
 - type: htnCompound
   id: FishBeepskyAttackCompound
   branches:
@@ -50,6 +50,7 @@
         proto: FishBeepskyTargets
         key: Target
 
+# Fish-edit: Запрос выбора целей для Бипски.
 - type: utilityQuery
   id: FishBeepskyTargets
   query:

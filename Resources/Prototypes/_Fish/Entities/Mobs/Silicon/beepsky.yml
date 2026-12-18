@@ -1,5 +1,4 @@
-# Fish: Officer Beepsky — автономный робот безопасности.
-# Здоровье (порог 120) и стамина наследуются от MobSiliconBase — те же, что у медицинского бота (MobMedibot).
+# Fish-edit: Офицер Бипски, автономный робот безопасности со здоровьем и стаминой как у MobSiliconBase.
 - type: entity
   parent: MobSiliconBase
   id: FishOfficerBeepsky
@@ -29,8 +28,7 @@
           False: {state: fishbeepsky}
   - type: CombatMode
   - type: FishBeepsky
-  # Встроенная стан-дубинка: урон выносливости 20, интервал атак 1 секунда (attackRate 1).
-  # bluntStaminaDamageFactor 0 — чтобы физический урон не добавлял стамину сверх положенных 20.
+  # Fish-edit: Оглушающая атака дубинкой наносит 20 урона по стамине за удар.
   - type: MeleeWeapon
     attackRate: 1
     range: 1.5
