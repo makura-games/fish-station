@@ -67,76 +67,38 @@ public sealed partial class SiliconVoiceSystem : EntitySystem
         if (!_playerManager.TryGetSessionByEntity(args.Actor, out var session))
             return;
 
-        // Fish-edit - серверная проверка управления и доступности голоса
+        // Fish-start - серверная проверка управления и доступности голоса вынесена в partial форка
+        // Validate the voice prototype exists and player can use it
+        // if (!CanUseVoice(uid, component, args.VoiceId, session))
+        // {
+        //     if (!ProtoMan.TryIndex<TTSVoicePrototype>(args.VoiceId, out var voicePrototype))
+        //     {
+        //         _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), uid, args.Actor, PopupType.MediumCaution);
+        //         return;
+        //     }
+        //
+        //     if (voicePrototype.SponsorOnly)
+        //     {
+        //         _popup.PopupEntity(Loc.GetString("borg-voice-popup-sponsor-only"), uid, args.Actor, PopupType.MediumCaution);
+        //         return;
+        //     }
+        // }
+        //
+        // // Get the voice prototype for the success message
+        // if (!ProtoMan.TryIndex<TTSVoicePrototype>(args.VoiceId, out var voice))
+        //     return;
+        //
+        // // Set the new voice
+        // component.SelectedVoiceId = args.VoiceId;
+        // Dirty(uid, component);
+        //
+        // _popup.PopupEntity(Loc.GetString("borg-voice-popup-changed", ("voice", Loc.GetString(voice.Name))), uid, args.Actor, PopupType.Medium);
+        //
+        // // Update UI
+        // var state = CreateVoiceChangeState(uid, component, session);
+        // _uiSystem.SetUiState(uid, BorgVoiceUiKey.Key, state);
         TryChangeVoice(uid, args.VoiceId, session, component, popup: true);
-    }
-
-    /// <summary>
-    /// Пытается сменить TTS-голос сущности, которой управляет указанная сессия.
-    /// </summary>
-    public bool TryChangeVoice(
-        EntityUid uid,
-        string voiceId,
-        ICommonSession session,
-        BorgVoiceComponent? component = null,
-        bool popup = false)
-    {
-        if (!Resolve(uid, ref component, false))
-            return false;
-
-        // Fish-start - нельзя сменить голос чужой сущности поддельным запросом
-        if (session.AttachedEntity != uid)
-            return false;
         // Fish-end
-
-        if (!CanUseVoice(uid, component, voiceId, session))
-        {
-            if (!popup)
-                return false;
-
-            if (!ProtoMan.TryIndex<TTSVoicePrototype>(voiceId, out var rejected))
-            {
-                _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), uid, uid, PopupType.MediumCaution);
-                return false;
-            }
-
-            if (rejected.SponsorOnly)
-            {
-                _popup.PopupEntity(Loc.GetString("borg-voice-popup-sponsor-only"), uid, uid, PopupType.MediumCaution);
-                return false;
-            }
-
-            // Fish-edit - отказ без установки голоса, если он скрыт whitelist, blacklist или roundStart
-            _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), uid, uid, PopupType.MediumCaution);
-            return false;
-        }
-
-        if (!ProtoMan.TryIndex<TTSVoicePrototype>(voiceId, out var voice))
-            return false;
-
-        component.SelectedVoiceId = voiceId;
-        Dirty(uid, component);
-
-        // Fish-start - выбранный голос пишется и в TTS, чтобы речь, радио и шёпот брали одно значение
-        if (TryComp<TTSComponent>(uid, out var tts))
-        {
-            tts.VoicePrototypeId = voiceId;
-            Dirty(uid, tts);
-        }
-        // Fish-end
-
-        if (popup)
-        {
-            _popup.PopupEntity(
-                Loc.GetString("borg-voice-popup-changed", ("voice", Loc.GetString(voice.Name))),
-                uid,
-                uid,
-                PopupType.Medium);
-        }
-
-        var state = CreateVoiceChangeState(uid, component, session);
-        _uiSystem.SetUiState(uid, BorgVoiceUiKey.Key, state);
-        return true;
     }
 
     private void OnBorgVoiceStartup(EntityUid uid, BorgVoiceComponent component, ref MapInitEvent args)

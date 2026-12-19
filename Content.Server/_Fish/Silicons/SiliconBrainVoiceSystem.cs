@@ -11,15 +11,17 @@ namespace Content.Server._Fish.Silicons;
 /// </summary>
 public sealed partial class SiliconBrainVoiceSystem : EntitySystem
 {
-    private static readonly ProtoId<TTSVoicePrototype> DefaultVoice = "Portal2FactCore";
-
     [Dependency] private IGameTiming _timing = default!;
+
+    private static readonly ProtoId<TTSVoicePrototype> DefaultVoice = "Portal2FactCore";
 
     public override void Initialize()
     {
         base.Initialize();
 
-        // Широкие подписки: направленные события MMI и корпуса уже заняты SharedBorgSystem.
+        // Широкие подписки обязательны: EventBus допускает только одну направленную
+        // подписку на пару компонента и события, а MMIComponent и BorgChassisComponent
+        // уже заняты SharedBorgSystem.
         SubscribeLocalEvent<EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<EntRemovedFromContainerMessage>(OnRemoved);
     }
@@ -63,23 +65,43 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
 
     private void CopyVoice(EntityUid from, EntityUid to)
     {
-        if (!TryComp<BorgVoiceComponent>(from, out var source) || source.SelectedVoiceId == null)
+        if (!TryGetVoice(from, out var voiceId))
         {
-            if (TryComp<BorgVoiceComponent>(to, out _))
+            if (HasComp<BorgVoiceComponent>(to) || HasComp<TTSComponent>(to))
                 SetVoice(to, DefaultVoice);
             return;
         }
 
-        SetVoice(to, source.SelectedVoiceId.Value);
+        SetVoice(to, voiceId);
+    }
+
+    private bool TryGetVoice(EntityUid uid, out ProtoId<TTSVoicePrototype> voiceId)
+    {
+        // Выбранный голос лежит в BorgVoice, если компонент есть.
+        if (TryComp<BorgVoiceComponent>(uid, out var borgVoice) && borgVoice.SelectedVoiceId is { } selected)
+        {
+            voiceId = selected;
+            return true;
+        }
+
+        // Человеческий мозг наследует TTS от BaseItem и не имеет BorgVoice.
+        if (TryComp<TTSComponent>(uid, out var tts) && tts.VoicePrototypeId is { } speechVoice)
+        {
+            voiceId = speechVoice;
+            return true;
+        }
+
+        voiceId = default;
+        return false;
     }
 
     private void SetVoice(EntityUid uid, ProtoId<TTSVoicePrototype> voiceId)
     {
-        if (!TryComp<BorgVoiceComponent>(uid, out var voice))
-            return;
-
-        voice.SelectedVoiceId = voiceId;
-        Dirty(uid, voice);
+        if (TryComp<BorgVoiceComponent>(uid, out var voice))
+        {
+            voice.SelectedVoiceId = voiceId;
+            Dirty(uid, voice);
+        }
 
         if (!TryComp<TTSComponent>(uid, out var tts))
             return;

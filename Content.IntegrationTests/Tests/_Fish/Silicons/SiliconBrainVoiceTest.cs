@@ -189,6 +189,64 @@ public sealed class SiliconBrainVoiceTest : GameTest
         await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(session, previous));
     }
 
+    [Test]
+    public async Task HumanBrainVoiceSurvivesMmiTransfer()
+    {
+        var session = Pair.Player!;
+        var previous = session.AttachedEntity;
+        EntityUid brain = default;
+        EntityUid mmi = default;
+        var inserted = false;
+        var changed = false;
+        var ejected = false;
+        var reinserted = false;
+        string? brainVoiceAfterChange = null;
+        string? mmiVoiceAfterChange = null;
+        string? extractedBrainVoice = null;
+        string? resetMmiVoice = null;
+        string? restoredMmiVoice = null;
+
+        await Server.WaitPost(() =>
+        {
+            brain = SSpawn("OrganHumanBrain");
+            mmi = SSpawn("MMI");
+
+            Assert.That(SEntMan.HasComponent<BorgVoiceComponent>(brain), Is.False);
+            Assert.That(SEntMan.HasComponent<TTSComponent>(brain), Is.True);
+
+            inserted = Server.System<ItemSlotsSystem>().TryInsert(mmi, "brain_slot", brain, null);
+            Server.PlayerMan.SetAttachedEntity(session, mmi);
+            changed = Server.System<SiliconVoiceSystem>().TryChangeVoice(mmi, PickedVoice, session);
+            brainVoiceAfterChange = SComp<TTSComponent>(brain).VoicePrototypeId;
+            mmiVoiceAfterChange = SComp<BorgVoiceComponent>(mmi).SelectedVoiceId;
+
+            ejected = Server.System<ItemSlotsSystem>().TryEject(mmi, "brain_slot", null, out _);
+            extractedBrainVoice = SComp<TTSComponent>(brain).VoicePrototypeId;
+            resetMmiVoice = SComp<BorgVoiceComponent>(mmi).SelectedVoiceId;
+
+            reinserted = Server.System<ItemSlotsSystem>().TryInsert(mmi, "brain_slot", brain, null);
+            restoredMmiVoice = SComp<BorgVoiceComponent>(mmi).SelectedVoiceId;
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(inserted, Is.True);
+                Assert.That(changed, Is.True);
+                Assert.That(brainVoiceAfterChange, Is.EqualTo("Portal2FactCore"));
+                Assert.That(mmiVoiceAfterChange, Is.EqualTo(PickedVoice));
+                Assert.That(ejected, Is.True);
+                Assert.That(extractedBrainVoice, Is.EqualTo(PickedVoice));
+                Assert.That(resetMmiVoice, Is.EqualTo("Portal2FactCore"));
+                Assert.That(reinserted, Is.True);
+                Assert.That(restoredMmiVoice, Is.EqualTo(PickedVoice));
+            });
+        });
+
+        await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(session, previous));
+    }
+
     private void AssertHasVoiceSelection(EntityUid uid)
     {
         Assert.That(SEntMan.HasComponent<BorgVoiceComponent>(uid), Is.True);
