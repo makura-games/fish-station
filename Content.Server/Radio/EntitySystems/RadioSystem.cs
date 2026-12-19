@@ -92,12 +92,18 @@ public sealed partial class RadioSystem : SharedRadioSystem
     {
         // Sunrise added start - применяем общую санитизацию IC-сообщений
         if (!TrySanitizeRadioMessage(messageSource, ref message))
-            return false; // Fish-edit: Возвращаем статус доставки.
+            // Fish-start: Возвращаем статус доставки.
+            // return;
+            return false;
+            // Fish-end
         // Sunrise added end
 
         // TODO if radios ever garble / modify messages, feedback-prevention needs to be handled better than this.
         if (!_messages.Add(message))
-            return false; // Fish-edit: Возвращаем статус доставки.
+            // Fish-start: Возвращаем статус доставки.
+            // return;
+            return false;
+            // Fish-end
 
         var evt = new TransformSpeakerNameEvent(messageSource, MetaData(messageSource).EntityName);
         RaiseLocalEvent(messageSource, evt);

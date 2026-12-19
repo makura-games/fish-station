@@ -1,5 +1,8 @@
 using Content.Shared._Fish.Ipc;
 using Content.Shared._Fish.Netrunner;
+using Content.Shared._Sunrise.Biocode;
+using Content.Shared.ActionBlocker;
+using Content.Shared.Administration.Managers;
 using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
 using Content.Shared.Emp;
@@ -87,9 +90,14 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TagSystem _tag = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private ActivatableUISystem _activatableUi = default!;
+    [Dependency] private ActionBlockerSystem _actionBlocker = default!;
+    [Dependency] private ISharedAdminManager _adminManager = default!;
+    [Dependency] private BiocodeSystem _biocode = default!;
     [Dependency] private MechSystem _mech = default!;
     [Dependency] private VehicleSystem _vehicle = default!;
     [Dependency] private EntityQuery<AccessReaderComponent> _accessReaderQuery = default!;
+    [Dependency] private EntityQuery<BiocodeComponent> _biocodeQuery = default!;
     [Dependency] private EntityQuery<NetrunnerPortBreachComponent> _portBreachQuery = default!;
     [Dependency] private EntityQuery<ApcComponent> _apcQuery = default!;
     [Dependency] private EntityQuery<ApcPowerReceiverComponent> _powerReceiverQuery = default!;
@@ -593,11 +601,46 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         {
             args.Supported = true;
             args.Device = ent;
-            args.Allowed = _power.IsPowered((ent.Owner, null))
-                && _activatableUiQuery.TryComp(ent.Owner, out var activatable)
-                && activatable.Key != null
-                && _ui.HasUi(ent.Owner, activatable.Key);
+            args.Allowed = CanOpenRemoteConsole(args.User, ent.Owner, out _, silent: true);
         }
+    }
+
+    private bool CanOpenRemoteConsole(EntityUid user, EntityUid target, out ActivatableUIComponent activatable, bool silent)
+    {
+        activatable = default!;
+        if (!_power.IsPowered((target, null))
+            || !_activatableUiQuery.TryComp(target, out var uiComp)
+            || uiComp.Key == null
+            || !_ui.HasUi(target, uiComp.Key))
+            return false;
+
+        if (uiComp.AdminOnly && !_adminManager.IsAdmin(user))
+            return false;
+
+        if (uiComp.RequiresComplex && !_actionBlocker.CanComplexInteract(user))
+            return false;
+
+        if (uiComp.InHandsOnly)
+            return false;
+
+        if (uiComp.SingleUser && uiComp.CurrentSingleUser != null && uiComp.CurrentSingleUser != user)
+            return false;
+
+        if (_biocodeQuery.TryComp(target, out var biocode) && !_biocode.CanUse(user, biocode.Factions))
+            return false;
+
+        var userAttempt = new UserOpenActivatableUIAttemptEvent(user, target, silent);
+        RaiseLocalEvent(user, userAttempt);
+        if (userAttempt.Cancelled)
+            return false;
+
+        var openAttempt = new ActivatableUIOpenAttemptEvent(user, silent);
+        RaiseLocalEvent(target, openAttempt);
+        if (openAttempt.Cancelled)
+            return false;
+
+        activatable = uiComp;
+        return true;
     }
 
     private void OnApplyComputer(Entity<ComputerComponent> ent, ref NetrunnerApplyHackEvent args)
@@ -640,23 +683,29 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
 
         if (args.Ability.Kind == NetrunnerHackKind.RemoteConsole)
         {
-            if (!_power.IsPowered((ent.Owner, null))
-                || !_activatableUiQuery.TryComp(ent.Owner, out var activatable)
-                || activatable.Key == null
-                || !_ui.HasUi(ent.Owner, activatable.Key)
+            if (!CanOpenRemoteConsole(args.User, ent.Owner, out var activatable, silent: false)
                 || !_userQuery.TryComp(args.User, out var userState))
                 return;
 
             userState.RemoteUiTarget = ent.Owner;
             userState.RemoteUiEndsAt = _timing.CurTime + args.Ability.Duration;
             Dirty(args.User, userState);
-            args.Applied = _ui.TryOpenUi(ent.Owner, activatable.Key, args.User);
+
+            var beforeOpen = new BeforeActivatableUIOpenEvent(args.User);
+            RaiseLocalEvent(ent.Owner, beforeOpen);
+
+            args.Applied = _ui.TryOpenUi(ent.Owner, activatable.Key!, args.User);
             if (!args.Applied)
             {
                 userState.RemoteUiTarget = null;
                 userState.RemoteUiEndsAt = TimeSpan.Zero;
                 Dirty(args.User, userState);
+                return;
             }
+
+            _activatableUi.SetCurrentSingleUser(ent.Owner, args.User, activatable);
+            var afterOpen = new AfterActivatableUIOpenEvent(args.User);
+            RaiseLocalEvent(ent.Owner, afterOpen);
         }
     }
 

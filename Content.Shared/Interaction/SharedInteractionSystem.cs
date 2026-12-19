@@ -174,7 +174,10 @@ namespace Content.Shared.Interaction
             // As long as range>0, the UI frame updates should have auto-closed the UI if it is out of range.
             DebugTools.Assert(range <= 0 || UiRangeCheck(ev.Actor, ev.Target, range));
 
-            if (range <= 0 && !IsAccessible(ev.Actor, ev.Target) && !_netrunnerDisruption.HasActiveRemoteUi(ev.Actor, ev.Target)) // Fish-edit: Разрешаем удалённый BUI нетраннера.
+            // Fish-start: Разрешаем удалённый BUI нетраннера.
+            // if (range <= 0 && !IsAccessible(ev.Actor, ev.Target))
+            if (range <= 0 && !IsAccessible(ev.Actor, ev.Target) && !_netrunnerDisruption.HasActiveRemoteUi(ev.Actor, ev.Target))
+            // Fish-end
             {
                 ev.Cancel();
                 return;
@@ -209,7 +212,10 @@ namespace Content.Shared.Interaction
             if (target.Comp.ParentUid == user.Owner)
                 return true;
 
-            return InRangeAndAccessible(user, target, range) || _ignoreUiRangeQuery.HasComp(user) || _netrunnerDisruption.HasActiveRemoteUi(user, target); // Fish-edit: Разрешаем удалённый BUI нетраннера.
+            // Fish-start: Разрешаем удалённый BUI нетраннера.
+            // return InRangeAndAccessible(user, target, range) || _ignoreUiRangeQuery.HasComp(user);
+            return InRangeAndAccessible(user, target, range) || _ignoreUiRangeQuery.HasComp(user) || _netrunnerDisruption.HasActiveRemoteUi(user, target);
+            // Fish-end
         }
 
         /// <summary>
