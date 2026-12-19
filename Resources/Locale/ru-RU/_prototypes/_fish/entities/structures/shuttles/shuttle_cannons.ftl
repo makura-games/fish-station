@@ -59,3 +59,7 @@ ent-FishShuttleGunUlanNoMag = LSE-13000e "Улан"
 ent-FishShuttleGunBullfrogNoMag = EXP-3600g "Жабык"
     .desc = Мощный стационарный автоматический 40мм гранатомёт. Для стрельбы необходим картридж.
     .suffix = Автозарядка, ДЕБАГ
+
+ent-FishShuttleGunLeviathanNanotrasen = { ent-FishShuttleGunLeviathanNoMag }
+    .desc = { ent-FishShuttleGunLeviathanNoMag.desc }
+    .suffix = Fish, Нанотрейзен
