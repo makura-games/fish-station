@@ -141,3 +141,17 @@
     layers:
       - state: green
       - state: jobicon
+
+- type: entity
+  id: FishSpawnPointInvestigativeOfficer
+  parent: SpawnPointJobBase
+  name: investigative officer
+  suffix: Fish
+  components:
+  - type: SpawnPoint
+    job_id: FishInvestigativeOfficer
+  - type: Sprite
+    sprite: _Sunrise/Markers/jobs.rsi
+    layers:
+      - state: green
+      - state: jobicon

@@ -5,3 +5,7 @@ ent-FishClothingUniformJumpsuitClownSpooky = жуткий костюм клоу�
 ent-FishClothingUniformJumpsuitNanoTrasenRepresentative = чёрный костюм представителя НТ
     .desc = Элегантный костюм с золотистой отделкой, созданный специально для представителей NanoTrasen.
     .suffix = Fish
+
+ent-FishClothingUniformJumpsuitInvestigativeOfficer = рубашка офицера СК
+    .desc = Строгая форменная рубашка с тёмно-красным галстуком.
+    .suffix = Fish

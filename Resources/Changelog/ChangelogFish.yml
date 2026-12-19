@@ -2392,3 +2392,69 @@
     message: Нерфы Штурмового Молота ОБР в след нерфам всех таранов. Сильно порезаны урон, но и цена опущена.
   id: 243
   url: https://github.com/makura-games/fish-station/pull/749
+- author: TiFeRI
+  time: '2026-12-19T18:13:35.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Смена шаттла нюкерам.
+  id: 244
+  url: https://github.com/makura-games/fish-station/pull/758
+- author: TiFeRi
+  time: '2026-12-19T18:13:50.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Балансные правки мозершипа ксеноборгам.
+  id: 245
+  url: https://github.com/makura-games/fish-station/pull/759
+- author: pixar, TiFeRi, ASSC
+  time: '2026-12-19T18:14:53.0000000+00:00'
+  changes:
+  - type: Fix
+    message: На Сухарике добавлены зарядники батарей и исправлен холодильник у повара
+  - type: Fix
+    message: 'На Марафоне перенесён настенный банкомат с экрана; в меде: исправлены доступы на шлюзах, починен трубопровод, пополнен принтер'
+  - type: Fix
+    message: На Боксе НРу добавлена кнопка для переключения ставней
+  - type: Tweak
+    message: На Дельте изменён мед и суд
+  id: 246
+  url: https://github.com/makura-games/fish-station/pull/760
+  media:
+  - url: https://github.com/user-attachments/assets/c7dfac33-daa1-4b21-b395-31073798a977
+    description: image
+  - url: https://github.com/user-attachments/assets/b6dc6254-217f-4891-8ea4-19efbd65efcd
+    description: image
+  - url: https://github.com/user-attachments/assets/db0bc1d6-15b5-45e0-969c-e49b0d0313cc
+    description: image
+  - url: https://github.com/user-attachments/assets/4e73d006-df78-4c22-82d5-aeb9b357d618
+    description: image
+  - url: https://github.com/user-attachments/assets/407340ee-3cd6-45da-a772-b46e8daeb5fb
+    description: image
+- author: Kaiten
+  time: '2026-12-19T18:24:43.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Фиксы уборочного гранатомета и гранат. Они теперь не ломает лампы и убирают корректно сломанные, не трогая нормальные
+  id: 247
+  url: https://github.com/makura-games/fish-station/pull/755
+- author: Kaiten
+  time: '2026-12-19T18:28:15.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлена плюшка некого вульпохейтера.
+  id: 248
+  url: https://github.com/makura-games/fish-station/pull/753
+- author: TiFeRi
+  time: '2026-12-19T20:50:40.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Хотфиксики карт.
+  id: 249
+  url: https://github.com/makura-games/fish-station/pull/766
+- author: Pifagor
+  time: '2026-12-19T22:20:16.0000000+00:00'
+  changes:
+  - type: Add
+    message: Офицер следственного комитета доступен на Fish-картах станций.
+  id: 250
+  url: https://github.com/makura-games/fish-station/pull/765
