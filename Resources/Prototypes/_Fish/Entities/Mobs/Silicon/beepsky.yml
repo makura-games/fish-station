@@ -8,7 +8,9 @@
   components:
   - type: Sprite
     sprite: _Fish/Mobs/Silicon/Bots/fishbeepsky.rsi
-    state: fishbeepsky
+    layers:
+    - state: fishbeepsky
+      map: [ "enum.ToggleableVisuals.Layer" ]
   - type: NpcFactionMember
     factions:
     - NanoTrasen
@@ -28,7 +30,8 @@
           False: {state: fishbeepsky}
   - type: CombatMode
   - type: FishBeepsky
-  # Fish-edit: Оглушающая атака дубинкой наносит 20 урона по стамине за удар.
+    alternativeDamage: 10
+  # Fish-edit: Оглушающая атака дубинкой: 20 по стамине, а цели без выносливости получают 10 ушибов.
   - type: MeleeWeapon
     attackRate: 1
     range: 1.5
@@ -43,7 +46,6 @@
         Blunt: 0
   - type: StaminaDamageOnHit
     damage: 20
-    sound: /Audio/Weapons/egloves.ogg
   - type: HTN
     rootTask:
       task: FishBeepskyCompound

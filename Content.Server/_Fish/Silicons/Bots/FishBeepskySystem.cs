@@ -1,55 +1,62 @@
 ﻿using Content.Server.Chat.Systems;
+using Content.Shared._Fish.Silicons.Bots;
 using Content.Shared._Fish.Silicons.Bots.Components;
 using Content.Shared.Chat;
 using Content.Shared.CombatMode;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Emag.Systems;
 using Content.Shared.Toggleable;
+using Content.Shared.Weapons.Melee.Events;
 
 namespace Content.Server._Fish.Silicons.Bots;
 
-public sealed partial class FishBeepskySystem : EntitySystem
+public sealed partial class FishBeepskySystem : SharedFishBeepskySystem
 {
     [Dependency] private ChatSystem _chat = default!;
-    [Dependency] private EmagSystem _emag = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
 
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<FishBeepskyComponent, GotEmaggedEvent>(OnEmagged);
         SubscribeLocalEvent<FishBeepskyComponent, CombatModeChangedEvent>(OnCombatModeChanged);
+        SubscribeLocalEvent<FishBeepskyComponent, MeleeHitEvent>(OnMeleeHit);
     }
 
-    private void OnEmagged(Entity<FishBeepskyComponent> ent, ref GotEmaggedEvent args)
+    protected override void OnEmagged(Entity<FishBeepskyComponent> ent, ref GotEmaggedEvent args)
     {
-        if (!TryEmag(ent, args.Type))
+        base.OnEmagged(ent, ref args);
+
+        if (!args.Handled)
             return;
 
-        args.Handled = true;
-    }
-
-    public bool TryEmag(Entity<FishBeepskyComponent> ent, EmagType type)
-    {
-        if (!CanEmag(ent, type))
-            return false;
-
-        DoEmag(ent);
-        return true;
-    }
-
-    private bool CanEmag(Entity<FishBeepskyComponent> ent, EmagType type)
-    {
-        return _emag.CompareFlag(type, EmagType.Interaction) &&
-               !_emag.CheckFlag(ent, EmagType.Interaction);
-    }
-
-    private void DoEmag(Entity<FishBeepskyComponent> ent)
-    {
         _chat.TrySendInGameICMessage(
             ent,
             Loc.GetString("fish-beepsky-secret-phrase"),
             InGameICChatType.Speak,
             hideChat: false);
+    }
+
+    // Fish-edit: цели без выносливости не оглушаются, поэтому получают ушибы дубинкой.
+    private void OnMeleeHit(Entity<FishBeepskyComponent> ent, ref MeleeHitEvent args)
+    {
+        if (!args.IsHit || args.HitEntities.Count == 0 || ent.Comp.AlternativeDamage <= 0f)
+            return;
+
+        var damage = new DamageSpecifier
+        {
+            DamageDict = { ["Blunt"] = ent.Comp.AlternativeDamage }
+        };
+
+        foreach (var target in args.HitEntities)
+        {
+            if (HasComp<StaminaComponent>(target))
+                continue;
+
+            _damageable.TryChangeDamage(target, damage, origin: args.User);
+        }
     }
 
     private void OnCombatModeChanged(Entity<FishBeepskyComponent> ent, ref CombatModeChangedEvent args)

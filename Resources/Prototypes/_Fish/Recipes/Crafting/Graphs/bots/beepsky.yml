@@ -26,8 +26,8 @@
         name: construction-graph-tag-fish-beepsky-stunbaton
         doAfter: 2
       - material: Steel
-        amount: 5
-      - material: Plasteel
-        amount: 5
+        amount: 10
+      - material: Plastic
+        amount: 10
   - node: bot
     entity: FishOfficerBeepsky

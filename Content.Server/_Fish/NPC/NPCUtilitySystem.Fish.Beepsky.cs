@@ -18,20 +18,8 @@ public sealed partial class NPCUtilitySystem
     [Dependency] private SharedStationSystem _station = default!;
     [Dependency] private MindShieldSystem _mindShield = default!;
     [Dependency] private EmagSystem _emag = default!;
-
-    private EntityQuery<FishBeepskyComponent> _beepskyQuery;
-    private EntityQuery<NpcFactionMemberComponent> _factionMemberQuery;
-    private bool _fishBeepskyQueriesInitialized;
-
-    private void EnsureFishBeepskyQueries()
-    {
-        if (_fishBeepskyQueriesInitialized)
-            return;
-
-        _beepskyQuery = GetEntityQuery<FishBeepskyComponent>();
-        _factionMemberQuery = GetEntityQuery<NpcFactionMemberComponent>();
-        _fishBeepskyQueriesInitialized = true;
-    }
+    [Dependency] private EntityQuery<FishBeepskyComponent> _beepskyQuery = default!;
+    [Dependency] private EntityQuery<NpcFactionMemberComponent> _factionMemberQuery = default!;
 
     /// <summary>
     /// Fish: Проверяет цель для Бипски. В обычном режиме — враждебные фракции NanoTrasen или люди с розыском Wanted/Hostile;
@@ -39,8 +27,6 @@ public sealed partial class NPCUtilitySystem
     /// </summary>
     private bool IsFishBeepskyTarget(EntityUid owner, EntityUid target)
     {
-        EnsureFishBeepskyQueries();
-
         if (!_beepskyQuery.HasComp(owner) || target == owner)
             return false;
 
