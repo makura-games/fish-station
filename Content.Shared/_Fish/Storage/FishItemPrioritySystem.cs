@@ -132,6 +132,14 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
     }
 
     /// <summary>
+    ///     Есть ли у персонажа хотя бы одна звёздочка. Магнит без отметок не сканирует полный контейнер.
+    /// </summary>
+    public bool HasAnyPriority(EntityUid owner)
+    {
+        return _priorityQuery.TryComp(owner, out var priority) && priority.Items.Count > 0;
+    }
+
+    /// <summary>
     ///     Переключает звёздочку, если персонаж может управлять приоритетом этого предмета.
     /// </summary>
     public bool TryTogglePriority(EntityUid user, EntityUid item)
@@ -214,13 +222,17 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         if (!_itemQuery.TryComp(insertEnt, out var item))
             return;
 
-        if (_storage.TryGetAvailableGridSpace((storageUid, storage), (insertEnt, item), out _))
+        // InsertAt уже занял выбранные клетки, повторный поиск места иначе вытеснит лишний предмет.
+        if (storage.StoredItems.ContainsKey(insertEnt))
             return;
 
         if (!TryGetPriorityOwner(storageUid, user ?? _insertUser, out var owner))
             return;
 
         if (!IsPriority(owner.Value, insertEnt))
+            return;
+
+        if (_storage.TryGetAvailableGridSpace((storageUid, storage), (insertEnt, item), out _))
             return;
 
         if (!TryBuildEvictionPlan(storageUid, insertEnt, storage, item, owner.Value, out var plan))
@@ -329,7 +341,8 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
 
         foreach (var contained in storage.Container.ContainedEntities)
         {
-            if (contained == insertEnt || IsPriority(owner, contained))
+            // Сумка без своей звёздочки тоже защищена, если внутри лежит помеченный предмет.
+            if (contained == insertEnt || ContainsPriority(owner, contained))
                 continue;
 
             if (!_container.CanRemove(contained, storage.Container))
@@ -443,6 +456,31 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         }
 
         return area;
+    }
+
+    /// <summary>
+    ///     Звёздочка на самом предмете или на любом предмете внутри его хранилища.
+    ///     Глубина ограничена: размер предмета падает на каждом уровне вложенности.
+    /// </summary>
+    private bool ContainsPriority(EntityUid owner, EntityUid item, int depth = 0)
+    {
+        if (IsPriority(owner, item))
+            return true;
+
+        // Дальше обычная вложенность хранилищ уже не доходит. Неизвестный хвост не вытесняем.
+        if (depth >= 8)
+            return true;
+
+        if (!_storageQuery.TryComp(item, out var nested) || nested.Container == null)
+            return false;
+
+        foreach (var child in nested.Container.ContainedEntities)
+        {
+            if (ContainsPriority(owner, child, depth + 1))
+                return true;
+        }
+
+        return false;
     }
 
     private bool IsHeldBy(EntityUid user, EntityUid item)

@@ -2,11 +2,10 @@ using System.Numerics;
 using Content.Client.Items.Systems;
 using Content.Shared.Item;
 using Content.Shared.Storage;
-using Content.Shared._Fish.Storage; // Fish-edit: звёздочка приоритетного предмета
+using Content.Shared._Fish.Storage; // Fish-edit - звёздочка приоритетного предмета
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
-using Robust.Client.Player; // Fish-edit: локальный игрок для звёздочки приоритета
-using Robust.Client.ResourceManagement; // Fish-edit: текстура звёздочки приоритета
+using Robust.Client.Player; // Fish-edit - локальный игрок для звёздочки приоритета
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.CustomControls;
 
@@ -16,7 +15,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
 {
     private readonly IEntityManager _entityManager;
     private readonly StorageUIController _storageController;
-    private readonly IPlayerManager _player; // Fish-edit: владелец звёздочки приоритета
+    private readonly IPlayerManager _player; // Fish-edit - владелец звёздочки приоритета
 
     private readonly List<(Texture, Vector2)> _texturesPositions = new();
 
@@ -50,7 +49,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
     private Texture? _markedFirstTexture;
     private readonly string _markedSecondTexturePath = "Storage/marked_second";
     private Texture? _markedSecondTexture;
-    // Fish-start: текстура звёздочки приоритетного предмета
+    // Fish-start - текстура звёздочки приоритетного предмета
     private Texture? _fishPriorityStarTexture;
     // Fish-end
     #endregion
@@ -61,7 +60,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
 
         _entityManager = entityManager;
         _storageController = UserInterfaceManager.GetUIController<StorageUIController>();
-        _player = IoCManager.Resolve<IPlayerManager>(); // Fish-edit: локальный игрок для звёздочки
+        _player = IoCManager.Resolve<IPlayerManager>(); // Fish-edit - локальный игрок для звёздочки
 
         Entity = entity.Owner;
         Location = location;
@@ -79,7 +78,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
         if (_storageController.IsDragging)
             return null;
 
-        // Fish-start: в подсказке видно активную звёздочку приоритета
+        // Fish-start - в подсказке видно активную звёздочку приоритета
         var name = _entityManager.GetComponent<MetaDataComponent>(Entity).EntityName;
         if (IsFishPriority())
             name += " ⭐";
@@ -106,9 +105,8 @@ public sealed class ItemGridPiece : Control, IEntityControl
         _bottomRightTexture = Theme.ResolveTextureOrNull(_bottomRightTexturePath)?.Texture;
         _markedFirstTexture = Theme.ResolveTextureOrNull(_markedFirstTexturePath)?.Texture;
         _markedSecondTexture = Theme.ResolveTextureOrNull(_markedSecondTexturePath)?.Texture;
-        // Fish-start: звёздочка приоритета берётся из уже существующей иконки интерфейса
-        _fishPriorityStarTexture = IoCManager.Resolve<IResourceCache>()
-            .GetResource<TextureResource>("/Textures/Interface/examine-star.png").Texture;
+        // Fish-start - звёздочка приоритета грузится через тему и может отсутствовать
+        _fishPriorityStarTexture = Theme.ResolveTextureOrNull("/Textures/Interface/examine-star.png")?.Texture;
         // Fish-end
     }
 
@@ -235,7 +233,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
             }
         }
 
-        // Fish-start: активный приоритет рисуется звёздочкой в углу ячейки, неактивный не рисуется
+        // Fish-start - активный приоритет рисуется звёздочкой в углу ячейки, неактивный не рисуется
         if (_fishPriorityStarTexture != null && IsFishPriority())
         {
             var starSize = size;
@@ -245,7 +243,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
         // Fish-end
     }
 
-    // Fish-start: звёздочка видна только владельцу отметки
+    // Fish-start - звёздочка видна только владельцу отметки
     private bool IsFishPriority()
     {
         if (_player.LocalEntity is not { } local)

@@ -296,6 +296,128 @@ public sealed class FishItemPriorityTest : GameTest
     }
 
     /// <summary>
+    /// Вставка в уже выбранную клетку не выкладывает обычный предмет из заполненного рюкзака.
+    /// </summary>
+    [Test]
+    public async Task InsertAt_ReservedLocationDoesNotEvict()
+    {
+        var server = Pair.Server;
+        var map = await Pair.CreateTestMap();
+
+        EntityUid user = default;
+        EntityUid backpack = default;
+        EntityUid removed = default;
+        EntityUid incoming = default;
+        var equipped = false;
+        var removedOk = false;
+        var foundLocation = false;
+        var inserted = false;
+        var incomingInside = false;
+        var countBefore = 0;
+        var countAfter = 0;
+        ItemStorageLocation location = default;
+
+        await server.WaitPost(() =>
+        {
+            var priority = server.EntMan.System<FishItemPrioritySystem>();
+            var storage = server.EntMan.System<SharedStorageSystem>();
+            var containers = server.EntMan.System<SharedContainerSystem>();
+
+            user = server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            backpack = server.EntMan.SpawnEntity("ClothingBackpack", map.GridCoords);
+            equipped = server.EntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true);
+
+            FillBackpack(server.EntMan, storage, backpack, user);
+            var storageComp = server.EntMan.GetComponent<StorageComponent>(backpack);
+            removed = storageComp.Container.ContainedEntities[0];
+            removedOk = containers.Remove(removed, storageComp.Container);
+
+            incoming = server.EntMan.SpawnEntity("Crowbar", map.GridCoords);
+            priority.TryTogglePriority(user, incoming);
+            foundLocation = storage.TryGetAvailableGridSpace((backpack, storageComp), (incoming, null), out var found);
+            if (found is { } free)
+                location = free;
+
+            countBefore = storageComp.Container.ContainedEntities.Count;
+            inserted = foundLocation && storage.InsertAt((backpack, storageComp), (incoming, null), location, out _, user: user);
+            incomingInside = containers.TryGetContainingContainer(incoming, out var container) && container.Owner == backpack;
+            countAfter = storageComp.Container.ContainedEntities.Count;
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(equipped, Is.True);
+            Assert.That(removedOk, Is.True);
+            Assert.That(foundLocation, Is.True);
+            Assert.That(inserted, Is.True);
+            Assert.That(incomingInside, Is.True);
+            Assert.That(countAfter, Is.EqualTo(countBefore + 1));
+            Assert.That(server.EntMan.System<FishItemPrioritySystem>().IsPriority(user, incoming), Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Помеченный предмет внутри обычной сумки не выпадает вместе с ней из заполненного рюкзака.
+    /// </summary>
+    [Test]
+    public async Task FullBackpack_NestedPriorityStaysInsideBag()
+    {
+        var server = Pair.Server;
+        var map = await Pair.CreateTestMap();
+
+        EntityUid user = default;
+        EntityUid backpack = default;
+        EntityUid bag = default;
+        EntityUid starred = default;
+        EntityUid incoming = default;
+        var equipped = false;
+        var bagInserted = false;
+        var starredInserted = false;
+        var toggled = false;
+        var inserted = false;
+        var bagInside = false;
+        var starredInside = false;
+
+        await server.WaitPost(() =>
+        {
+            var priority = server.EntMan.System<FishItemPrioritySystem>();
+            var storage = server.EntMan.System<SharedStorageSystem>();
+            var containers = server.EntMan.System<SharedContainerSystem>();
+
+            user = server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            backpack = server.EntMan.SpawnEntity("ClothingBackpack", map.GridCoords);
+            equipped = server.EntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true);
+
+            bag = server.EntMan.SpawnEntity("Medkit", map.GridCoords);
+            bagInserted = storage.Insert(backpack, bag, out _, user: user);
+            starred = server.EntMan.SpawnEntity("Crowbar", map.GridCoords);
+            starredInserted = storage.Insert(bag, starred, out _, user: user);
+            toggled = priority.TryTogglePriority(user, starred);
+
+            FillBackpack(server.EntMan, storage, backpack, user);
+
+            incoming = server.EntMan.SpawnEntity("Crowbar", map.GridCoords);
+            priority.TryTogglePriority(user, incoming);
+            inserted = storage.Insert(backpack, incoming, out _, user: user);
+
+            bagInside = containers.TryGetContainingContainer(bag, out var bagContainer) && bagContainer.Owner == backpack;
+            starredInside = containers.TryGetContainingContainer(starred, out var starredContainer) && starredContainer.Owner == bag;
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(equipped, Is.True);
+            Assert.That(bagInserted, Is.True);
+            Assert.That(starredInserted, Is.True);
+            Assert.That(toggled, Is.True);
+            Assert.That(inserted, Is.True);
+            Assert.That(bagInside, Is.True);
+            Assert.That(starredInside, Is.True);
+            Assert.That(server.EntMan.System<FishItemPrioritySystem>().IsPriority(user, starred), Is.True);
+        });
+    }
+
+    /// <summary>
     /// Без звёздочек заполненный рюкзак по-прежнему отказывает во вставке.
     /// </summary>
     [Test]
