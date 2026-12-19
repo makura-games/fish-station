@@ -100,6 +100,7 @@
             Warden: [ 1, 1 ]
             SeniorOfficer: [ 1, 1 ]
             Detective: [ 2, 2 ]
+            FishInvestigativeOfficer: [ 1, 1 ]
             Brigmedic: [ 1, 1 ]
             SecurityPilot: [ 1, 2 ]
             SecurityOfficer: [ 3, 3 ]
