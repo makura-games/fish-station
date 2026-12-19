@@ -2430,3 +2430,10 @@
     description: image
   - url: https://github.com/user-attachments/assets/407340ee-3cd6-45da-a772-b46e8daeb5fb
     description: image
+- author: Kaiten
+  time: '2026-12-19T18:24:43.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Фиксы уборочного гранатомета и гранат. Они теперь не ломает лампы и убирают корректно сломанные, не трогая нормальные
+  id: 247
+  url: https://github.com/makura-games/fish-station/pull/755
