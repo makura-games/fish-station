@@ -17,6 +17,6 @@ ent-RubberStampSeniorRD = печать ведущего ученого
 ent-RubberStampOversight = печать офицера внутреннего надзора
     .desc = { ent-RubberStampBase.desc }
 
-ent-FishRubberStampInvestigativeOfficer = печать офицера следственного комитета
+ent-FishRubberStampInvestigativeOfficer = печать офицера СК
     .suffix = Fish
     .desc = { ent-RubberStampBase.desc }

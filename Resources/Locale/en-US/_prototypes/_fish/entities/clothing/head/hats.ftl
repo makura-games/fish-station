@@ -4,5 +4,5 @@ ent-ClothingHeadHatSquishyMoth = the Squelching Halo
     .desc = The slime from the halo drips right onto your shoulders. Apparently, that’s intentional.
 
 ent-FishClothingHeadHatInvestigativeOfficer = investigative officer's cap
-    .desc = An official peaked cap of the Investigative Committee officer.
+    .desc = A dark peaked uniform cap.
     .suffix = Fish

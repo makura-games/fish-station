@@ -33,7 +33,7 @@
   parent: ClothingUniformBase
   id: FishClothingUniformJumpsuitInvestigativeOfficer
   name: investigative officer's shirt
-  description: A formal shirt with a red tie issued to the Investigative Officer.
+  description: A formal shirt paired with a dark red tie.
   suffix: Fish
   components:
   - type: Sprite

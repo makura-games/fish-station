@@ -55,7 +55,7 @@ ent-FishClothingOuterHardsuitERTJanitor = { ent-ClothingOuterHardsuitERTJanitor 
     .suffix = Fish
 
 ent-FishClothingOuterCoatInvestigativeOfficer = investigative officer's trenchcoat
-    .desc = A dark crimson-trimmed trenchcoat issued to the Investigative Officer for courtroom and interrogation duties.
+    .desc = A dark trenchcoat with crimson trim and crisp lapels.
     .suffix = Fish
 
 ent-FishClothingOuterCoatInvestigativeOfficerOpen = investigative officer's trenchcoat

@@ -54,10 +54,10 @@ ent-FishClothingOuterHardsuitERTJanitor = { ent-ClothingOuterHardsuitERTJanitor 
     .desc = { ent-ClothingOuterHardsuitERTJanitor.desc }
     .suffix = Fish
 
-ent-FishClothingOuterCoatInvestigativeOfficer = плащ-тренч офицера следственного комитета
-    .desc = Тёмный плащ-тренч с бордовой отделкой, выдаваемый офицеру следственного комитета для работы на судах и допросах.
+ent-FishClothingOuterCoatInvestigativeOfficer = тренч офицера СК
+    .desc = Тёмный плащ-тренч с бордовой отделкой и строгими лацканами.
     .suffix = Fish
 
-ent-FishClothingOuterCoatInvestigativeOfficerOpen = плащ-тренч офицера следственного комитета
+ent-FishClothingOuterCoatInvestigativeOfficerOpen = тренч офицера СК
     .desc = { ent-FishClothingOuterCoatInvestigativeOfficer.desc }
     .suffix = Fish, открытый

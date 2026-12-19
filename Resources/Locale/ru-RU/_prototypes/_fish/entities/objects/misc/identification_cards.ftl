@@ -18,6 +18,6 @@ ent-FishCentcommBlueShieldIDCard = ID-карта оперативника «Си
     .desc = { ent-IDCardStandard.desc }
     .suffix = Fish
 
-ent-FishInvestigativeOfficerIDCard = ID-карта офицера следственного комитета
+ent-FishInvestigativeOfficerIDCard = ID-карта офицера СК
     .desc = { ent-IDCardStandard.desc }
     .suffix = Fish

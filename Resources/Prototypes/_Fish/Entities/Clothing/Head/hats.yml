@@ -44,7 +44,7 @@
   parent: ClothingHeadBase
   id: FishClothingHeadHatInvestigativeOfficer
   name: investigative officer's cap
-  description: An official peaked cap of the Investigative Committee officer.
+  description: A dark peaked uniform cap.
   suffix: Fish
   components:
   - type: Sprite

@@ -56,7 +56,7 @@
 - type: entity
   parent: IDCardStandard
   id: FishInvestigativeOfficerIDCard
-  name: investigative officer ID card
+  name: investigator ID card
   suffix: Fish
   components:
   - type: Sprite

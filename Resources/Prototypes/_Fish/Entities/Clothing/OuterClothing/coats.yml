@@ -21,7 +21,7 @@
   parent: [ClothingOuterStorageFoldableBase, BaseSecurityContraband]
   id: FishClothingOuterCoatInvestigativeOfficer
   name: investigative officer's trenchcoat
-  description: A dark crimson-trimmed trenchcoat issued to the Investigative Officer for courtroom and interrogation duties.
+  description: A dark trenchcoat with crimson trim and crisp lapels.
   suffix: Fish
   components:
   - type: Sprite

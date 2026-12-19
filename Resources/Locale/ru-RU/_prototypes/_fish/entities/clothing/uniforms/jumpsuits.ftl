@@ -6,6 +6,6 @@ ent-FishClothingUniformJumpsuitNanoTrasenRepresentative = чёрный кост�
     .desc = Элегантный костюм с золотистой отделкой, созданный специально для представителей NanoTrasen.
     .suffix = Fish
 
-ent-FishClothingUniformJumpsuitInvestigativeOfficer = рубашка офицера следственного комитета
-    .desc = Строгая рубашка с красным галстуком, выдаваемая офицеру следственного комитета.
+ent-FishClothingUniformJumpsuitInvestigativeOfficer = рубашка офицера СК
+    .desc = Строгая форменная рубашка с тёмно-красным галстуком.
     .suffix = Fish

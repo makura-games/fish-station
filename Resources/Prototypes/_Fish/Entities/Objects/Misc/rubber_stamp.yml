@@ -78,7 +78,7 @@
     state: stamp-specops
 
 - type: entity
-  name: investigative officer's rubber stamp
+  name: investigator's rubber stamp
   parent: [RubberStampBase, BaseSecurityContraband]
   id: FishRubberStampInvestigativeOfficer
   suffix: Fish

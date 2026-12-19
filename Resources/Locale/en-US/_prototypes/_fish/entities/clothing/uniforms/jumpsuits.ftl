@@ -7,5 +7,5 @@ ent-FishClothingUniformJumpsuitNanoTrasenRepresentative = black representative u
     .suffix = Fish
 
 ent-FishClothingUniformJumpsuitInvestigativeOfficer = investigative officer's shirt
-    .desc = A formal shirt with a red tie issued to the Investigative Officer.
+    .desc = A formal shirt paired with a dark red tie.
     .suffix = Fish

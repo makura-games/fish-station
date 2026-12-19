@@ -3,7 +3,7 @@
   parent: CEPen
   id: FishInvestigativeOfficerPen
   suffix: Fish
-  description: A dark crimson pen issued to the Investigative Officer for signing warrants and verdicts.
+  description: A dark crimson pen with metallic trim.
   components:
   - type: Sprite
     sprite: _Fish/Objects/Misc/pens.rsi

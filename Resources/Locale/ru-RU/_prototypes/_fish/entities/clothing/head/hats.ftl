@@ -3,6 +3,6 @@ ent-ClothingHeadCapBlueShield = фуражка командира «Синий �
 ent-ClothingHeadHatSquishyMoth = хлюпающий нимб
     .desc = Слизь с нимба капает прямо вам на плечи. Видимо, так и задумано.
 
-ent-FishClothingHeadHatInvestigativeOfficer = фуражка офицера следственного комитета
-    .desc = Форменная фуражка офицера следственного комитета.
+ent-FishClothingHeadHatInvestigativeOfficer = фуражка офицера СК
+    .desc = Форменная фуражка тёмного цвета с козырьком.
     .suffix = Fish

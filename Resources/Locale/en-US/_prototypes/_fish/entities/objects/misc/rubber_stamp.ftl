@@ -17,6 +17,6 @@ ent-RubberStampSeniorRD = Lead Researcher rubber stamp
 ent-RubberStampOversight = oversight officer's rubber stamp
     .desc = { ent-RubberStampBase.desc }
 
-ent-FishRubberStampInvestigativeOfficer = investigative officer's rubber stamp
+ent-FishRubberStampInvestigativeOfficer = investigator's rubber stamp
     .suffix = Fish
     .desc = { ent-RubberStampBase.desc }
