@@ -40,6 +40,7 @@ using Robust.Shared.Utility;
 using Content.Shared.Rounding;
 using Content.Shared.Timing.Components;
 using Content.Shared.Timing.Systems;
+using Content.Shared._Fish.Storage; // Fish-edit: приоритетные предметы
 using Robust.Shared.Collections;
 using Robust.Shared.Map.Enumerators;
 
@@ -74,6 +75,9 @@ public abstract partial class SharedStorageSystem : EntitySystem
     [Dependency] private EntityQuery<StackComponent> _stackQuery = default!;
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
     [Dependency] private EntityQuery<UserInterfaceUserComponent> _userQuery = default!;
+    // Fish-start: приоритетные предметы при вставке в хранилище
+    [Dependency] private FishItemPrioritySystem _fishItemPriority = default!;
+    // Fish-end
 
     /// <summary>
     /// Whether we're allowed to go up-down storage via UI.
@@ -958,6 +962,14 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
             args.Cancel();
         }
+        // Fish-start: фактическая вставка проходит только при реальном свободном месте
+        else if (!component.StoredItems.ContainsKey(args.EntityUid)
+                 && _itemQuery.TryGetComponent(args.EntityUid, out var fishItem)
+                 && !TryGetAvailableGridSpace((uid, component), (args.EntityUid, fishItem), out _))
+        {
+            args.Cancel();
+        }
+        // Fish-end
     }
 
     public void UpdateAppearance(Entity<StorageComponent?, AppearanceComponent?> entity)
@@ -1087,8 +1099,13 @@ public abstract partial class SharedStorageSystem : EntitySystem
         {
             if (!TryGetAvailableGridSpace((uid, storageComp), (insertEnt, item), out _))
             {
-                reason = "comp-storage-insufficient-capacity";
-                return false;
+                // Fish-start: приоритетный предмет может занять место обычного, обычный приоритетный не вытесняет
+                if (!_fishItemPriority.CanFitAfterPriorityEviction(uid, insertEnt, storageComp, item))
+                {
+                    reason = "comp-storage-insufficient-capacity";
+                    return false;
+                }
+                // Fish-end
             }
         }
 
@@ -1184,6 +1201,13 @@ public abstract partial class SharedStorageSystem : EntitySystem
         if (!Resolve(uid, ref storageComp))
             return false;
 
+        // Fish-start: приоритетная вставка освобождает место и откатывает его, если предмет не лёг в контейнер
+        _fishItemPriority.BeginPriorityInsert(user);
+        var fishInsertOk = false;
+        try
+        {
+        // Fish-end
+
         /*
          * 1. If the inserted thing is stackable then try to stack it to existing stacks
          * 2. If anything remains insert whatever is possible.
@@ -1200,8 +1224,17 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
         if (!stackAutomatically || !_stackQuery.TryGetComponent(insertEnt, out var insertStack))
         {
+            // Fish-start: место освобождается только перед фактическим помещением, а не до стаков
+            _fishItemPriority.PreparePriorityInsert(uid, insertEnt, user, storageComp);
+            // Fish-end
             if (!ContainerSystem.Insert(insertEnt, storageComp.Container))
                 return false;
+
+            // Fish-start: вытеснение подтверждается только если предмет остался в хранилище
+            if (!storageComp.Container.Contains(insertEnt))
+                return false;
+            fishInsertOk = true;
+            // Fish-end
 
             if (canPlaySound)
                 Audio.PlayPredicted(storageComp.StorageInsertSound, uid, user, _audioParams);
@@ -1237,6 +1270,13 @@ public abstract partial class SharedStorageSystem : EntitySystem
         }
 
         // Still stackable remaining
+        if (insertStack.Count > 0)
+        {
+            // Fish-start: остаток стака тоже может потребовать место приоритетного предмета
+            _fishItemPriority.PreparePriorityInsert(uid, insertEnt, user, storageComp);
+            // Fish-end
+        }
+
         if (insertStack.Count > 0
             && !ContainerSystem.Insert(insertEnt, storageComp.Container)
             && toInsertCount == insertStack.Count)
@@ -1244,6 +1284,10 @@ public abstract partial class SharedStorageSystem : EntitySystem
             // Failed to insert anything.
             return false;
         }
+
+        // Fish-start: успешная вставка подтверждает вытеснение обычных предметов
+        fishInsertOk = insertStack.Count == 0 || storageComp.Container.Contains(insertEnt);
+        // Fish-end
 
         // Sunrise-Edit - анимация забирания предмета из хранилища
         // Ссаное говно, почему тут две точки успешного выхода
@@ -1261,6 +1305,14 @@ public abstract partial class SharedStorageSystem : EntitySystem
             Audio.PlayPredicted(storageComp.StorageInsertSound, uid, user, _audioParams);
 
         return true;
+        // Fish-start: при неудаче возвращаем вытесненные предметы и снимаем пользователя вставки
+        }
+        finally
+        {
+            _fishItemPriority.FinishPriorityInsert(fishInsertOk);
+            _fishItemPriority.EndPriorityInsert();
+        }
+        // Fish-end
     }
 
     /// <summary>
@@ -1278,7 +1330,12 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
         var toInsert = activeItem;
 
-        if (!CanInsert(ent, toInsert.Value, out var reason, ent.Comp))
+        // Fish-start: CanInsert должен знать, кто кладёт предмет, если хранилище лежит не на персонаже
+        _fishItemPriority.BeginPriorityInsert(player.Owner);
+        var fishCanInsert = CanInsert(ent, toInsert.Value, out var reason, ent.Comp);
+        _fishItemPriority.EndPriorityInsert();
+        if (!fishCanInsert)
+        // Fish-end
         {
             _popupSystem.PopupEntity(Loc.GetString(reason ?? "comp-storage-cant-insert"), ent, player);
             return false;
