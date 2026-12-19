@@ -20,6 +20,8 @@ using Content.Shared.Roles;
 using Content.Shared.Speech;
 using Content.Shared.Station;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Stunnable;
+using Content.Shared.Throwing;
 using Content.Shared.VoiceMask;
 using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
@@ -327,6 +329,69 @@ public sealed class MimicReworkTest
                 Assert.That(entMan.Deleted(stoneGrave), Is.False);
                 Assert.That(entMan.Deleted(vending), Is.True);
                 Assert.That(entMan.Deleted(crateBehindWall), Is.True);
+            });
+        }
+        finally
+        {
+            await pair.CleanReturnAsync();
+        }
+    }
+
+    [Test]
+    public async Task Mimic_IncapacitatedOrUnarmedThrow_DoesNotTriggerAmbushOrPounce()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+
+        EntityUid mimic = default;
+        EntityUid human = default;
+        InteractHandEvent incapacitatedInteract = default!;
+        bool unarmedHitConsumedBefore = default;
+        bool hitConsumedAfterStopThrow = default;
+        bool isParalyzedAfterUnarmedThrow = default;
+
+        try
+        {
+            await server.WaitPost(() =>
+            {
+                var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
+                var mobStateSys = entMan.System<MobStateSystem>();
+
+                mapSys.CreateMap(out var mapId);
+                mimic = entMan.SpawnEntity("FishMobMimicFish", new MapCoordinates(0, 0, mapId));
+                human = entMan.SpawnEntity("MobHuman", new MapCoordinates(1, 0, mapId));
+
+                var mimicComp = entMan.GetComponent<MimicComponent>(mimic);
+                unarmedHitConsumedBefore = mimicComp.PounceHitConsumed;
+
+                // Случайный бросок не должен наносить урон/оглушение прыжка
+                var thrownComp = entMan.EnsureComponent<ThrownItemComponent>(mimic);
+                var hitEv = new ThrowDoHitEvent(mimic, human, thrownComp);
+                entMan.EventBus.RaiseLocalEvent(mimic, ref hitEv);
+                isParalyzedAfterUnarmedThrow = entMan.HasComponent<StunnedComponent>(human);
+
+                // После окончания прыжка (StopThrowEvent) флаг снова закрывается
+                mimicComp.PounceHitConsumed = false;
+                var stopEv = new StopThrowEvent(mimic);
+                entMan.EventBus.RaiseLocalEvent(mimic, ref stopEv);
+                hitConsumedAfterStopThrow = mimicComp.PounceHitConsumed;
+
+                // В недееспособном состоянии спящий мимик не перехватывает взаимодействие
+                mobStateSys.ChangeMobState(mimic, MobState.Critical);
+                incapacitatedInteract = new InteractHandEvent(human, mimic);
+                entMan.EventBus.RaiseLocalEvent(mimic, incapacitatedInteract);
+            });
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That(unarmedHitConsumedBefore, Is.True);
+                    Assert.That(isParalyzedAfterUnarmedThrow, Is.False);
+                    Assert.That(hitConsumedAfterStopThrow, Is.True);
+                    Assert.That(incapacitatedInteract.Handled, Is.False);
+                });
             });
         }
         finally

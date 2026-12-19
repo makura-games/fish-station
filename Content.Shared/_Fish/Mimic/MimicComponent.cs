@@ -123,9 +123,10 @@ public sealed partial class MimicComponent : Component
 
     /// <summary>
     /// Отслеживает, было ли уже обработано попадание по живому существу в текущем прыжке.
+    /// По умолчанию true, чтобы случайный бросок мимика не срабатывал как прыжок из засады.
     /// </summary>
     [ViewVariables]
-    public bool PounceHitConsumed;
+    public bool PounceHitConsumed = true;
 
     /// <summary>
     /// Необязательный звук, проигрываемый при засаде или прыжке.

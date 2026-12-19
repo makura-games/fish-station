@@ -87,6 +87,7 @@ public sealed partial class MimicSystem : EntitySystem
         SubscribeLocalEvent<MimicComponent, MimicDisguiseActionEvent>(OnDisguise);
         SubscribeLocalEvent<MimicComponent, MimicReproduceActionEvent>(OnReproduce);
         SubscribeLocalEvent<MimicComponent, ThrowDoHitEvent>(OnThrowDoHit);
+        SubscribeLocalEvent<MimicComponent, StopThrowEvent>(OnStopThrow);
     }
 
     private void OnMapInit(Entity<MimicComponent> ent, ref MapInitEvent args)
@@ -146,7 +147,7 @@ public sealed partial class MimicSystem : EntitySystem
 
     private void OnInteractHand(Entity<MimicComponent> ent, ref InteractHandEvent args)
     {
-        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner)
+        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner || _mobState.IsIncapacitated(ent))
             return;
 
         args.Handled = true;
@@ -155,7 +156,7 @@ public sealed partial class MimicSystem : EntitySystem
 
     private void OnActivateInWorld(Entity<MimicComponent> ent, ref ActivateInWorldEvent args)
     {
-        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner)
+        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner || _mobState.IsIncapacitated(ent))
             return;
 
         args.Handled = true;
@@ -164,7 +165,7 @@ public sealed partial class MimicSystem : EntitySystem
 
     private void OnInteractUsing(Entity<MimicComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner)
+        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner || _mobState.IsIncapacitated(ent))
             return;
 
         args.Handled = true;
@@ -221,6 +222,11 @@ public sealed partial class MimicSystem : EntitySystem
         ent.Comp.PounceHitConsumed = true;
         _stun.TryAddParalyzeDuration(args.Target, ent.Comp.ParalyzeTime);
         _damageable.TryChangeDamage(args.Target, ent.Comp.ThrowDamage, origin: args.Thrown);
+    }
+
+    private void OnStopThrow(Entity<MimicComponent> ent, ref StopThrowEvent args)
+    {
+        ent.Comp.PounceHitConsumed = true;
     }
 
     /// <summary>
