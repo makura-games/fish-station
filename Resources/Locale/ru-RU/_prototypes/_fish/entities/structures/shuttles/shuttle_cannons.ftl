@@ -60,6 +60,6 @@ ent-FishShuttleGunBullfrogNoMag = EXP-3600g "Жабык"
     .desc = Мощный стационарный автоматический 40мм гранатомёт. Для стрельбы необходим картридж.
     .suffix = Автозарядка, ДЕБАГ
 
-ent-FishShuttleGunLeviathanNanotrasen = { ent-FishShuttleGunLeviathanNoMag }
-    .desc = { ent-FishShuttleGunLeviathanNoMag.desc }
+ent-FishShuttleGunLeviathanNanotrasen = 240мм осадное орудие "Шариданг"
+    .desc = Осадное орудие НаноТрайзен способное одним лишь выстрелом уничтожать целые отсеки кораблей, имеет систему наводки и используется только в крайних случаях. Устрашает..
     .suffix = Fish, Нанотрейзен
