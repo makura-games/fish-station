@@ -15,7 +15,8 @@ public sealed partial class BorgVoiceWindow : DefaultWindow
     public event Action<string>? OnVoiceSelected;
     public event Action<string>? OnVoicePreview;
 
-    private readonly List<TTSVoicePrototype> _voiceList = new();
+    private readonly List<string> _voiceIds = new();
+    private bool _updating;
 
     public BorgVoiceWindow()
     {
@@ -24,17 +25,7 @@ public sealed partial class BorgVoiceWindow : DefaultWindow
 
         Title = Loc.GetString("borg-voice-window-title");
 
-        LoadVoiceList();
         SetupButtons();
-    }
-
-    private void LoadVoiceList()
-    {
-        _voiceList.Clear();
-        _voiceList.AddRange(_prototypeManager
-            .EnumeratePrototypes<TTSVoicePrototype>()
-            .Where(v => v.RoundStart)
-            .OrderBy(v => Loc.GetString(v.Name)));
     }
 
     private void SetupButtons()
@@ -42,14 +33,19 @@ public sealed partial class BorgVoiceWindow : DefaultWindow
         VoiceOptionButton.OnItemSelected += args =>
         {
             VoiceOptionButton.SelectId(args.Id);
-            var voice = _voiceList[args.Id];
-            OnVoiceSelected?.Invoke(voice.ID);
+            // Fish-edit - список строится из серверного набора доступных голосов
+            if (_updating || args.Id < 0 || args.Id >= _voiceIds.Count)
+                return;
+
+            OnVoiceSelected?.Invoke(_voiceIds[args.Id]);
         };
 
         VoicePlayButton.OnPressed += _ =>
         {
-            var voice = _voiceList[VoiceOptionButton.SelectedId];
-            OnVoicePreview?.Invoke(voice.ID);
+            if (VoiceOptionButton.SelectedId < 0 || VoiceOptionButton.SelectedId >= _voiceIds.Count)
+                return;
+
+            OnVoicePreview?.Invoke(_voiceIds[VoiceOptionButton.SelectedId]);
         };
     }
 
@@ -58,25 +54,42 @@ public sealed partial class BorgVoiceWindow : DefaultWindow
         if (state.AvailableVoices == null || state.AvailableVoices.Count == 0)
             return;
 
+        _updating = true;
         VoiceOptionButton.Clear();
+        _voiceIds.Clear();
+
+        // Fish-start - показываем только разрешённые сервером голоса и текущий выбранный
+        var voices = new List<TTSVoicePrototype>();
+        foreach (var voiceId in state.AvailableVoices)
+        {
+            if (_prototypeManager.TryIndex<TTSVoicePrototype>(voiceId, out var voice))
+                voices.Add(voice);
+        }
+
+        if (state.CurrentVoiceId != null &&
+            voices.All(voice => voice.ID != state.CurrentVoiceId) &&
+            _prototypeManager.TryIndex<TTSVoicePrototype>(state.CurrentVoiceId, out var current))
+        {
+            voices.Add(current);
+        }
+
+        voices.Sort((a, b) => string.Compare(Loc.GetString(a.Name), Loc.GetString(b.Name), StringComparison.CurrentCulture));
 
         var selectedIndex = 0;
-        for (var i = 0; i < _voiceList.Count; i++)
+        for (var i = 0; i < voices.Count; i++)
         {
-            var voice = _voiceList[i];
-            var name = Loc.GetString(voice.Name);
-
-            VoiceOptionButton.AddItem(name, i);
+            var voice = voices[i];
+            _voiceIds.Add(voice.ID);
+            VoiceOptionButton.AddItem(Loc.GetString(voice.Name), i);
 
             if (voice.ID == state.CurrentVoiceId)
-            {
                 selectedIndex = i;
-            }
         }
+        // Fish-end
 
-        if (_voiceList.Count > 0)
-        {
+        if (_voiceIds.Count > 0)
             VoiceOptionButton.SelectId(selectedIndex);
-        }
+
+        _updating = false;
     }
 }

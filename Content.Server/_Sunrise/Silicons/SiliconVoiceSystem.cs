@@ -47,6 +47,11 @@ public sealed partial class SiliconVoiceSystem : EntitySystem
         if (!_uiSystem.HasUi(uid, BorgVoiceUiKey.Key))
             return;
 
+        // Fish-start - голос меняет только сущность, которой управляет игрок
+        if (args.Performer != uid)
+            return;
+        // Fish-end
+
         // Get the player session for the performer
         if (!_playerManager.TryGetSessionByEntity(args.Performer, out var session))
             return;
@@ -62,35 +67,76 @@ public sealed partial class SiliconVoiceSystem : EntitySystem
         if (!_playerManager.TryGetSessionByEntity(args.Actor, out var session))
             return;
 
-        // Validate the voice prototype exists and player can use it
-        if (!CanUseVoice(uid, component, args.VoiceId, session))
+        // Fish-edit - серверная проверка управления и доступности голоса
+        TryChangeVoice(uid, args.VoiceId, session, component, popup: true);
+    }
+
+    /// <summary>
+    /// Пытается сменить TTS-голос сущности, которой управляет указанная сессия.
+    /// </summary>
+    public bool TryChangeVoice(
+        EntityUid uid,
+        string voiceId,
+        ICommonSession session,
+        BorgVoiceComponent? component = null,
+        bool popup = false)
+    {
+        if (!Resolve(uid, ref component, false))
+            return false;
+
+        // Fish-start - нельзя сменить голос чужой сущности поддельным запросом
+        if (session.AttachedEntity != uid)
+            return false;
+        // Fish-end
+
+        if (!CanUseVoice(uid, component, voiceId, session))
         {
-            if (!ProtoMan.TryIndex<TTSVoicePrototype>(args.VoiceId, out var voicePrototype))
+            if (!popup)
+                return false;
+
+            if (!ProtoMan.TryIndex<TTSVoicePrototype>(voiceId, out var rejected))
             {
-                _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), uid, args.Actor, PopupType.MediumCaution);
-                return;
+                _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), uid, uid, PopupType.MediumCaution);
+                return false;
             }
 
-            if (voicePrototype.SponsorOnly)
+            if (rejected.SponsorOnly)
             {
-                _popup.PopupEntity(Loc.GetString("borg-voice-popup-sponsor-only"), uid, args.Actor, PopupType.MediumCaution);
-                return;
+                _popup.PopupEntity(Loc.GetString("borg-voice-popup-sponsor-only"), uid, uid, PopupType.MediumCaution);
+                return false;
             }
+
+            // Fish-edit - отказ без установки голоса, если он скрыт whitelist, blacklist или roundStart
+            _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), uid, uid, PopupType.MediumCaution);
+            return false;
         }
 
-        // Get the voice prototype for the success message
-        if (!ProtoMan.TryIndex<TTSVoicePrototype>(args.VoiceId, out var voice))
-            return;
+        if (!ProtoMan.TryIndex<TTSVoicePrototype>(voiceId, out var voice))
+            return false;
 
-        // Set the new voice
-        component.SelectedVoiceId = args.VoiceId;
+        component.SelectedVoiceId = voiceId;
         Dirty(uid, component);
 
-        _popup.PopupEntity(Loc.GetString("borg-voice-popup-changed", ("voice", Loc.GetString(voice.Name))), uid, args.Actor, PopupType.Medium);
+        // Fish-start - выбранный голос пишется и в TTS, чтобы речь, радио и шёпот брали одно значение
+        if (TryComp<TTSComponent>(uid, out var tts))
+        {
+            tts.VoicePrototypeId = voiceId;
+            Dirty(uid, tts);
+        }
+        // Fish-end
 
-        // Update UI
+        if (popup)
+        {
+            _popup.PopupEntity(
+                Loc.GetString("borg-voice-popup-changed", ("voice", Loc.GetString(voice.Name))),
+                uid,
+                uid,
+                PopupType.Medium);
+        }
+
         var state = CreateVoiceChangeState(uid, component, session);
         _uiSystem.SetUiState(uid, BorgVoiceUiKey.Key, state);
+        return true;
     }
 
     private void OnBorgVoiceStartup(EntityUid uid, BorgVoiceComponent component, ref MapInitEvent args)
@@ -115,7 +161,10 @@ public sealed partial class SiliconVoiceSystem : EntitySystem
         {
             args.VoiceId = component.SelectedVoiceId.Value;
         }
-        args.Effect = component.VoiceEffect;
+
+        // Fish-edit - пустой эффект не подменяет обычное звучание мозга и ПИИ
+        if (!string.IsNullOrWhiteSpace(component.VoiceEffect))
+            args.Effect = component.VoiceEffect;
     }
 
     private BorgVoiceChangeState CreateVoiceChangeState(EntityUid uid, BorgVoiceComponent component, ICommonSession player)
@@ -133,6 +182,11 @@ public sealed partial class SiliconVoiceSystem : EntitySystem
     {
         if (!ProtoMan.TryIndex<TTSVoicePrototype>(voiceId, out var voice))
             return false;
+
+        // Fish-start - в выборе участвуют только голоса раунда, текущий нераундовый голос можно оставить
+        if (!voice.RoundStart && component.SelectedVoiceId != voiceId)
+            return false;
+        // Fish-end
 
         if (voice.SponsorOnly)
         {
