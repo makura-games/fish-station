@@ -5,7 +5,7 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: SmokeOnTrigger
-    duration: 7
+    duration: 8
     spreadAmount: 50
     smokePrototype: FishSuperCleanFoam
     solution:

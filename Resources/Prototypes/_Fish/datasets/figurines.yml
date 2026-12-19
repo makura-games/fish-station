@@ -9,3 +9,9 @@
   values:
     prefix: figurines-lusain-
     count: 7
+
+- type: localizedDataset
+  id: FishFigurinesGeredDeLebida
+  values:
+    prefix: figurines-gered-de-lebida-
+    count: 4

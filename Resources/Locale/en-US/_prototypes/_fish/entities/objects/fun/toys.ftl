@@ -21,3 +21,7 @@ ent-PlushieLusain = Plushie Andre Lusain
 ent-FishPlushieToolbox = plush toolbox
     .desc = A soft, squeezable toolbox that squeaks when hugged.
     .suffix = Fish
+
+ent-FishPlushieGeredDeLebida = Daniil De Lebida
+    .desc = He is surrounded only by vulps.
+    .suffix = Fish

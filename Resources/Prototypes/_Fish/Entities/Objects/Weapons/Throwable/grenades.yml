@@ -7,7 +7,7 @@
   - type: SmokeOnTrigger
     keysIn:
     - timer
-    duration: 15
+    duration: 16
     spreadAmount: 50
     smokePrototype: FishSuperCleanFoam
     solution:
