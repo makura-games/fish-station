@@ -75,4 +75,19 @@ public sealed partial class SiliconVoiceSystem
         _uiSystem.SetUiState(uid, BorgVoiceUiKey.Key, state);
         return true;
     }
+
+    /// <summary>
+    /// Обновляет сохранённый текущий голос окна, если оно уже открывалось.
+    /// Сессия при переносе может быть отсоединена, поэтому список доступных голосов берётся из прошлого состояния.
+    /// </summary>
+    public void RefreshOpenVoiceUi(EntityUid uid, ProtoId<TTSVoicePrototype> voiceId)
+    {
+        if (!_uiSystem.TryGetUiState<BorgVoiceChangeState>(uid, BorgVoiceUiKey.Key, out var state))
+            return;
+
+        if (state.CurrentVoiceId == voiceId.Id)
+            return;
+
+        _uiSystem.SetUiState(uid, BorgVoiceUiKey.Key, new BorgVoiceChangeState(voiceId.Id, state.AvailableVoices));
+    }
 }

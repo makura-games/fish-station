@@ -1,3 +1,4 @@
+using Content.Server.Silicons.Borgs;
 using Content.Shared._Sunrise.TTS;
 using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Containers;
@@ -12,6 +13,7 @@ namespace Content.Server._Fish.Silicons;
 public sealed partial class SiliconBrainVoiceSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SiliconVoiceSystem _voice = default!;
 
     private static readonly ProtoId<TTSVoicePrototype> DefaultVoice = "Portal2FactCore";
 
@@ -103,10 +105,13 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
             Dirty(uid, voice);
         }
 
-        if (!TryComp<TTSComponent>(uid, out var tts))
-            return;
+        if (TryComp<TTSComponent>(uid, out var tts))
+        {
+            tts.VoicePrototypeId = voiceId;
+            Dirty(uid, tts);
+        }
 
-        tts.VoicePrototypeId = voiceId;
-        Dirty(uid, tts);
+        // Окно могло остаться в OpenInterfaces и открыться снова после возврата управления.
+        _voice.RefreshOpenVoiceUi(uid, voiceId);
     }
 }
