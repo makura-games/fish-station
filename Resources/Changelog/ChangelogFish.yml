@@ -2465,3 +2465,12 @@
     message: Апстрим Санрайз (19.12.2026)
   id: 251
   url: https://github.com/makura-games/fish-station/pull/754
+- author: Kaiten
+  time: '2026-12-19T22:47:00.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Фиксы вызова ОБР через крио (консоль для вызова ОБР ЦК у ОСО).
+  - type: Tweak
+    message: Для вызова ОБР через консоль в крио добавлены киборги ОБР для красных, гамма и РХБЗЗ.
+  id: 252
+  url: https://github.com/makura-games/fish-station/pull/757
