@@ -2444,3 +2444,10 @@
     message: Добавлена плюшка некого вульпохейтера.
   id: 248
   url: https://github.com/makura-games/fish-station/pull/753
+- author: TiFeRi
+  time: '2026-12-19T20:50:40.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Хотфиксики карт.
+  id: 249
+  url: https://github.com/makura-games/fish-station/pull/766
