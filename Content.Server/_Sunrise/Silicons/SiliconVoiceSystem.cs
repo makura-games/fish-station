@@ -124,9 +124,10 @@ public sealed partial class SiliconVoiceSystem : EntitySystem
             args.VoiceId = component.SelectedVoiceId.Value;
         }
 
-        // Fish-edit - пустой эффект не подменяет обычное звучание мозга и ПИИ
+        // Fish-start - пустой эффект не подменяет обычное звучание мозга и ПИИ
         if (!string.IsNullOrWhiteSpace(component.VoiceEffect))
             args.Effect = component.VoiceEffect;
+        // Fish-end
     }
 
     private BorgVoiceChangeState CreateVoiceChangeState(EntityUid uid, BorgVoiceComponent component, ICommonSession player)
