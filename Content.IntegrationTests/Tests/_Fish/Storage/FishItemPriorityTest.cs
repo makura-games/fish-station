@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared._Fish.Storage;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Storage;
@@ -414,6 +415,73 @@ public sealed class FishItemPriorityTest : GameTest
             Assert.That(bagInside, Is.True);
             Assert.That(starredInside, Is.True);
             Assert.That(server.EntMan.System<FishItemPrioritySystem>().IsPriority(user, starred), Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Помеченная батарея в слоте устройства не выпадает вместе с ним из заполненного рюкзака.
+    /// </summary>
+    [Test]
+    public async Task FullBackpack_SlottedPriorityStaysInsideDevice()
+    {
+        var server = Pair.Server;
+        var map = await Pair.CreateTestMap();
+
+        EntityUid user = default;
+        EntityUid backpack = default;
+        EntityUid device = default;
+        EntityUid cell = default;
+        EntityUid incoming = default;
+        EntityUid? ejected = null;
+        var equipped = false;
+        var ejectedOk = false;
+        var cellInserted = false;
+        var toggled = false;
+        var deviceInserted = false;
+        var inserted = false;
+        var deviceInside = false;
+        var cellInside = false;
+
+        await server.WaitPost(() =>
+        {
+            var priority = server.EntMan.System<FishItemPrioritySystem>();
+            var storage = server.EntMan.System<SharedStorageSystem>();
+            var containers = server.EntMan.System<SharedContainerSystem>();
+            var slots = server.EntMan.System<ItemSlotsSystem>();
+
+            user = server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            backpack = server.EntMan.SpawnEntity("ClothingBackpack", map.GridCoords);
+            equipped = server.EntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true);
+
+            device = server.EntMan.SpawnEntity("Ecronizer", map.GridCoords);
+            ejectedOk = slots.TryEject(device, "cell_slot", user, out ejected);
+            cell = server.EntMan.SpawnEntity("PowerCellMedium", map.GridCoords);
+            toggled = priority.TryTogglePriority(user, cell);
+            cellInserted = slots.TryInsert(device, "cell_slot", cell, user);
+            deviceInserted = storage.Insert(backpack, device, out _, user: user);
+
+            FillBackpack(server.EntMan, storage, backpack, user);
+
+            incoming = server.EntMan.SpawnEntity("Crowbar", map.GridCoords);
+            priority.TryTogglePriority(user, incoming);
+            inserted = storage.Insert(backpack, incoming, out _, user: user);
+
+            deviceInside = containers.TryGetContainingContainer(device, out var deviceContainer) && deviceContainer.Owner == backpack;
+            cellInside = containers.TryGetContainingContainer(cell, out var cellContainer) && cellContainer.Owner == device;
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(equipped, Is.True);
+            Assert.That(ejectedOk, Is.True);
+            Assert.That(ejected, Is.Not.Null);
+            Assert.That(toggled, Is.True);
+            Assert.That(cellInserted, Is.True);
+            Assert.That(deviceInserted, Is.True);
+            Assert.That(inserted, Is.True);
+            Assert.That(deviceInside, Is.True);
+            Assert.That(cellInside, Is.True);
+            Assert.That(server.EntMan.System<FishItemPrioritySystem>().IsPriority(user, cell), Is.True);
         });
     }
 

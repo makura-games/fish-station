@@ -33,6 +33,7 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
     [Dependency] private EntityQuery<FishItemPriorityComponent> _priorityQuery = default!;
     [Dependency] private EntityQuery<HandsComponent> _handsQuery = default!;
     [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;
+    [Dependency] private EntityQuery<ContainerManagerComponent> _containerManagerQuery = default!;
     [Dependency] private EntityQuery<ItemComponent> _itemQuery = default!;
     [Dependency] private EntityQuery<StorageComponent> _storageQuery = default!;
 
@@ -459,7 +460,7 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
     }
 
     /// <summary>
-    ///     Звёздочка на самом предмете или на любом предмете внутри его хранилища.
+    ///     Звёздочка на самом предмете или на любом предмете внутри его контейнеров.
     ///     Глубина ограничена: размер предмета падает на каждом уровне вложенности.
     /// </summary>
     private bool ContainsPriority(EntityUid owner, EntityUid item, int depth = 0)
@@ -467,17 +468,22 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         if (IsPriority(owner, item))
             return true;
 
-        // Дальше обычная вложенность хранилищ уже не доходит. Неизвестный хвост не вытесняем.
+        // Дальше обычная вложенность уже не доходит. Неизвестный хвост не вытесняем.
         if (depth >= 8)
             return true;
 
-        if (!_storageQuery.TryComp(item, out var nested) || nested.Container == null)
+        // Не только Storage: помеченная батарея в слоте тоже должна удержать устройство в рюкзаке.
+        // У обычного предмета контейнеров нет, и Resolve тогда пишет ошибку.
+        if (!_containerManagerQuery.TryComp(item, out var manager))
             return false;
 
-        foreach (var child in nested.Container.ContainedEntities)
+        foreach (var container in _container.GetAllContainers(item, manager))
         {
-            if (ContainsPriority(owner, child, depth + 1))
-                return true;
+            foreach (var child in container.ContainedEntities)
+            {
+                if (ContainsPriority(owner, child, depth + 1))
+                    return true;
+            }
         }
 
         return false;
