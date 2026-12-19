@@ -61,6 +61,7 @@
       settings: default
     mindRoles:
     - MindRoleGhostRoleSilicon
+    job: Borg # Fish-edit - проверка запрета профессии Borg для гостроли борга ОБР
   - type: GhostTakeoverAvailable
   - type: BorgTransponder
     disableProof: true

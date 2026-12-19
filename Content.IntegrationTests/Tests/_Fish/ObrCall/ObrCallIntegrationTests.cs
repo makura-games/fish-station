@@ -8,6 +8,7 @@ using Content.Shared._Sunrise.Shuttles;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
@@ -88,28 +89,61 @@ public sealed class ObrCallIntegrationTests
         var stationSys = server.System<StationSystem>();
         var obrSys = server.System<ObrCallSystem>();
 
-        await server.WaitAssertion(() =>
+        var mapId = MapId.Nullspace;
+        var shuttleGridUid = EntityUid.Invalid;
+        var mainGridUid = EntityUid.Invalid;
+        var station = EntityUid.Invalid;
+
+        try
         {
-            mapSys.CreateMap(out var mapId);
-            var shuttleGrid = mapSys.CreateGridEntity(mapId);
-            mapSys.SetTile(shuttleGrid, Vector2i.Zero, new Tile(1));
-            entMan.EnsureComponent<ShuttleComponent>(shuttleGrid);
-            entMan.EnsureComponent<CentCommShuttleComponent>(shuttleGrid);
+            await server.WaitPost(() =>
+            {
+                mapSys.CreateMap(out mapId);
 
-            var mainGrid = mapSys.CreateGridEntity(mapId);
-            mapSys.SetTile(mainGrid, new Vector2i(0, 0), new Tile(1));
-            mapSys.SetTile(mainGrid, new Vector2i(5, 5), new Tile(1));
+                // Задаём шаттлу заведомо большую площадь (связный 4x4, чтобы не сработал grid-split),
+                // чтобы проверить приоритет отсутствия CentCommShuttleComponent над LocalAABB.
+                var shuttleGrid = mapSys.CreateGridEntity(mapId);
+                for (var x = 0; x < 4; x++)
+                {
+                    for (var y = 0; y < 4; y++)
+                    {
+                        mapSys.SetTile(shuttleGrid, new Vector2i(x, y), new Tile(1));
+                    }
+                }
+                entMan.EnsureComponent<ShuttleComponent>(shuttleGrid);
+                entMan.EnsureComponent<CentCommShuttleComponent>(shuttleGrid);
+                shuttleGridUid = shuttleGrid.Owner;
 
-            var station = entMan.Spawn("NanotrasenCentralCommand");
-            stationSys.AddGridToStation(station, shuttleGrid);
-            stationSys.AddGridToStation(station, mainGrid);
+                var mainGrid = mapSys.CreateGridEntity(mapId);
+                mapSys.SetTile(mainGrid, Vector2i.Zero, new Tile(1));
+                mainGridUid = mainGrid.Owner;
 
-            Assert.That(obrSys.TryGetCentCommGrid(out var resolvedGrid), Is.True);
-            Assert.That(resolvedGrid, Is.EqualTo(mainGrid.Owner));
+                station = entMan.Spawn("NanotrasenCentralCommand");
+                stationSys.AddGridToStation(station, shuttleGrid);
+                stationSys.AddGridToStation(station, mainGrid);
+            });
 
-            entMan.DeleteEntity(station);
-            mapSys.DeleteMap(mapId);
-        });
+            await server.WaitAssertion(() =>
+            {
+                var shuttleAabb = entMan.GetComponent<MapGridComponent>(shuttleGridUid).LocalAABB;
+                var mainAabb = entMan.GetComponent<MapGridComponent>(mainGridUid).LocalAABB;
+                Assert.That(shuttleAabb.Width * shuttleAabb.Height, Is.GreaterThan(mainAabb.Width * mainAabb.Height));
+
+                Assert.That(obrSys.TryGetCentCommGrid(out var resolvedGrid), Is.True);
+                Assert.That(resolvedGrid, Is.EqualTo(mainGridUid));
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() =>
+            {
+                if (station.Valid && entMan.EntityExists(station))
+                    entMan.DeleteEntity(station);
+
+                if (mapId != MapId.Nullspace && mapSys.MapExists(mapId))
+                    mapSys.DeleteMap(mapId);
+            });
+        }
 
         await pair.CleanReturnAsync();
     }
