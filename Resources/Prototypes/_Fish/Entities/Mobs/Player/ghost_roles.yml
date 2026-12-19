@@ -35,9 +35,12 @@
     - type: GhostRole
       name: ghost-role-information-cburn-leader-name
       description: ghost-role-information-cburn-leader-description
-      rules: ghost-role-information-nonantagonist-rules
+      rules: ghost-role-information-corporate-aligned-rules
       raffle:
         settings: short
+      mindRoles:
+      - MindRoleGhostCorporateAligned
+      job: CBURNLeader
     - type: RandomMetadata
       nameSegments:
       - NamesMilitaryFirstLeader
