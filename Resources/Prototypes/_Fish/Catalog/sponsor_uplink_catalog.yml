@@ -198,3 +198,14 @@
   conditions:
   - !type:ListingLimitedStockCondition
     stock: 1
+
+- type: listing
+  id: UplinkFishPlushieGeredDeLebida
+  productEntity: FishPlushieGeredDeLebida
+  cost:
+    Suntick: 30
+  categories:
+  - SpecialThings
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1

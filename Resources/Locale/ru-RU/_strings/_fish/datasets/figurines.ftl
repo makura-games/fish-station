@@ -6,3 +6,7 @@ figurines-lusain-4 = Одна ошибка и ты ошибся
 figurines-lusain-5 = Можно я полежу?
 figurines-lusain-6 = Обними меня, и я подумаю над твоими просьбами.
 figurines-lusain-7 = Шипучка был бы тобой доволен.
+figurines-gered-de-lebida-1 = ну ты и вульпа
+figurines-gered-de-lebida-2 = сучка
+figurines-gered-de-lebida-3 = глупи вульпа
+figurines-gered-de-lebida-4 = шпектр вульпа
