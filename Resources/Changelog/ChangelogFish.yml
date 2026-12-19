@@ -2451,3 +2451,10 @@
     message: Хотфиксики карт.
   id: 249
   url: https://github.com/makura-games/fish-station/pull/766
+- author: Pifagor
+  time: '2026-12-19T22:20:16.0000000+00:00'
+  changes:
+  - type: Add
+    message: Офицер следственного комитета доступен на Fish-картах станций.
+  id: 250
+  url: https://github.com/makura-games/fish-station/pull/765
