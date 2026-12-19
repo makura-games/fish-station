@@ -30,23 +30,24 @@
       params:
         volume: 10
     fireModes:
+    # Fish-edit - обновлены параметры пресетов БСА
     - name: bluespace-artillery-mode-he
       explosionType: BluespaceArtilleryHE
-      totalIntensity: 2094
-      intensitySlope: 16
+      totalIntensity: 2000
+      intensitySlope: 15
       maxIntensity: 80
       tileBreakScale: 1.5
       canCreateVacuum: true
     - name: bluespace-artillery-mode-frag
       explosionType: BluespaceArtilleryFrag
-      totalIntensity: 1754
+      totalIntensity: 1700
       intensitySlope: 5
       maxIntensity: 25
       tileBreakScale: 1
-      canCreateVacuum: true
+      canCreateVacuum: false
     - name: bluespace-artillery-mode-cluster
       explosionType: BluespaceArtilleryCluster
-      totalIntensity: 3409
+      totalIntensity: 3300
       intensitySlope: 15
       maxIntensity: 15
       tileBreakScale: 0.5

@@ -17,10 +17,6 @@
             prefixCreator: 'MT'
         - type: StationEmergencyShuttle
           emergencyShuttlePath: /Maps/_Fish/Shuttles/emergency_Case.yml
-        - type: SpawnGridAndDockToStation
-          grids:
-          - gridPath: /Maps/_Fish/Shuttles/mining.yml
-            priorityTag: DockMining
         - type: StationJobs
           availableJobs:
             # service

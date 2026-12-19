@@ -7,3 +7,96 @@
   id: JumpsuitNTR
   equipment:
     jumpsuit: ClothingUniformJumpsuitNTRG
+
+# Fish-start
+- type: loadoutEffectGroup
+  id: NtrOfficer5h
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobNtrOfficer
+      time: 5h
+
+- type: loadoutEffectGroup
+  id: NtrOfficer15h
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobNtrOfficer
+      time: 15h
+
+- type: loadoutEffectGroup
+  id: NtrOfficer25h
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobNtrOfficer
+      time: 25h
+
+- type: loadoutEffectGroup
+  id: NtrOfficer50h
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobNtrOfficer
+      time: 50h
+
+- type: loadout
+  id: OuterNTRLead
+  equipment:
+    outerClothing: ClothingOuterArmorNTRGLead
+
+- type: loadout
+  id: OuterNTRVest
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NtrOfficer5h
+  equipment:
+    outerClothing: ClothingOuterArmorNTRG
+
+- type: loadout
+  id: OuterNTRHardsuit
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NtrOfficer50h
+  equipment:
+    outerClothing: ClothingOuterHardsuitNTRG
+
+- type: loadout
+  id: NeckNTRCloak
+  equipment:
+    neck: ClothingNeckCloakNTRG
+
+- type: loadout
+  id: NtrWeaponEnergyPistol
+  equipment:
+    pocket1: WeaponEnergyGunPistol
+
+- type: loadout
+  id: NtrWeaponDisablerSMG
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NtrOfficer5h
+  inhand:
+  - WeaponDisablerSMG
+
+- type: loadout
+  id: NtrWeaponLecterMk2
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NtrOfficer15h
+  inhand:
+  - WeaponRifleLecterMk2
+
+- type: loadout
+  id: NtrWeaponIK30
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NtrOfficer25h
+  inhand:
+  - WeaponGunLaserCarbineSemi
+# Fish-end

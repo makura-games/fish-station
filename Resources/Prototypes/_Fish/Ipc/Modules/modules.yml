@@ -175,7 +175,7 @@
   parent: FishBaseIpcModule
   id: FishIpcModuleEmpScreen
   name: IPC EMP screen module
-  description: Draws 0.9 J/s. EMP damage times 0.4, no full EMP disable. Toggleable.
+  description: Draws 0.9 J/s. Full EMP immunity (burns 25% of current battery on trigger) and reduces Shock damage modifier to 1.0 while active. Toggleable.
   suffix: Fish
   components:
   - type: Sprite

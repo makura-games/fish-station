@@ -21,12 +21,13 @@ public sealed partial class AchievementConditionSystem
         if (!TryComp<ActorComponent>(ev.User, out var actor))
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.Defibrillate,
             new AchievementTriggerContext(
                 EntityPrototypeId: GetPrototypeId(ev.Defibrillator),
-                EventKey: $"defib:{GetNetEntity(ev.User)}:{GetNetEntity(ev.Defibrillator.Owner)}:{_timing.CurTick}"));
+                EventKey: $"defib:{GetNetEntity(ev.User)}:{GetNetEntity(ev.Defibrillator.Owner)}:{_timing.CurTick}"),
+            nameof(OnTargetDefibrillated));
     }
 
     private void OnFishSurgeryStepComplete(ref FishSurgeryStepCompleteEvent args)
@@ -34,12 +35,13 @@ public sealed partial class AchievementConditionSystem
         if (!TryComp<ActorComponent>(args.User, out var actor))
             return;
 
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.Surgery,
             new AchievementTriggerContext(
                 EntityPrototypeId: args.StepProto,
-                EventKey: $"surgery:{args.StepProto}:{GetNetEntity(args.Body)}:{_timing.CurTick}"));
+                EventKey: $"surgery:{args.StepProto}:{GetNetEntity(args.Body)}:{_timing.CurTick}"),
+            nameof(OnFishSurgeryStepComplete));
     }
 
     private void OnGunShot(Entity<GunComponent> gun, ref GunShotEvent args)
@@ -48,11 +50,12 @@ public sealed partial class AchievementConditionSystem
             return;
 
         var weaponProto = GetPrototypeId(gun);
-        _ = _achievements.ContributeAsync(
+        _ = ContributeSafeAsync(
             actor.PlayerSession,
             AchievementConditionKeys.GunShot,
             new AchievementTriggerContext(
                 WeaponPrototypeId: weaponProto,
-                EventKey: $"gun:{weaponProto}:{_timing.CurTick}:{actor.PlayerSession.UserId}"));
+                EventKey: $"gun:{weaponProto}:{_timing.CurTick}:{actor.PlayerSession.UserId}"),
+            nameof(OnGunShot));
     }
 }

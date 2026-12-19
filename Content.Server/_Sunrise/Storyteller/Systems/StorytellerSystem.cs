@@ -2355,25 +2355,25 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
     }
 
     // Fish-start - вспомогательные методы для целевого антагониста, взаимоисключений и поднятия силы станции
-    // Fish-edit: возврат bool о наличии кандидатов
+    // Fish-edit: возврат bool о наличии кандидатов и взвешенный выбор цели
     private bool InitializeTargetMajorEvent(StorytellerRuleComponent comp)
     {
         var majorCandidates = GetEligibleTargetMajorCandidates(comp);
-        if (majorCandidates.Count == 0)
+        var selected = PickEventFromEligible(majorCandidates);
+        if (selected == null)
             return false;
 
-        var selected = _random.Pick(majorCandidates);
-        comp.TargetMajorEvent = selected.id;
-        comp.TargetMajorCost = selected.cost;
+        comp.TargetMajorEvent = new EntProtoId(selected.Value.Item1.ID);
+        comp.TargetMajorCost = selected.Value.Item2.ThreatCost;
         comp.TargetMajorBudget = 0f;
         comp.TargetMajorTriggered = false;
-        Log.Info($"Storyteller selected {selected.id} as TargetMajorEvent with cost {selected.cost}");
+        Log.Info($"Storyteller selected {selected.Value.Item1.ID} as TargetMajorEvent with cost {selected.Value.Item2.ThreatCost}");
         return true;
     }
 
-    private List<(EntProtoId id, float cost)> GetEligibleTargetMajorCandidates(StorytellerRuleComponent comp)
+    private Dictionary<EntityPrototype, StorytellerMetadataPrototype> GetEligibleTargetMajorCandidates(StorytellerRuleComponent comp)
     {
-        var candidates = new List<(EntProtoId id, float cost)>();
+        var candidates = new Dictionary<EntityPrototype, StorytellerMetadataPrototype>();
         foreach (var proto in ProtoMan.EnumeratePrototypes<EntityPrototype>())
         {
             if (proto.Abstract)
@@ -2385,11 +2385,14 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
             if (metadata.ThreatType != StorytellerThreatType.MajorAntag)
                 continue;
 
+            if (GetEventWeight(proto, metadata) <= 0f)
+                continue;
+
             // Проверяем запреты по истории правил и активности
             if (IsTargetMajorPermanentlyDisallowed(proto.ID))
                 continue;
 
-            candidates.Add((new EntProtoId(proto.ID), metadata.ThreatCost));
+            candidates.Add(proto, metadata);
         }
 
         return candidates;
@@ -2477,13 +2480,16 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
     {
         var candidates = GetEligibleTargetMajorCandidates(comp);
         // Исключаем текущую недоступную цель
-        candidates.RemoveAll(c => c.id == comp.TargetMajorEvent);
-
-        if (candidates.Count > 0)
+        if (comp.TargetMajorEvent != null && ProtoMan.TryIndex<EntityPrototype>(comp.TargetMajorEvent.Value.Id, out var currentProto))
         {
-            var selected = _random.Pick(candidates);
-            comp.TargetMajorEvent = selected.id;
-            comp.TargetMajorCost = selected.cost;
+            candidates.Remove(currentProto);
+        }
+
+        var selected = PickEventFromEligible(candidates);
+        if (selected != null)
+        {
+            comp.TargetMajorEvent = new EntProtoId(selected.Value.Item1.ID);
+            comp.TargetMajorCost = selected.Value.Item2.ThreatCost;
             // Переносим накопленный резерв, с ограничением по стоимости новой цели
             if (comp.TargetMajorBudget > comp.TargetMajorCost)
             {
@@ -2491,7 +2497,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
                 comp.TargetMajorBudget = comp.TargetMajorCost;
                 comp.MajorThreatBudget += overflow;
             }
-            Log.Info($"Storyteller re-targeted to {selected.id} with cost {selected.cost}, retained buffer {comp.TargetMajorBudget}");
+            Log.Info($"Storyteller re-targeted to {selected.Value.Item1.ID} with cost {selected.Value.Item2.ThreatCost}, retained buffer {comp.TargetMajorBudget}");
         }
         else
         {

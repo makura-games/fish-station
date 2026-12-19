@@ -1,0 +1,10 @@
+- type: satiation
+  id: FishSpiderHunger
+  parent: SimpleMobBaseHunger
+  thresholds:
+    Overfed: 100
+    Okay: 75
+    Peckish: 60
+    Starving: 10
+  startingValueMinimum: 25
+  startingValueMaximum: 50

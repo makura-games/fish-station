@@ -112,9 +112,9 @@
   - type: TemperatureDamage
     heatDamageThreshold: 360
     coldDamageThreshold: 200
+    # Fish-edit: КПБ не получают урон от холода
     coldDamage:
-      types:
-        Cold: 0.05
+      types: {}
     heatDamage:
       types:
         Heat: 1.5

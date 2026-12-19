@@ -29,6 +29,11 @@
   groups:
   - UniformNTR
   - BackNTR
+  # Fish-start
+  - NeckNTR
+  - OuterNTR
+  - WeaponNTR
+  # Fish-end
   - SunriseTrinkets
   - SecurityTrinkets
   - GroupSpeciesBreathTool

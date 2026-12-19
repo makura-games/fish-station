@@ -1,3 +1,4 @@
+using Content.Shared._Sunrise.BluespaceArtillery;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Maps;
 using Content.Shared.GameTicking;
@@ -21,24 +22,30 @@ public sealed partial class BluespaceArtilleryConsoleComponent : Component
 	[ViewVariables]
 	public MapId? TargetMapId = null;
 
-	[ViewVariables]
-	public EntityUid? TargetStation = null;
+    [ViewVariables]
+    public EntityUid? TargetStation = null;
+
+    /// <summary>
+    /// Захваченная целевая сетка (объект) для автосопровождения при выстреле.
+    /// </summary>
+    [ViewVariables]
+    public EntityUid? TargetObject = null;
 
     [ViewVariables] 
-	public ArtilleryVector2 TargetCoordinates;
-	
+    public ArtilleryVector2 TargetCoordinates;
+
+    /// <summary>
+    /// Доступные режимы (пресеты) залпа, отображаемые в селекторе консоли.
+    /// </summary>
+    [DataField]
+    public List<BluespaceArtilleryFireMode> FireModes = new();
+
+    /// <summary>
+    /// Индекс выбранного режима залпа из <see cref="FireModes"/>.
+    /// </summary>
+    [ViewVariables]
+    public int SelectedFireMode;
+
     [ViewVariables] 
-	public string ExplosionType = "Default";
-	
-    [ViewVariables] 
-	public float TotalIntensity = 100f;
-	
-    [ViewVariables] 
-	public float Slope = 5f;
-	
-    [ViewVariables] 
-	public float MaxIntensity = 50f;
-	
-    [ViewVariables] 
-	public bool PreviewEnabled = false;
+    public bool PreviewEnabled = false;
 }

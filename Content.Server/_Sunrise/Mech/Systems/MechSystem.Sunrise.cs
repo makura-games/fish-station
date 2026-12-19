@@ -48,10 +48,8 @@ public sealed partial class MechSystem
         if (!HasComp<MechComponent>(args.Vehicle))
             return;
 
-        foreach (var hand in _hands.EnumerateHands(ent.Owner))
-        {
-            _hands.DoDrop(ent.Owner, hand);
-        }
+        // Fish-edit: используем DropAll вместо DoDrop, чтобы не пытаться выбрасывать несъёмные виртуальные предметы блокировки рук
+        _hands.DropAll(ent.Owner, checkActionBlocker: false);
 
         _faction.Up(ent, args.Vehicle);
     }

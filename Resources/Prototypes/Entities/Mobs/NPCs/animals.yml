@@ -2962,6 +2962,13 @@
   - type: FishRawFoodHealing
     healReagent: Ichor
     healAmount: 3
+  - type: FishSpiderDevour
+  - type: Satiation
+    satiations:
+      Hunger:
+        prototype: FishSpiderHunger
+      Thirst:
+        prototype: SimpleMobBaseThirst
   # Fish-end
 
 - type: entity
@@ -3035,6 +3042,7 @@
     damage:
       types:
         Piercing: 6
+        Structural: 5 # Fish-edit: добавляем 5 структурного урона укусу
 
 - type: entity
   parent:
@@ -3052,8 +3060,9 @@
   - type: FishSpiderEggLayer
     action: FishActionSpiderLayEgg
     eggPrototype: FishEggGiantSpiderAngry
-    hungerCost: 35
-    minHungerRatio: 0.2
+    hungerCost: 50
+    minHungerRatio: 0.6
+    layDelay: 10
   # Fish-end
 
 - type: entity
@@ -3101,6 +3110,7 @@
       damage:
         types:
           Piercing: 8
+          Structural: 5 # Fish-edit: добавляем 5 структурного урона укусу
     # Sunrise edit start
     - type: SolutionManager
       solutions:
@@ -3123,8 +3133,9 @@
     - type: FishSpiderEggLayer
       action: FishActionSpiderLayEgg
       eggPrototype: FishEggClownSpider
-      hungerCost: 35
-      minHungerRatio: 0.2
+      hungerCost: 50
+      minHungerRatio: 0.6
+      layDelay: 10
     # Fish-end
 
 - type: entity

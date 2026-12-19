@@ -4,6 +4,7 @@
   name: CentComm OBR call console
   suffix: CentComm, OBR
   description: Allows Central Command to deploy Emergency Response Teams.
+  categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
     layers:
@@ -32,7 +33,12 @@
     energy: 1.6
     color: "#b89f25"
   - type: AccessReader
-    access: [["CentralCommand"]]
+    access: [["FishSpecOpsOfficer"]]
+    breakOnAccessBreaker: false
+  - type: Tag
+    tags:
+    - EmagImmune
+    - AccessBreakerImmune
 
 - type: entity
   id: ComputerObrStationConsole

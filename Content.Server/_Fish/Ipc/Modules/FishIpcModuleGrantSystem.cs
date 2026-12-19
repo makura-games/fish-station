@@ -4,6 +4,7 @@ using Content.Shared._Fish.Ipc.Modules;
 using Content.Shared._Fish.Vision;
 using Content.Shared.Actions;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
 using Content.Shared.Eye.Blinding.Components;
@@ -26,6 +27,7 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private FishVisionDeviceSystem _visionDevices = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
 
     public override void Initialize()
     {
@@ -278,7 +280,7 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
         var active = IsModuleRunning(module, host);
 
         if (HasComp<FishIpcEmpScreenModuleComponent>(module))
-            SetHostComp<FishIpcEmpScreenHostComponent>(host, active);
+            SyncEmpScreen(host, active);
 
         if (HasComp<FishIpcRadFilterModuleComponent>(module))
             SetHostComp<FishIpcRadFilterHostComponent>(host, active);
@@ -326,6 +328,33 @@ public sealed partial class FishIpcModuleGrantSystem : EntitySystem
             EnsureComp<T>(host);
         else
             RemComp<T>(host);
+    }
+
+    private void SyncEmpScreen(EntityUid host, bool active)
+    {
+        if (active)
+        {
+            var empScreen = EnsureComp<FishIpcEmpScreenHostComponent>(host);
+            if (!TryComp<DamageableComponent>(host, out var damageable))
+                return;
+
+            if (damageable.DamageModifierSetId != empScreen.ModifierSetId)
+            {
+                empScreen.StoredDamageModifierSetId ??= damageable.DamageModifierSetId;
+                _damageable.SetDamageModifierSetId((host, damageable), empScreen.ModifierSetId);
+            }
+
+            return;
+        }
+
+        if (TryComp<FishIpcEmpScreenHostComponent>(host, out var existing)
+            && TryComp<DamageableComponent>(host, out var existingDamageable)
+            && existingDamageable.DamageModifierSetId == existing.ModifierSetId)
+        {
+            _damageable.SetDamageModifierSetId((host, existingDamageable), existing.StoredDamageModifierSetId);
+        }
+
+        RemComp<FishIpcEmpScreenHostComponent>(host);
     }
 
     private void SyncApc(EntityUid module, EntityUid host, bool active)

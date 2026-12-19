@@ -103012,15 +103012,11 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - 19221
+          - 22817
           - 19222
           - 19223
           - 19224
           - 19225
-          - 19226
-          - 19227
-          - 19228
-          - 19229
           - 19230
           - 19231
           - 19232
@@ -105382,40 +105378,6 @@ entities:
       pos: 16.5,87.5
     - type: OreSilo
       range: 200
-- proto: MagazineBatteryLr60
-  entities:
-  - uid: 19226
-    components:
-    - type: Transform
-      parent: 19220
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19220
-  - uid: 19227
-    components:
-    - type: Transform
-      parent: 19220
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19220
-  - uid: 19228
-    components:
-    - type: Transform
-      parent: 19220
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19220
-  - uid: 19229
-    components:
-    - type: Transform
-      parent: 19220
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19220
 - proto: MailBag
   entities:
   - uid: 12704
@@ -154459,16 +154421,6 @@ entities:
       accessListsOriginal:
       - - StationAi
       - - ResearchDirector
-- proto: WeaponGunLaserCarbineAutomatic
-  entities:
-  - uid: 19221
-    components:
-    - type: Transform
-      parent: 19220
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 19220
 - proto: WeaponLaserCarbinePractice
   entities:
   - uid: 14719
@@ -156564,4 +156516,14 @@ entities:
     - type: Transform
       parent: 2
       pos: 69.51793,45.573948
+- proto: WeaponEnergyGunPistol
+  entities:
+  - uid: 22817
+    components:
+    - type: Transform
+      parent: 19220
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 19220
 ...
