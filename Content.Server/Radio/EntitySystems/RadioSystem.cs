@@ -81,14 +81,29 @@ public sealed partial class RadioSystem : SharedRadioSystem
     /// <inheritdoc/>
     public override void SendRadioMessage(EntityUid messageSource, string message, RadioChannelPrototype channel, EntityUid radioSource, bool escapeMarkup = true)
     {
+        // Fish-edit: Делегируем отправку в TrySendRadioMessage для получения статуса доставки.
+        TrySendRadioMessage(messageSource, message, channel, radioSource, escapeMarkup);
+    }
+
+    // Fish-start: Отправка радиосообщения с возвратом факта доставки хотя бы одному получателю.
+    /// <summary>Sends a radio message and returns true if it was delivered to at least one eligible receiver.</summary>
+    public bool TrySendRadioMessage(EntityUid messageSource, string message, RadioChannelPrototype channel, EntityUid radioSource, bool escapeMarkup = true)
+    // Fish-end
+    {
         // Sunrise added start - применяем общую санитизацию IC-сообщений
         if (!TrySanitizeRadioMessage(messageSource, ref message))
-            return;
+            // Fish-start: Возвращаем статус доставки.
+            // return;
+            return false;
+            // Fish-end
         // Sunrise added end
 
         // TODO if radios ever garble / modify messages, feedback-prevention needs to be handled better than this.
         if (!_messages.Add(message))
-            return;
+            // Fish-start: Возвращаем статус доставки.
+            // return;
+            return false;
+            // Fish-end
 
         var evt = new TransformSpeakerNameEvent(messageSource, MetaData(messageSource).EntityName);
         RaiseLocalEvent(messageSource, evt);
@@ -140,6 +155,8 @@ public sealed partial class RadioSystem : SharedRadioSystem
         var hasActiveServer = HasActiveServer(sourceMapId, channel.ID);
         var sourceServerExempt = _exemptQuery.HasComp(radioSource);
 
+        // Fish-edit: Отслеживаем, получил ли сообщение хотя бы один подходящий приёмник.
+        var delivered = false;
         var radioQuery = EntityQueryEnumerator<ActiveRadioComponent, TransformComponent>();
         while (canSend && radioQuery.MoveNext(out var receiver, out var radio, out var transform))
         {
@@ -167,6 +184,7 @@ public sealed partial class RadioSystem : SharedRadioSystem
 
             // send the message
             RaiseLocalEvent(receiver, ref ev);
+            delivered = true; // Fish-edit: Сообщение доставлено приёмнику.
         }
 
         // Sunrise added start - сообщаем TTS и обучению о фактических получателях
@@ -183,6 +201,7 @@ public sealed partial class RadioSystem : SharedRadioSystem
 
         _replay.RecordServerMessage(chat);
         _messages.Remove(message);
+        return delivered; // Fish-edit: Возвращаем результат доставки.
     }
 
     /// <inheritdoc cref="TelecomServerComponent"/>

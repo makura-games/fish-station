@@ -2451,3 +2451,52 @@
     message: Хотфиксики карт.
   id: 249
   url: https://github.com/makura-games/fish-station/pull/766
+- author: Pifagor
+  time: '2026-12-19T22:20:16.0000000+00:00'
+  changes:
+  - type: Add
+    message: Офицер следственного комитета доступен на Fish-картах станций.
+  id: 250
+  url: https://github.com/makura-games/fish-station/pull/765
+- author: Kaiten
+  time: '2026-12-19T22:44:08.0000000+00:00'
+  changes:
+  - type: Add
+    message: Апстрим Санрайз (19.12.2026)
+  id: 251
+  url: https://github.com/makura-games/fish-station/pull/754
+- author: Kaiten
+  time: '2026-12-19T22:47:00.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Фиксы вызова ОБР через крио (консоль для вызова ОБР ЦК у ОСО).
+  - type: Tweak
+    message: Для вызова ОБР через консоль в крио добавлены киборги ОБР для красных, гамма и РХБЗЗ.
+  id: 252
+  url: https://github.com/makura-games/fish-station/pull/757
+- author: NekutGit
+  time: '2026-12-19T23:37:31.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлен новый имплант Нетраннер содержащий множество скриптов для саботажа которые продаются за уникальную валюту в нейро-терминале.
+  - type: Add
+    message: 'Добавлены новые элементы одежды Киберпанка: визор Нетраннера и его куртку.'
+  - type: Add
+    message: Добавлено кресло Нетраннера открывающий доступ к камерам и усиливающий работу нейронного интерфейса.
+  - type: Add
+    message: Добавлен новый набор Нетраннер в аплинк агента Синдиката по цене 15 ТК содержащий в себе имплант нейро-интерфейса, плату кресла Нетраннера, хладагентный пакет, инструкцию и фирменную куртку.
+  - type: Add
+    message: Добавлен киберпсихоз который показывает окружающим как часто человек пользуется имплантом Нетраннера.
+  id: 253
+  url: https://github.com/makura-games/fish-station/pull/698
+  media:
+  - url: https://github.com/user-attachments/assets/0da21c6d-d736-4f36-bbf2-880445916d73
+    description: Screenshot 2026-11-23 194106
+  - url: https://github.com/user-attachments/assets/f4c847ce-0303-41cd-958d-20739f1c631d
+    description: Screenshot 2026-11-24 010533
+  - url: https://github.com/user-attachments/assets/b483a74e-77f4-409b-a545-c719c1369cca
+    description: Screenshot 2026-11-24 005904
+  - url: https://github.com/user-attachments/assets/5fd378d9-d0d6-4cfb-8e7a-89c60ad8b42d
+    description: Screenshot 2026-11-23 210429
+  - url: https://github.com/user-attachments/assets/c332e6c1-ee58-4a7f-b081-7fd3bda7c058
+    description: Screenshot 2026-11-23 210210
