@@ -9,6 +9,8 @@ public sealed class FishNpcSquad
 {
     public int Id;
     public string Faction = string.Empty;
+    public MapId MapId;
+    public int PreferredSize = 4;
     public readonly List<EntityUid> Members = new();
     public EntityUid? Leader;
     public EntityUid? Messenger;
@@ -16,6 +18,8 @@ public sealed class FishNpcSquad
     public EntityUid? ThreatEntity;
     public bool Alerted;
     public bool Casualties;
+    public bool CoveringWounded;
+    public bool BoundPhase;
     public readonly HashSet<int> ContactedSquads = new();
     public readonly List<EntityCoordinates> HoldPoints = new();
 }

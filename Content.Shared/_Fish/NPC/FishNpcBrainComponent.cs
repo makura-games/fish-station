@@ -5,7 +5,7 @@ using Robust.Shared.Serialization;
 namespace Content.Shared._Fish.NPC;
 
 /// <summary>
-/// Режимный мозг враждебного NPC: отряд, CQB/CQC, укрытия и связь.
+/// Режимный мозг враждебного NPC: отряд, CQB/CQC, укрытия, слух и связь.
 /// Старый HTN остаётся на сущности и выключается, пока мозг активен.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
@@ -48,6 +48,9 @@ public sealed partial class FishNpcBrainComponent : Component
     public TimeSpan LastDamagedAt;
 
     [ViewVariables]
+    public TimeSpan ThreatMemoryUntil;
+
+    [ViewVariables]
     public TimeSpan NextThink;
 
     [ViewVariables]
@@ -59,6 +62,21 @@ public sealed partial class FishNpcBrainComponent : Component
     [ViewVariables]
     public TimeSpan NextShot;
 
+    [ViewVariables]
+    public TimeSpan NextGrenade;
+
+    [ViewVariables]
+    public TimeSpan NextHeal;
+
+    [ViewVariables]
+    public int BurstRemaining;
+
+    [ViewVariables]
+    public int FlankSide = 1;
+
+    [ViewVariables]
+    public EntityUid? HealTarget;
+
     [DataField]
     public float VisionRadius = 28f;
 
@@ -66,10 +84,19 @@ public sealed partial class FishNpcBrainComponent : Component
     public float AggroVisionRadius = 35f;
 
     [DataField]
-    public float SquadRadius = 14f;
+    public float HearingRadius = 20f;
 
     [DataField]
-    public int SquadSize = 4;
+    public float ThreatMemorySeconds = 18f;
+
+    [DataField]
+    public float SquadRadius = 14f;
+
+    /// <summary>
+    /// Верхняя граница размера отряда. 0 означает автоматический случайный размер по численности фракции.
+    /// </summary>
+    [DataField]
+    public int SquadSize;
 
     [DataField]
     public float CqbRange = 6f;
@@ -97,6 +124,9 @@ public sealed partial class FishNpcBrainComponent : Component
 
     [ViewVariables]
     public bool AnnouncedSquad;
+
+    [ViewVariables]
+    public bool HeavyDoctrineResolved;
 }
 
 [Serializable, NetSerializable]
@@ -107,6 +137,9 @@ public enum FishNpcDoctrine : byte
 
     /// <summary>Держит проход, работает от укрытия.</summary>
     Defense = 1,
+
+    /// <summary>Тяжёлый корпус: дистанция, очередь, без рывка в CQC.</summary>
+    Heavy = 2,
 }
 
 [Serializable, NetSerializable]
@@ -125,6 +158,12 @@ public enum FishNpcMode : byte
     Messenger = 10,
     Reinforce = 11,
     Search = 12,
+    Flank = 13,
+    Reload = 14,
+    Peek = 15,
+    Assault = 16,
+    Medic = 17,
+    Regroup = 18,
 }
 
 [Serializable, NetSerializable]
@@ -135,4 +174,6 @@ public enum FishNpcSquadRole : byte
     Support = 2,
     Rear = 3,
     Messenger = 4,
+    Assault = 5,
+    Medic = 6,
 }

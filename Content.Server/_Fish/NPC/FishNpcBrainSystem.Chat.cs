@@ -21,6 +21,12 @@ public sealed partial class FishNpcBrainSystem
             FishNpcMode.Messenger => "fish-npc-brain-messenger",
             FishNpcMode.Reinforce => "fish-npc-brain-reinforce",
             FishNpcMode.Search => "fish-npc-brain-search",
+            FishNpcMode.Flank => "fish-npc-brain-flank",
+            FishNpcMode.Reload => "fish-npc-brain-reload",
+            FishNpcMode.Peek => "fish-npc-brain-peek",
+            FishNpcMode.Assault => "fish-npc-brain-assault",
+            FishNpcMode.Medic => "fish-npc-brain-medic",
+            FishNpcMode.Regroup => "fish-npc-brain-regroup",
             _ => "fish-npc-brain-idle",
         };
 

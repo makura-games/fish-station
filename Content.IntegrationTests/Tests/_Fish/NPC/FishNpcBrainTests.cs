@@ -1,4 +1,5 @@
 using Content.IntegrationTests.Fixtures;
+using Content.Server._Fish.NPC;
 using Content.Server.NPC.HTN;
 using Content.Shared._Fish.NPC;
 using Content.Shared.NPC.Components;
@@ -77,5 +78,23 @@ public sealed class FishNpcBrainTests : GameTest
             var blackboard = entMan.GetComponent<HTNComponent>(pirate).Blackboard;
             Assert.That(blackboard.GetValueOrDefault<bool>("NavClimb", entMan), Is.True);
         });
+    }
+
+    [Test]
+    public void SquadSizeRangeGrowsWithFactionCount()
+    {
+        FishNpcBrainSystem.GetSquadSizeRange(1, 0, out var minOne, out var maxOne);
+        Assert.That(minOne, Is.EqualTo(1));
+        Assert.That(maxOne, Is.EqualTo(1));
+
+        FishNpcBrainSystem.GetSquadSizeRange(4, 0, out var minFour, out var maxFour);
+        Assert.That(minFour, Is.EqualTo(2));
+        Assert.That(maxFour, Is.GreaterThanOrEqualTo(minFour));
+        Assert.That(maxFour, Is.LessThanOrEqualTo(4));
+
+        FishNpcBrainSystem.GetSquadSizeRange(18, 0, out var minMany, out var maxMany);
+        Assert.That(minMany, Is.EqualTo(3));
+        Assert.That(maxMany, Is.EqualTo(8));
+        Assert.That(maxMany, Is.GreaterThan(4), "При большой численности отряд может быть больше прежних четырёх");
     }
 }

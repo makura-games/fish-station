@@ -1,9 +1,11 @@
 using Content.Shared._Fish.NPC;
+using Content.Shared.Damage.Components;
 using Content.Shared.Mech.Components;
 using Content.Shared.Mobs;
 using Content.Shared.NPC.Components;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Vehicle.Components;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Map;
 
 namespace Content.Server._Fish.NPC;
@@ -12,20 +14,18 @@ public sealed partial class FishNpcBrainSystem
 {
     /// <summary>
     /// Ищет врага по фракции, а также мехов, боргов и недавних атакующих.
+    /// Приоритет: стрелок, медик, мех или борг, затем ближайший.
     /// </summary>
     private void RefreshTarget(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform)
     {
         if (brain.Target != null && !IsValidTarget(uid, brain.Target.Value, brain, xform))
             brain.Target = null;
 
-        if (brain.Target != null)
-            return;
-
-        EntityUid? best = null;
-        var bestDist = float.MaxValue;
+        EntityUid? best = brain.Target;
+        var bestScore = best != null ? ScoreTarget(uid, brain, xform, best.Value) : float.MinValue;
 
         foreach (var hostile in _faction.GetNearbyHostiles(uid, brain.AggroVisionRadius))
-            ConsiderTarget(uid, brain, xform, hostile, ref best, ref bestDist);
+            ConsiderTarget(uid, brain, xform, hostile, ref best, ref bestScore);
 
         _nearby.Clear();
         _lookup.GetEntitiesInRange(xform.Coordinates, brain.AggroVisionRadius, _nearby);
@@ -35,7 +35,7 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             if (IsMechThreat(uid, candidate) || IsBorgThreat(uid, candidate) || candidate == brain.LastAttacker)
-                ConsiderTarget(uid, brain, xform, candidate, ref best, ref bestDist);
+                ConsiderTarget(uid, brain, xform, candidate, ref best, ref bestScore);
         }
 
         if (best == null && brain.LastAttacker is { } attacker && Exists(attacker) && IsAliveCombatant(attacker))
@@ -54,23 +54,42 @@ public sealed partial class FishNpcBrainSystem
         TransformComponent xform,
         EntityUid candidate,
         ref EntityUid? best,
-        ref float bestDist)
+        ref float bestScore)
     {
         var body = ResolveCombatBody(candidate);
         if (!IsValidTarget(uid, body, brain, xform))
             return;
 
-        if (!_xformQuery.TryComp(body, out var targetXform))
+        var score = ScoreTarget(uid, brain, xform, body);
+        if (score <= bestScore)
             return;
 
-        if (!xform.Coordinates.TryDistance(EntityManager, targetXform.Coordinates, out var dist))
-            return;
-
-        if (dist >= bestDist)
-            return;
-
-        bestDist = dist;
+        bestScore = score;
         best = body;
+    }
+
+    private float ScoreTarget(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, EntityUid target)
+    {
+        var score = 0f;
+        if (target == brain.LastAttacker)
+            score += 120f;
+
+        if (_gun.TryGetGun(target, out _))
+            score += 45f;
+
+        if (HasComp<MechComponent>(target) || HasComp<BorgChassisComponent>(target))
+            score += 35f;
+
+        if (LooksLikeMedic(target))
+            score += 30f;
+
+        if (GetDistance(uid, target, xform) is { } dist)
+            score -= dist;
+
+        if (brain.Target == target)
+            score += 8f;
+
+        return score;
     }
 
     private bool IsValidTarget(EntityUid uid, EntityUid target, FishNpcBrainComponent brain, TransformComponent xform)
@@ -187,5 +206,15 @@ public sealed partial class FishNpcBrainSystem
             return null;
 
         return dist;
+    }
+
+    private bool LooksLikeMedic(EntityUid uid)
+    {
+        if (_metaQuery.TryComp(uid, out var meta) &&
+            meta.EntityPrototype is { } proto &&
+            proto.ID.Contains("Medic", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return HasMedicalGear(uid);
     }
 }

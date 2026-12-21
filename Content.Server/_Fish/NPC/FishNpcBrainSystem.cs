@@ -3,16 +3,19 @@ using Content.Server.Chat.Systems;
 using Content.Server.NPC;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
-using Content.Server.NPC.Pathfinding;
 using Content.Server.NPC.Systems;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared._Fish.NPC;
+using Content.Shared._Sunrise.Mech;
+using Content.Shared._Sunrise.Storyteller;
 using Content.Shared.Chat;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
 using Content.Shared.Mech.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -22,23 +25,29 @@ using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.Throwing;
+using Content.Shared.Trigger.Systems;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
-using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Fish.NPC;
 
 /// <summary>
-/// Мозг враждебных NPC: отряды, CQB/CQC, укрытия, слепое подавление и связь между группами.
+/// Мозг враждебных NPC: отряды, слух, CQB/CQC, укрытия, манёвр и связь между группами.
 /// </summary>
 public sealed partial class FishNpcBrainSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IRobustRandom _random = default!;
     [Dependency] private HTNSystem _htn = default!;
+    [Dependency] private NPCSystem _npc = default!;
     [Dependency] private NPCSteeringSystem _steering = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private GunSystem _gun = default!;
@@ -51,15 +60,22 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedMeleeWeaponSystem _melee = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private ThrowingSystem _throwing = default!;
+    [Dependency] private TriggerSystem _trigger = default!;
 
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
     [Dependency] private EntityQuery<DamageableComponent> _damageQuery = default!;
     [Dependency] private EntityQuery<FishNpcBrainComponent> _brainQuery = default!;
     [Dependency] private EntityQuery<NpcFactionMemberComponent> _factionQuery = default!;
+    [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
+    [Dependency] private EntityQuery<MetaDataComponent> _metaQuery = default!;
 
     private readonly Dictionary<int, FishNpcSquad> _squads = new();
     private readonly HashSet<EntityUid> _nearby = new();
+    private readonly Dictionary<(MapId Map, string Faction), int> _factionCounts = new();
     private int _nextSquadId = 1;
     private TimeSpan _nextSquadTick;
 
@@ -74,6 +90,8 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         SubscribeLocalEvent<FishNpcBrainComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<FishNpcBrainComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<FishNpcBrainComponent, DamageDealtEvent>(OnDamaged);
+        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        SubscribeLocalEvent<SunriseExplosionEvent>(OnExplosion);
     }
 
     private void OnMapInit(Entity<FishNpcBrainComponent> ent, ref MapInitEvent args)
@@ -82,6 +100,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             _htn.SetHTNEnabled((ent.Owner, htn), false);
 
         EnableTraversal(ent.Owner);
+        ResolveHeavyDoctrine(ent.Owner, ent.Comp);
         ent.Comp.NextThink = _timing.CurTime;
     }
 
@@ -98,6 +117,8 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             return;
 
         ent.Comp.LastDamagedAt = _timing.CurTime;
+        RememberThreat(ent.Comp, _timing.CurTime);
+
         if (args.Origin is not { } origin || !Exists(origin))
             return;
 
@@ -106,12 +127,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         if (_xformQuery.TryComp(attacker, out var attackerXform))
             ent.Comp.ThreatCoordinates = attackerXform.Coordinates;
 
-        if (_squads.TryGetValue(ent.Comp.SquadId, out var squad) && ent.Comp.ThreatCoordinates is { } threat)
-        {
-            squad.ThreatCoordinates = threat;
-            squad.ThreatEntity = attacker;
-            squad.Alerted = true;
-        }
+        ShareThreat(ent.Comp, attacker);
     }
 
     public override void Update(float frameTime)
@@ -147,16 +163,25 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
     private void Think(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
     {
+        ResolveHeavyDoctrine(uid, brain);
+        ListenForGunfire(uid, brain, xform, curTime);
+        ListenForMovement(uid, brain, xform, curTime);
+        ExpireThreatMemory(brain, curTime);
         RefreshTarget(uid, brain, xform);
+
         var health = GetHealthFraction(uid);
         var hasLos = brain.Target != null && HasLos(uid, brain.Target.Value);
-        var recentlyShot = curTime - brain.LastDamagedAt < TimeSpan.FromSeconds(BlindMemorySeconds);
+        var memory = HasThreatMemory(brain, curTime);
         var wounded = health <= brain.RetreatHealthFraction;
 
         if (brain.Target != null && hasLos && _xformQuery.TryComp(brain.Target.Value, out var targetXform))
+        {
             brain.ThreatCoordinates = targetXform.Coordinates;
+            RememberThreat(brain, curTime);
+            ShareThreat(brain, brain.Target);
+        }
 
-        var next = ChooseMode(uid, brain, xform, wounded, hasLos, recentlyShot);
+        var next = ChooseMode(uid, brain, xform, wounded, hasLos, memory, curTime);
         if (next != brain.Mode)
             SetMode(uid, brain, next);
     }
@@ -167,10 +192,17 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         TransformComponent xform,
         bool wounded,
         bool hasLos,
-        bool recentlyShot)
+        bool memory,
+        TimeSpan curTime)
     {
         if (brain.Role == FishNpcSquadRole.Messenger && brain.Mode == FishNpcMode.Messenger)
             return FishNpcMode.Messenger;
+
+        if (brain.Role == FishNpcSquadRole.Medic && !wounded && TryFindWoundedAlly(uid, brain, out var patient))
+        {
+            brain.HealTarget = patient;
+            return FishNpcMode.Medic;
+        }
 
         if (wounded && brain.ThreatCoordinates != null)
         {
@@ -178,24 +210,48 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             return FishNpcMode.RetreatRegen;
         }
 
-        if (_squads.TryGetValue(brain.SquadId, out var squad) && squad.Alerted && brain.Target == null && !recentlyShot)
-            return brain.Role == FishNpcSquadRole.Support ? FishNpcMode.HoldChoke : FishNpcMode.Search;
+        if (NeedsReload(uid))
+            return FishNpcMode.Reload;
+
+        if (brain.Doctrine == FishNpcDoctrine.Heavy)
+            return ChooseHeavyMode(uid, brain, hasLos, memory);
+
+        if (_squads.TryGetValue(brain.SquadId, out var squad) && squad.CoveringWounded && brain.ThreatCoordinates != null)
+            return hasLos ? FishNpcMode.Suppress : FishNpcMode.BlindSuppress;
+
+        if (squad != null && squad.Alerted && brain.Target == null && !memory)
+        {
+            if (brain.Role is FishNpcSquadRole.Support or FishNpcSquadRole.Leader)
+                return FishNpcMode.HoldChoke;
+            return FishNpcMode.Search;
+        }
 
         if (brain.Target != null && hasLos)
         {
             var dist = GetDistance(uid, brain.Target.Value, xform) ?? 99f;
             if (dist <= brain.CqcRange)
                 return FishNpcMode.CqcMelee;
+            if (IsNarrowPassage(xform) && brain.Role is FishNpcSquadRole.Support or FishNpcSquadRole.Leader)
+                return FishNpcMode.HoldChoke;
+            if (ShouldFlank(uid, brain, squad))
+                return FishNpcMode.Flank;
             if (dist <= brain.CqbRange)
-                return FishNpcMode.CqbAdvance;
+                return brain.Role == FishNpcSquadRole.Assault ? FishNpcMode.Assault : FishNpcMode.CqbAdvance;
             return FishNpcMode.Suppress;
         }
 
-        if (recentlyShot && brain.ThreatCoordinates != null)
+        if (memory && brain.ThreatCoordinates != null)
+        {
+            if (ShouldPeek(uid, brain, xform))
+                return FishNpcMode.Peek;
             return FishNpcMode.BlindSuppress;
+        }
 
         if (brain.ThreatCoordinates != null)
             return FishNpcMode.Search;
+
+        if (IsLoneSurvivor(brain) && FindRegroupPoint(uid, brain) != null)
+            return FishNpcMode.Regroup;
 
         if (brain.SquadId == 0)
             return FishNpcMode.FormSquad;
@@ -203,9 +259,26 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         return FishNpcMode.Idle;
     }
 
+    private FishNpcMode ChooseHeavyMode(EntityUid uid, FishNpcBrainComponent brain, bool hasLos, bool memory)
+    {
+        if (brain.Target != null && hasLos)
+        {
+            var dist = GetDistance(uid, brain.Target.Value, Transform(uid)) ?? 99f;
+            return FishNpcMode.Suppress;
+        }
+
+        if (memory && brain.ThreatCoordinates != null)
+            return FishNpcMode.BlindSuppress;
+
+        if (brain.Role is FishNpcSquadRole.Support or FishNpcSquadRole.Leader)
+            return FishNpcMode.HoldChoke;
+
+        return brain.ThreatCoordinates != null ? FishNpcMode.Search : FishNpcMode.Idle;
+    }
+
     private void SetMode(EntityUid uid, FishNpcBrainComponent brain, FishNpcMode mode)
     {
-        if (brain.Mode is FishNpcMode.Suppress or FishNpcMode.CqbAdvance or FishNpcMode.CqcMelee or FishNpcMode.BlindSuppress)
+        if (IsFireMode(brain.Mode))
             ClearCombat(uid);
 
         brain.Mode = mode;
@@ -239,15 +312,16 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
                 break;
 
             case FishNpcMode.CqbAdvance:
+            case FishNpcMode.Assault:
                 ExecuteCqb(uid, brain, xform, curTime);
                 break;
 
             case FishNpcMode.CqcMelee:
-                ExecuteCqc(uid, brain);
+                ExecuteCqc(uid, brain, curTime);
                 break;
 
             case FishNpcMode.RetreatRegen:
-                ExecuteRetreat(uid, brain, xform);
+                ExecuteRetreat(uid, brain, xform, curTime);
                 break;
 
             case FishNpcMode.HoldChoke:
@@ -259,8 +333,82 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
                 break;
 
             case FishNpcMode.Reinforce:
-                ExecuteReinforce(uid, brain);
+                ExecuteReinforce(uid, brain, curTime);
+                break;
+
+            case FishNpcMode.Flank:
+                ExecuteFlank(uid, brain, xform, curTime);
+                break;
+
+            case FishNpcMode.Reload:
+                ExecuteReload(uid, brain, xform, curTime);
+                break;
+
+            case FishNpcMode.Peek:
+                ExecutePeek(uid, brain, xform, curTime);
+                break;
+
+            case FishNpcMode.Medic:
+                ExecuteMedic(uid, brain, curTime);
+                break;
+
+            case FishNpcMode.Regroup:
+                ExecuteRegroup(uid, brain, xform);
                 break;
         }
+    }
+
+    private static bool IsFireMode(FishNpcMode mode)
+    {
+        return mode is FishNpcMode.Suppress or FishNpcMode.CqbAdvance or FishNpcMode.CqcMelee
+            or FishNpcMode.BlindSuppress or FishNpcMode.Flank or FishNpcMode.Peek
+            or FishNpcMode.Assault or FishNpcMode.HoldChoke;
+    }
+
+    private void ResolveHeavyDoctrine(EntityUid uid, FishNpcBrainComponent brain)
+    {
+        if (brain.HeavyDoctrineResolved)
+            return;
+
+        brain.HeavyDoctrineResolved = true;
+        if (HasComp<MechVulnerableToEMPComponent>(uid))
+        {
+            brain.Doctrine = FishNpcDoctrine.Heavy;
+            return;
+        }
+
+        if (_metaQuery.TryComp(uid, out var meta) && meta.EntityPrototype is { } proto)
+        {
+            if (proto.ID.Contains("Boss", StringComparison.Ordinal) || proto.ID.Contains("Mech", StringComparison.Ordinal))
+                brain.Doctrine = FishNpcDoctrine.Heavy;
+        }
+    }
+
+    private static void RememberThreat(FishNpcBrainComponent brain, TimeSpan curTime)
+    {
+        brain.ThreatMemoryUntil = curTime + TimeSpan.FromSeconds(brain.ThreatMemorySeconds);
+    }
+
+    private static bool HasThreatMemory(FishNpcBrainComponent brain, TimeSpan curTime)
+    {
+        return curTime < brain.ThreatMemoryUntil || curTime - brain.LastDamagedAt < TimeSpan.FromSeconds(BlindMemorySeconds);
+    }
+
+    private static void ExpireThreatMemory(FishNpcBrainComponent brain, TimeSpan curTime)
+    {
+        if (brain.Target != null || HasThreatMemory(brain, curTime))
+            return;
+
+        brain.ThreatCoordinates = null;
+    }
+
+    private void ShareThreat(FishNpcBrainComponent brain, EntityUid? threat)
+    {
+        if (!_squads.TryGetValue(brain.SquadId, out var squad) || brain.ThreatCoordinates is not { } coords)
+            return;
+
+        squad.ThreatCoordinates = coords;
+        squad.ThreatEntity = threat;
+        squad.Alerted = true;
     }
 }

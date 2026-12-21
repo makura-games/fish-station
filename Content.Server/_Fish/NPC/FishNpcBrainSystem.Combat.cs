@@ -7,6 +7,7 @@ using Content.Shared.CombatMode;
 using Content.Shared.Mobs;
 using Content.Shared.Physics;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
 
@@ -24,7 +25,25 @@ public sealed partial class FishNpcBrainSystem
         if (brain.ThreatCoordinates is not { } threat)
             return;
 
-        if (!IsInCover(uid, xform, threat))
+        if (brain.Doctrine == FishNpcDoctrine.Heavy && brain.Target != null)
+        {
+            var dist = GetDistance(uid, brain.Target.Value, xform) ?? 99f;
+            if (dist < 4.5f)
+            {
+                var myPos = _transform.GetWorldPosition(xform);
+                var threatPos = _transform.ToMapCoordinates(threat).Position;
+                var away = myPos - threatPos;
+                if (away.LengthSquared() < 0.01f)
+                    away = new Vector2(1f, 0f);
+                SteerTo(uid, xform.Coordinates.Offset(away.Normalized() * 4f));
+                if (HasLos(uid, brain.Target.Value))
+                    TryBurstAt(uid, brain, brain.Target.Value, curTime);
+                return;
+            }
+        }
+
+        var inCover = IsInCover(uid, xform, threat);
+        if (!inCover)
         {
             if (TryFindCover(uid, xform, threat, out var cover))
             {
@@ -33,17 +52,27 @@ public sealed partial class FishNpcBrainSystem
                 Speak(uid, brain, "fish-npc-brain-take-cover");
             }
         }
-        else
+        else if (!ShouldBound(uid, brain))
         {
             _steering.Unregister(uid);
         }
+        else if (TryFindCover(uid, xform, threat, out var nextCover))
+        {
+            // Перебежка: пока напарник держит огонь, боец меняет укрытие.
+            brain.CoverCoordinates = nextCover;
+            SteerTo(uid, nextCover);
+            Speak(uid, brain, "fish-npc-brain-bound");
+        }
+
+        if (ShouldBound(uid, brain) && !IsOverwatch(uid, brain))
+            return;
 
         var canSee = brain.Target != null && HasLos(uid, brain.Target.Value);
         if (requireLos && !canSee)
             return;
 
         if (brain.Target != null && canSee)
-            StartRanged(uid, brain.Target.Value);
+            TryBurstAt(uid, brain, brain.Target.Value, curTime);
         else
             SuppressToward(uid, brain, threat, curTime);
     }
@@ -53,23 +82,27 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Target is not { } target)
             return;
 
-        // CQB: давим короткой дистанцией и продолжаем стрелять, не останавливаясь в открытую.
+        TryThrowGrenade(uid, brain, preferSmoke: !HasLos(uid, target), curTime);
+
+        // CQB: давим короткой дистанцией и продолжаем стрелять очередями.
         SteerTo(uid, new EntityCoordinates(target, Vector2.Zero));
         if (HasLos(uid, target))
-            StartRanged(uid, target);
+            TryBurstAt(uid, brain, target, curTime);
         else if (brain.ThreatCoordinates is { } threat)
             SuppressToward(uid, brain, threat, curTime);
     }
 
-    private void ExecuteCqc(EntityUid uid, FishNpcBrainComponent brain)
+    private void ExecuteCqc(EntityUid uid, FishNpcBrainComponent brain, TimeSpan curTime)
     {
         if (brain.Target is not { } target)
             return;
 
-        RemComp<NPCRangedCombatComponent>(uid);
-        EnsureComp<NPCMeleeCombatComponent>(uid).Target = target;
         EnableCombat(uid);
         SteerTo(uid, new EntityCoordinates(target, Vector2.Zero));
+
+        // Сначала выстрел в упор, затем мили.
+        if (HasLos(uid, target) && GetAmmoCount(uid) > 0)
+            TryBurstAt(uid, brain, target, curTime);
 
         if (_melee.TryGetWeapon(uid, out var weaponUid, out var weapon) &&
             weapon.NextAttack <= _timing.CurTime)
@@ -78,19 +111,33 @@ public sealed partial class FishNpcBrainSystem
         }
     }
 
-    private void ExecuteRetreat(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform)
+    private void ExecuteRetreat(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
     {
-        ClearCombat(uid);
         if (brain.ThreatCoordinates is not { } threat)
             return;
 
-        var myPos = _transform.GetWorldPosition(xform);
-        var threatPos = _transform.ToMapCoordinates(threat).Position;
-        var away = myPos - threatPos;
-        if (away.LengthSquared() < 0.01f)
-            away = new Vector2(1f, 0f);
+        // Тяжёлый корпус отходит на рабочую дистанцию и продолжает стрелять.
+        if (brain.Doctrine == FishNpcDoctrine.Heavy && brain.Target != null && HasLos(uid, brain.Target.Value))
+        {
+            var myPos = _transform.GetWorldPosition(xform);
+            var threatPos = _transform.ToMapCoordinates(threat).Position;
+            var away = myPos - threatPos;
+            if (away.LengthSquared() < 0.01f)
+                away = new Vector2(1f, 0f);
 
-        var dest = xform.Coordinates.Offset(away.Normalized() * 8f);
+            SteerTo(uid, xform.Coordinates.Offset(away.Normalized() * 4f));
+            TryBurstAt(uid, brain, brain.Target.Value, curTime);
+            return;
+        }
+
+        ClearCombat(uid);
+        var self = _transform.GetWorldPosition(xform);
+        var threatMap = _transform.ToMapCoordinates(threat).Position;
+        var delta = self - threatMap;
+        if (delta.LengthSquared() < 0.01f)
+            delta = new Vector2(1f, 0f);
+
+        var dest = xform.Coordinates.Offset(delta.Normalized() * 8f);
         if (TryFindCover(uid, xform, threat, out var cover))
             dest = cover;
 
@@ -105,16 +152,16 @@ public sealed partial class FishNpcBrainSystem
             SteerTo(uid, hold);
         }
 
-        if (brain.ThreatCoordinates is { } threat)
-        {
-            if (brain.Target != null && HasLos(uid, brain.Target.Value))
-                StartRanged(uid, brain.Target.Value);
-            else
-                SuppressToward(uid, brain, threat, curTime);
-        }
+        if (brain.ThreatCoordinates is not { } threat)
+            return;
+
+        if (brain.Target != null && HasLos(uid, brain.Target.Value))
+            TryBurstAt(uid, brain, brain.Target.Value, curTime);
+        else
+            SuppressToward(uid, brain, threat, curTime);
     }
 
-    private void ExecuteReinforce(EntityUid uid, FishNpcBrainComponent brain)
+    private void ExecuteReinforce(EntityUid uid, FishNpcBrainComponent brain, TimeSpan curTime)
     {
         if (brain.MoveTarget is { } dest)
             SteerTo(uid, dest);
@@ -122,7 +169,7 @@ public sealed partial class FishNpcBrainSystem
             SteerTo(uid, threat);
 
         if (brain.Target != null && HasLos(uid, brain.Target.Value))
-            StartRanged(uid, brain.Target.Value);
+            TryBurstAt(uid, brain, brain.Target.Value, curTime);
     }
 
     private void MoveToThreatOrTarget(EntityUid uid, FishNpcBrainComponent brain)
@@ -133,12 +180,32 @@ public sealed partial class FishNpcBrainSystem
             SteerTo(uid, threat);
     }
 
-    private void StartRanged(EntityUid uid, EntityUid target)
+    private void TryBurstAt(EntityUid uid, FishNpcBrainComponent brain, EntityUid target, TimeSpan curTime)
     {
-        RemComp<NPCMeleeCombatComponent>(uid);
-        var ranged = EnsureComp<NPCRangedCombatComponent>(uid);
-        ranged.Target = target;
+        if (curTime < brain.NextShot)
+            return;
+
+        if (!_gun.TryGetGun(uid, out var gun))
+            return;
+
+        if (GetAmmoCount(uid) <= 0)
+            return;
+
+        if (!BeginBurstWindow(brain, curTime, gun.Comp.FireRateModified))
+            return;
+
         EnableCombat(uid);
+        RemComp<NPCRangedCombatComponent>(uid);
+        RemComp<NPCMeleeCombatComponent>(uid);
+
+        if (!_xformQuery.TryComp(target, out var targetXform))
+            return;
+
+        if (_gun.AttemptShoot(uid, gun, targetXform.Coordinates, target))
+        {
+            brain.BurstRemaining--;
+            brain.NextShot = curTime + TimeSpan.FromSeconds(MathF.Max(0.08f, 1f / MathF.Max(gun.Comp.FireRateModified, 1f)));
+        }
     }
 
     private void SuppressToward(EntityUid uid, FishNpcBrainComponent brain, EntityCoordinates threat, TimeSpan curTime)
@@ -146,7 +213,10 @@ public sealed partial class FishNpcBrainSystem
         if (curTime < brain.NextShot)
             return;
 
-        if (!_gun.TryGetGun(uid, out var gun))
+        if (!_gun.TryGetGun(uid, out var gun) || GetAmmoCount(uid) <= 0)
+            return;
+
+        if (!BeginBurstWindow(brain, curTime, gun.Comp.FireRateModified))
             return;
 
         EnableCombat(uid);
@@ -163,7 +233,59 @@ public sealed partial class FishNpcBrainSystem
         var aim = new MapCoordinates(from.Position + dir.Normalized() * MathF.Min(dir.Length() + 1.5f, 18f), from.MapId);
         var aimCoords = _transform.ToCoordinates(uid, aim);
         if (_gun.AttemptShoot(uid, gun, aimCoords))
+        {
+            brain.BurstRemaining--;
             brain.NextShot = curTime + TimeSpan.FromSeconds(MathF.Max(0.12f, 1f / MathF.Max(gun.Comp.FireRateModified, 1f)));
+        }
+    }
+
+    private bool BeginBurstWindow(FishNpcBrainComponent brain, TimeSpan curTime, float fireRate)
+    {
+        if (brain.BurstRemaining > 0)
+            return true;
+
+        // Пауза между очередями, чтобы огонь не был сплошным автоматом.
+        brain.BurstRemaining = _random.Next(2, 5);
+        brain.NextShot = curTime + TimeSpan.FromSeconds(_random.NextFloat(0.45f, 0.9f));
+        return false;
+    }
+
+    private int GetAmmoCount(EntityUid uid)
+    {
+        if (!_gun.TryGetGun(uid, out var gun))
+            return 0;
+
+        var ammoEv = new GetAmmoCountEvent();
+        RaiseLocalEvent(gun, ref ammoEv);
+        return ammoEv.Count;
+    }
+
+    private bool NeedsReload(EntityUid uid)
+    {
+        return _gun.TryGetGun(uid, out _) && GetAmmoCount(uid) <= 0;
+    }
+
+    private bool ShouldBound(EntityUid uid, FishNpcBrainComponent brain)
+    {
+        if (!_squads.TryGetValue(brain.SquadId, out var squad) || squad.Members.Count < 2)
+            return false;
+
+        return brain.Role is FishNpcSquadRole.Rifleman or FishNpcSquadRole.Assault;
+    }
+
+    private bool IsOverwatch(EntityUid uid, FishNpcBrainComponent brain)
+    {
+        if (!_squads.TryGetValue(brain.SquadId, out var squad))
+            return true;
+
+        if (brain.Role is FishNpcSquadRole.Leader or FishNpcSquadRole.Support)
+            return true;
+
+        var index = squad.Members.IndexOf(uid);
+        if (index < 0)
+            return true;
+
+        return squad.BoundPhase == (index % 2 == 0);
     }
 
     private bool TryFindCover(EntityUid uid, TransformComponent xform, EntityCoordinates threat, out EntityCoordinates cover)

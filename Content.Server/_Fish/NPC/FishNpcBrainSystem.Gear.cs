@@ -1,0 +1,244 @@
+using Content.Shared._Fish.NPC;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Hands.Components;
+using Content.Shared.Medical.Healing;
+using Content.Shared.Storage;
+using Content.Shared.Trigger.Components;
+using Content.Shared.Weapons.Ranged.Components;
+using Robust.Shared.Map;
+
+namespace Content.Server._Fish.NPC;
+
+public sealed partial class FishNpcBrainSystem
+{
+    private void ExecuteReload(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
+    {
+        if (brain.ThreatCoordinates is { } threat && !IsInCover(uid, xform, threat))
+        {
+            if (TryFindCover(uid, xform, threat, out var cover))
+            {
+                SteerTo(uid, cover);
+                Speak(uid, brain, "fish-npc-brain-reload-cover");
+                return;
+            }
+        }
+
+        _steering.Unregister(uid);
+        if (TryReload(uid))
+            Speak(uid, brain, "fish-npc-brain-reload");
+    }
+
+    private bool TryReload(EntityUid uid)
+    {
+        if (!_gun.TryGetGun(uid, out var gun))
+            return false;
+
+        if (GetAmmoCount(uid) > 0)
+            return true;
+
+        // Пустой магазин вынимаем использованием оружия в руке.
+        _interaction.UseInHandInteraction(uid, gun, checkCanUse: false, checkCanInteract: false);
+
+        if (!TryFindAmmo(uid, gun, out var ammo))
+            return false;
+
+        if (!EnsureHeld(uid, ammo))
+            return false;
+
+        var coords = Transform(gun).Coordinates;
+        return _interaction.InteractUsing(uid, ammo, gun, coords, checkCanInteract: false, checkCanUse: false);
+    }
+
+    private bool TryFindAmmo(EntityUid uid, EntityUid gun, out EntityUid ammo)
+    {
+        ammo = default;
+        foreach (var item in EnumerateGear(uid))
+        {
+            if (item == gun || item == uid)
+                continue;
+
+            if (HasComp<HealingComponent>(item) || HasComp<InjectorComponent>(item) || HasComp<TimerTriggerComponent>(item))
+                continue;
+
+            if (HasComp<BallisticAmmoProviderComponent>(item) || HasComp<CartridgeAmmoComponent>(item))
+            {
+                ammo = item;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void TryThrowGrenade(EntityUid uid, FishNpcBrainComponent brain, bool preferSmoke, TimeSpan curTime)
+    {
+        if (curTime < brain.NextGrenade || brain.ThreatCoordinates is not { } threat)
+            return;
+
+        if (AllyNearThreat(brain, threat))
+            return;
+
+        if (!TryFindGrenade(uid, preferSmoke, out var grenade))
+            return;
+
+        if (!EnsureHeld(uid, grenade))
+            return;
+
+        if (!_trigger.ActivateTimerTrigger(grenade, uid))
+            return;
+
+        _hands.TryDrop((uid, null), grenade, checkActionBlocker: false);
+        _throwing.TryThrow(grenade, threat, baseThrowSpeed: 8f, user: uid);
+        brain.NextGrenade = curTime + TimeSpan.FromSeconds(12);
+        Speak(uid, brain, preferSmoke ? "fish-npc-brain-smoke" : "fish-npc-brain-grenade");
+    }
+
+    private bool TryFindGrenade(EntityUid uid, bool preferSmoke, out EntityUid grenade)
+    {
+        grenade = default;
+        EntityUid? fallback = null;
+        foreach (var item in EnumerateGear(uid))
+        {
+            if (!HasComp<TimerTriggerComponent>(item))
+                continue;
+
+            var smoke = _metaQuery.TryComp(item, out var meta) &&
+                        meta.EntityPrototype is { } proto &&
+                        proto.ID.Contains("Smoke", StringComparison.OrdinalIgnoreCase);
+
+            if (preferSmoke && smoke)
+            {
+                grenade = item;
+                return true;
+            }
+
+            fallback ??= item;
+            if (!preferSmoke && !smoke)
+            {
+                grenade = item;
+                return true;
+            }
+        }
+
+        if (fallback == null)
+            return false;
+
+        grenade = fallback.Value;
+        return true;
+    }
+
+    private bool AllyNearThreat(FishNpcBrainComponent brain, EntityCoordinates threat)
+    {
+        if (!_squads.TryGetValue(brain.SquadId, out var squad))
+            return false;
+
+        foreach (var member in squad.Members)
+        {
+            if (!_xformQuery.TryComp(member, out var xform))
+                continue;
+
+            if (xform.Coordinates.TryDistance(EntityManager, threat, out var dist) && dist < 2.5f)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void ExecuteMedic(EntityUid uid, FishNpcBrainComponent brain, TimeSpan curTime)
+    {
+        if (brain.HealTarget is not { } patient || !Exists(patient) || !_mobState.IsAlive(patient))
+            return;
+
+        SteerTo(uid, new EntityCoordinates(patient, System.Numerics.Vector2.Zero));
+        if (curTime < brain.NextHeal)
+            return;
+
+        if (!_xformQuery.TryComp(uid, out var self) ||
+            !_xformQuery.TryComp(patient, out var patientXform) ||
+            !self.Coordinates.TryDistance(EntityManager, patientXform.Coordinates, out var dist) ||
+            dist > 1.6f)
+            return;
+
+        if (!TryFindMedical(uid, out var med) || !EnsureHeld(uid, med))
+            return;
+
+        _interaction.InteractUsing(uid, med, patient, patientXform.Coordinates, checkCanInteract: false, checkCanUse: false);
+        brain.NextHeal = curTime + TimeSpan.FromSeconds(2.5);
+        Speak(uid, brain, "fish-npc-brain-heal");
+    }
+
+    private bool TryFindWoundedAlly(EntityUid uid, FishNpcBrainComponent brain, out EntityUid patient)
+    {
+        patient = default;
+        if (!_squads.TryGetValue(brain.SquadId, out var squad))
+            return false;
+
+        var worst = 0.7f;
+        var found = false;
+        foreach (var member in squad.Members)
+        {
+            if (member == uid || !_mobState.IsAlive(member))
+                continue;
+
+            var health = GetHealthFraction(member);
+            if (health >= worst)
+                continue;
+
+            worst = health;
+            patient = member;
+            found = true;
+        }
+
+        return found;
+    }
+
+    private bool TryFindMedical(EntityUid uid, out EntityUid med)
+    {
+        med = default;
+        foreach (var item in EnumerateGear(uid))
+        {
+            if (!HasComp<HealingComponent>(item) && !HasComp<InjectorComponent>(item))
+                continue;
+
+            med = item;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool HasMedicalGear(EntityUid uid)
+    {
+        return TryFindMedical(uid, out _);
+    }
+
+    private bool EnsureHeld(EntityUid uid, EntityUid item)
+    {
+        if (_hands.IsHolding((uid, null), item))
+            return true;
+
+        if (!_hands.TryPickupAnyHand(uid, item, checkActionBlocker: false))
+            return false;
+
+        return _hands.IsHolding((uid, null), item);
+    }
+
+    private IEnumerable<EntityUid> EnumerateGear(EntityUid uid)
+    {
+        if (TryComp<HandsComponent>(uid, out var hands))
+        {
+            foreach (var held in _hands.EnumerateHeld((uid, hands)))
+                yield return held;
+        }
+
+        foreach (var item in _inventory.GetHandOrInventoryEntities(uid))
+        {
+            yield return item;
+            if (!TryComp<StorageComponent>(item, out var storage) || storage.Container == null)
+                continue;
+
+            foreach (var inner in storage.Container.ContainedEntities)
+                yield return inner;
+        }
+    }
+}

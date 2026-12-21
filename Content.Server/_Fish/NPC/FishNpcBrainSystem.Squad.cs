@@ -1,14 +1,44 @@
 using Content.Shared._Fish.NPC;
 using Content.Shared.Mobs;
 using Content.Shared.NPC.Components;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Map;
 
 namespace Content.Server._Fish.NPC;
 
 public sealed partial class FishNpcBrainSystem
 {
+    /// <summary>
+    /// Диапазон размера отряда растёт вместе с числом NPC одной фракции на карте.
+    /// </summary>
+    public static void GetSquadSizeRange(int factionCount, int maxCap, out int min, out int max)
+    {
+        if (factionCount <= 1)
+        {
+            min = max = Math.Max(factionCount, 1);
+            return;
+        }
+
+        min = factionCount < 8 ? 2 : 3;
+        max = Math.Clamp(2 + factionCount / 3, min, 8);
+        if (maxCap > 0)
+            max = Math.Min(max, maxCap);
+
+        max = Math.Min(max, factionCount);
+        if (min > max)
+            min = max;
+    }
+
+    public int RollSquadSize(int factionCount, int maxCap)
+    {
+        GetSquadSizeRange(factionCount, maxCap, out var min, out var max);
+        return min >= max ? min : _random.Next(min, max + 1);
+    }
+
     private void RebuildSquads()
     {
+        RecountFactions();
+
         var seen = new HashSet<EntityUid>();
         var query = EntityQueryEnumerator<FishNpcBrainComponent, TransformComponent, NpcFactionMemberComponent>();
         while (query.MoveNext(out var uid, out var brain, out var xform, out var faction))
@@ -20,18 +50,23 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             var factionId = GetPrimaryFaction(faction);
+            var factionCount = _factionCounts.GetValueOrDefault((xform.MapID, factionId), 1);
+            var preferred = RollSquadSize(factionCount, brain.SquadSize);
             var squad = new FishNpcSquad
             {
                 Id = _nextSquadId++,
                 Faction = factionId,
+                MapId = xform.MapID,
+                PreferredSize = preferred,
             };
 
             AddMember(squad, uid, brain);
             _nearby.Clear();
-            _lookup.GetEntitiesInRange(xform.Coordinates, brain.SquadRadius, _nearby);
+            var gatherRadius = brain.SquadRadius + preferred * 0.4f;
+            _lookup.GetEntitiesInRange(xform.Coordinates, gatherRadius, _nearby);
             foreach (var other in _nearby)
             {
-                if (squad.Members.Count >= brain.SquadSize)
+                if (squad.Members.Count >= squad.PreferredSize)
                     break;
 
                 if (other == uid || !seen.Add(other))
@@ -65,14 +100,39 @@ public sealed partial class FishNpcBrainSystem
         PruneSquads();
     }
 
+    private void RecountFactions()
+    {
+        _factionCounts.Clear();
+        var query = EntityQueryEnumerator<FishNpcBrainComponent, TransformComponent, NpcFactionMemberComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform, out var faction))
+        {
+            if (!_mobState.IsAlive(uid))
+                continue;
+
+            var key = (xform.MapID, GetPrimaryFaction(faction));
+            _factionCounts[key] = _factionCounts.GetValueOrDefault(key) + 1;
+        }
+    }
+
     private void UpdateSquadOrders(TimeSpan curTime)
     {
         foreach (var squad in _squads.Values)
         {
             RefreshSquadThreat(squad);
+            squad.BoundPhase = ((int) curTime.TotalSeconds / 1) % 2 == 0;
+            squad.CoveringWounded = false;
+
             var alive = CountAlive(squad);
             if (alive < squad.Members.Count)
                 squad.Casualties = true;
+
+            foreach (var member in squad.Members)
+            {
+                if (_brainQuery.TryComp(member, out var brain) && brain.Mode == FishNpcMode.RetreatRegen)
+                    squad.CoveringWounded = true;
+            }
+
+            EnsureCommander(squad);
 
             if (squad.Casualties && squad.Messenger == null && alive >= 2)
                 DispatchMessenger(squad);
@@ -80,6 +140,38 @@ public sealed partial class FishNpcBrainSystem
             if (squad.Alerted)
                 AssignHoldPoints(squad);
         }
+    }
+
+    private void EnsureCommander(FishNpcSquad squad)
+    {
+        if (squad.Leader is { } leader && _mobState.IsAlive(leader) && squad.Members.Contains(leader))
+            return;
+
+        EntityUid? next = null;
+        var best = -1f;
+        foreach (var member in squad.Members)
+        {
+            if (!_mobState.IsAlive(member) || !_brainQuery.TryComp(member, out var brain))
+                continue;
+
+            if (brain.Role == FishNpcSquadRole.Messenger || brain.Doctrine == FishNpcDoctrine.Heavy)
+                continue;
+
+            var health = GetHealthFraction(member);
+            if (health <= best)
+                continue;
+
+            best = health;
+            next = member;
+        }
+
+        next ??= squad.Members.Count > 0 ? squad.Members[0] : null;
+        if (next == null || !_brainQuery.TryComp(next.Value, out var nextBrain))
+            return;
+
+        squad.Leader = next;
+        nextBrain.Role = FishNpcSquadRole.Leader;
+        Speak(next.Value, nextBrain, "fish-npc-brain-new-leader");
     }
 
     private void DispatchMessenger(FishNpcSquad squad)
@@ -91,7 +183,10 @@ public sealed partial class FishNpcBrainSystem
             if (!_brainQuery.TryComp(member, out var brain) || !_mobState.IsAlive(member))
                 continue;
 
-            if (brain.Role == FishNpcSquadRole.Rear)
+            if (brain.Role is FishNpcSquadRole.Rear or FishNpcSquadRole.Medic or FishNpcSquadRole.Leader)
+                continue;
+
+            if (brain.Doctrine == FishNpcDoctrine.Heavy)
                 continue;
 
             var health = GetHealthFraction(member);
@@ -151,7 +246,7 @@ public sealed partial class FishNpcBrainSystem
                     continue;
 
                 // Не все бегут в одну точку: часть держит проходы.
-                if (otherBrain.Role == FishNpcSquadRole.Support || otherBrain.Role == FishNpcSquadRole.Rear)
+                if (otherBrain.Role is FishNpcSquadRole.Support or FishNpcSquadRole.Rear or FishNpcSquadRole.Medic or FishNpcSquadRole.Leader)
                     SetMode(member, otherBrain, FishNpcMode.HoldChoke);
                 else
                 {
@@ -262,41 +357,85 @@ public sealed partial class FishNpcBrainSystem
                 squad.Alerted = true;
             }
         }
+
+        if (squad.ThreatCoordinates is not { } shared)
+            return;
+
+        // Услышанная угроза расходится по отряду, даже если видел её только один боец.
+        foreach (var member in squad.Members)
+        {
+            if (!_brainQuery.TryComp(member, out var brain) || brain.ThreatCoordinates != null)
+                continue;
+
+            brain.ThreatCoordinates = shared;
+            RememberThreat(brain, _timing.CurTime);
+        }
     }
 
     private void AddMember(FishNpcSquad squad, EntityUid uid, FishNpcBrainComponent brain)
     {
         brain.SquadId = squad.Id;
+        brain.FlankSide = squad.Members.Count % 2 == 0 ? 1 : -1;
         squad.Members.Add(uid);
     }
 
     private void AssignRoles(FishNpcSquad squad)
     {
-        for (var i = 0; i < squad.Members.Count; i++)
+        EntityUid? support = null;
+        var bestFireRate = -1f;
+        foreach (var member in squad.Members)
         {
-            if (!_brainQuery.TryComp(squad.Members[i], out var brain))
+            if (!_gun.TryGetGun(member, out var gun))
                 continue;
 
-            brain.Role = i switch
+            if (gun.Comp.FireRateModified <= bestFireRate)
+                continue;
+
+            bestFireRate = gun.Comp.FireRateModified;
+            support = member;
+        }
+
+        var assaultAssigned = false;
+        for (var i = 0; i < squad.Members.Count; i++)
+        {
+            var member = squad.Members[i];
+            if (!_brainQuery.TryComp(member, out var brain))
+                continue;
+
+            if (brain.Role == FishNpcSquadRole.Messenger)
+                continue;
+
+            if (i == 0)
+                brain.Role = FishNpcSquadRole.Leader;
+            else if (LooksLikeMedic(member) || HasMedicalGear(member))
+                brain.Role = FishNpcSquadRole.Medic;
+            else if (member == support)
+                brain.Role = FishNpcSquadRole.Support;
+            else if (!assaultAssigned)
             {
-                0 => FishNpcSquadRole.Leader,
-                1 => FishNpcSquadRole.Support,
-                _ => FishNpcSquadRole.Rifleman,
-            };
+                brain.Role = FishNpcSquadRole.Assault;
+                assaultAssigned = true;
+            }
+            else
+                brain.Role = FishNpcSquadRole.Rifleman;
 
             if (brain.Role == FishNpcSquadRole.Leader)
-                squad.Leader = squad.Members[i];
+                squad.Leader = member;
         }
     }
 
     private void LeaveSquad(EntityUid uid, FishNpcBrainComponent brain)
     {
         if (!_squads.TryGetValue(brain.SquadId, out var squad))
+        {
+            brain.SquadId = 0;
             return;
+        }
 
         squad.Members.Remove(uid);
+        brain.SquadId = 0;
         if (squad.Leader == uid)
-            squad.Leader = squad.Members.Count > 0 ? squad.Members[0] : null;
+            squad.Leader = null;
         if (squad.Messenger == uid)
             squad.Messenger = null;
         if (squad.Members.Count == 0)
@@ -313,6 +452,8 @@ public sealed partial class FishNpcBrainSystem
             squad.Members.RemoveAll(member => !Exists(member) || !_mobState.IsAlive(member));
             if (squad.Members.Count == 0)
                 dead.Add(squad.Id);
+            else
+                EnsureCommander(squad);
         }
 
         foreach (var id in dead)
