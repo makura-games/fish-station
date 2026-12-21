@@ -21,11 +21,16 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Target != null && !IsValidTarget(uid, brain.Target.Value, brain, xform))
             brain.Target = null;
 
-        EntityUid? best = brain.Target;
-        var bestScore = best != null ? ScoreTarget(uid, brain, xform, best.Value) : float.MinValue;
+        // Сначала оцениваем кандидатов без луча видимости, иначе толпа на одной клетке
+        // заставляет каждого NPC проверять LOS до всех остальных и роняет тест спавна.
+        _targetCandidates.Clear();
+        _targetSeen.Clear();
+
+        if (brain.Target is { } current && IsPotentialTarget(uid, current, brain, xform))
+            RememberCandidate(uid, brain, xform, current);
 
         foreach (var hostile in _faction.GetNearbyHostiles(uid, brain.AggroVisionRadius))
-            ConsiderTarget(uid, brain, xform, hostile, ref best, ref bestScore);
+            RememberCandidate(uid, brain, xform, hostile);
 
         _nearby.Clear();
         _lookup.GetEntitiesInRange(xform.Coordinates, brain.AggroVisionRadius, _nearby);
@@ -35,37 +40,58 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             if (IsMechThreat(uid, candidate) || IsBorgThreat(uid, candidate) || candidate == brain.LastAttacker)
-                ConsiderTarget(uid, brain, xform, candidate, ref best, ref bestScore);
+                RememberCandidate(uid, brain, xform, candidate);
         }
 
-        if (best == null && brain.LastAttacker is { } attacker && Exists(attacker) && IsAliveCombatant(attacker))
-            best = ResolveCombatBody(attacker);
+        _targetCandidates.Sort(static (left, right) => right.Score.CompareTo(left.Score));
+
+        EntityUid? best = null;
+        var losChecks = 0;
+        foreach (var candidate in _targetCandidates)
+        {
+            // Недавний атакующий остаётся целью даже без прямой видимости.
+            if (candidate.Uid == brain.LastAttacker)
+            {
+                best = candidate.Uid;
+                break;
+            }
+
+            if (losChecks >= MaxTargetLosChecks)
+                break;
+
+            losChecks++;
+            if (!HasLos(uid, candidate.Uid))
+                continue;
+
+            best = candidate.Uid;
+            break;
+        }
+
+        if (best == null && brain.LastAttacker is { } attacker && Exists(attacker))
+        {
+            var body = ResolveCombatBody(attacker);
+            if (IsValidTarget(uid, body, brain, xform))
+                best = body;
+        }
 
         brain.Target = best;
         if (best != null && _xformQuery.TryComp(best.Value, out var bestXform))
-            brain.ThreatCoordinates = bestXform.Coordinates;
+            brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(bestXform));
 
         WriteBlackboardTarget(uid, brain.Target);
     }
 
-    private void ConsiderTarget(
+    private void RememberCandidate(
         EntityUid uid,
         FishNpcBrainComponent brain,
         TransformComponent xform,
-        EntityUid candidate,
-        ref EntityUid? best,
-        ref float bestScore)
+        EntityUid candidate)
     {
         var body = ResolveCombatBody(candidate);
-        if (!IsValidTarget(uid, body, brain, xform))
+        if (!IsPotentialTarget(uid, body, brain, xform) || !_targetSeen.Add(body))
             return;
 
-        var score = ScoreTarget(uid, brain, xform, body);
-        if (score <= bestScore)
-            return;
-
-        bestScore = score;
-        best = body;
+        _targetCandidates.Add((body, ScoreTarget(uid, brain, xform, body)));
     }
 
     private float ScoreTarget(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, EntityUid target)
@@ -97,16 +123,7 @@ public sealed partial class FishNpcBrainSystem
 
     private bool IsValidTarget(EntityUid uid, EntityUid target, FishNpcBrainComponent brain, TransformComponent xform)
     {
-        if (!Exists(target) || target == uid || !IsAliveCombatant(target))
-            return false;
-
-        if (!_xformQuery.TryComp(target, out var targetXform) || targetXform.MapID != xform.MapID)
-            return false;
-
-        if (!xform.Coordinates.TryDistance(EntityManager, targetXform.Coordinates, out var dist))
-            return false;
-
-        if (dist > brain.AggroVisionRadius * 1.25f)
+        if (!IsPotentialTarget(uid, target, brain, xform))
             return false;
 
         // Недавний атакующий остаётся целью и без прямой видимости.
@@ -116,12 +133,29 @@ public sealed partial class FishNpcBrainSystem
         return HasLos(uid, target);
     }
 
+    private bool IsPotentialTarget(EntityUid uid, EntityUid target, FishNpcBrainComponent brain, TransformComponent xform)
+    {
+        if (!Exists(target) || target == uid || !IsAliveCombatant(target))
+            return false;
+
+        if (!_xformQuery.TryComp(target, out var targetXform) || targetXform.MapID != xform.MapID)
+            return false;
+
+        if (!xform.Coordinates.TryDistance(EntityManager, targetXform.Coordinates, out var dist))
+            return false;
+
+        return dist <= brain.AggroVisionRadius * 1.25f;
+    }
+
     private bool IsAliveCombatant(EntityUid uid)
     {
         if (_mobStateQuery.TryComp(uid, out var state))
             return state.CurrentState == MobState.Alive;
 
-        return HasComp<MechComponent>(uid) || HasComp<BorgChassisComponent>(uid);
+        if (TryComp<MechComponent>(uid, out var mech))
+            return !mech.Broken;
+
+        return HasComp<BorgChassisComponent>(uid);
     }
 
     /// <summary>
@@ -129,7 +163,7 @@ public sealed partial class FishNpcBrainSystem
     /// </summary>
     private bool IsMechThreat(EntityUid npc, EntityUid candidate)
     {
-        if (!HasComp<MechComponent>(candidate))
+        if (!TryComp<MechComponent>(candidate, out var mech) || mech.Broken)
             return false;
 
         if (IsHostileFaction(npc, candidate))
@@ -204,6 +238,16 @@ public sealed partial class FishNpcBrainSystem
 
     private bool HasLos(EntityUid uid, EntityUid target)
     {
+        // Сущности в одной точке видят друг друга, луч по огромной куче фикстур не нужен.
+        if (_xformQuery.TryComp(uid, out var selfXform) &&
+            _xformQuery.TryComp(target, out var targetXform) &&
+            selfXform.MapID == targetXform.MapID &&
+            selfXform.Coordinates.TryDistance(EntityManager, targetXform.Coordinates, out var dist) &&
+            dist <= 0.15f)
+        {
+            return true;
+        }
+
         return _interaction.InRangeUnobstructed(uid, target, range: 40f);
     }
 

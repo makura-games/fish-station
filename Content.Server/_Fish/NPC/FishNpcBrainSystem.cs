@@ -37,7 +37,6 @@ using Content.Shared.Weapons.Melee;
 using Content.Shared.Actions;
 using Content.Shared.Blocking;
 using Content.Shared.Weapons.Ranged.Components;
-using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
@@ -89,11 +88,15 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
     private readonly Dictionary<int, FishNpcSquad> _squads = new();
     private readonly HashSet<EntityUid> _nearby = new();
+    private readonly List<(EntityUid Uid, float Score)> _targetCandidates = new();
+    private readonly HashSet<EntityUid> _targetSeen = new();
+    private readonly Dictionary<EntityUid, TimeSpan> _heardLastFire = new();
     private readonly Dictionary<(MapId Map, string Faction), int> _factionCounts = new();
     private int _nextSquadId = 1;
     private TimeSpan _nextSquadTick;
 
     private const float ThinkInterval = 0.2f;
+    private const int MaxTargetLosChecks = 12;
     private const float BlindMemorySeconds = 8f;
     private const CollisionGroup CoverMask =
         CollisionGroup.Impassable | CollisionGroup.BulletImpassable | CollisionGroup.Opaque;
@@ -111,8 +114,11 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
     private void OnMapInit(Entity<FishNpcBrainComponent> ent, ref MapInitEvent args)
     {
-        if (ent.Comp.DisableHtn && TryComp<HTNComponent>(ent, out var htn))
+        if (ent.Comp.DisableHtn && TryComp<HTNComponent>(ent, out var htn) && htn.Enabled)
+        {
             _htn.SetHTNEnabled((ent.Owner, htn), false);
+            ent.Comp.RestoreHtn = true;
+        }
 
         EnableTraversal(ent.Owner);
         EnsureComp<FishNpcVirtualStorageComponent>(ent.Owner);
@@ -126,6 +132,10 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         LeaveSquad(ent.Owner, ent.Comp);
         ClearCombat(ent.Owner);
         _steering.Unregister(ent.Owner);
+
+        // Снятие мозга возвращает старый планировщик, если именно мозг его выключил.
+        if (ent.Comp.RestoreHtn && !TerminatingOrDeleted(ent.Owner) && TryComp<HTNComponent>(ent, out var htn))
+            _htn.SetHTNEnabled((ent.Owner, htn), true);
     }
 
     private void OnMobStateChanged(Entity<FishNpcBrainComponent> ent, ref MobStateChangedEvent args)
@@ -152,7 +162,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         var attacker = ResolveAttacker(origin);
         ent.Comp.LastAttacker = attacker;
         if (_xformQuery.TryComp(attacker, out var attackerXform))
-            ent.Comp.ThreatCoordinates = attackerXform.Coordinates;
+            ent.Comp.ThreatCoordinates = AnchorPoint(ent.Owner, _transform.GetMapCoordinates(attackerXform));
 
         ShareThreat(ent.Comp, attacker);
     }
@@ -160,6 +170,10 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        // Общий выключатель NPC должен останавливать и новый мозг.
+        if (!_npc.Enabled)
+            return;
 
         var curTime = _timing.CurTime;
         if (curTime >= _nextSquadTick)
@@ -194,10 +208,10 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         ResolveHeavyDoctrine(uid, brain);
         ResolveFactionStyle(uid, brain);
         ListenForGunfire(uid, brain, xform, curTime);
-        TryUseBossActions(uid, brain);
         ListenForMovement(uid, brain, xform, curTime);
         ExpireThreatMemory(brain, curTime);
         RefreshTarget(uid, brain, xform);
+        TryUseBossActions(uid, brain);
 
         var health = GetHealthFraction(uid);
         var hasLos = brain.Target != null && HasLos(uid, brain.Target.Value);
@@ -206,7 +220,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
         if (brain.Target != null && hasLos && _xformQuery.TryComp(brain.Target.Value, out var targetXform))
         {
-            brain.ThreatCoordinates = targetXform.Coordinates;
+            brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(targetXform));
             RememberThreat(brain, curTime);
             ShareThreat(brain, brain.Target);
         }
@@ -231,7 +245,9 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         if (wounded && brain.ThreatCoordinates != null)
             return FishNpcMode.RetreatRegen;
 
-        if (brain.Role == FishNpcSquadRole.Messenger && brain.Mode == FishNpcMode.Messenger)
+        if (brain.Role == FishNpcSquadRole.Messenger &&
+            _squads.TryGetValue(brain.SquadId, out var messengerSquad) &&
+            messengerSquad.Messenger == uid)
             return FishNpcMode.Messenger;
 
         if (brain.OrderedMode is { } ordered && curTime < brain.OrderUntil)
@@ -240,13 +256,17 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         if (_squads.TryGetValue(brain.SquadId, out var retreatSquad) && retreatSquad.Retreating && brain.ThreatCoordinates != null)
             return brain.Role is FishNpcSquadRole.Support or FishNpcSquadRole.Leader ? FishNpcMode.Suppress : FishNpcMode.SquadRetreat;
 
-        if ((brain.Role is FishNpcSquadRole.Medic or FishNpcSquadRole.Rear) && !wounded && TryFindDragTarget(uid, brain, out var dragged))
+        // Без угрозы медика не уводим в переноску: иначе он так и не начинает лечение.
+        if (brain.ThreatCoordinates != null &&
+            (brain.Role is FishNpcSquadRole.Medic or FishNpcSquadRole.Rear) &&
+            !wounded &&
+            TryFindDragTarget(uid, brain, out var dragged))
         {
             brain.HealTarget = dragged;
             return FishNpcMode.Drag;
         }
 
-        if (brain.Role == FishNpcSquadRole.Medic && !wounded && TryFindWoundedAlly(uid, brain, out var patient))
+        if (brain.Role == FishNpcSquadRole.Medic && !wounded && TryFindTreatableAlly(uid, brain, out var patient))
         {
             brain.HealTarget = patient;
             return FishNpcMode.Medic;
@@ -282,6 +302,11 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
                 return FishNpcMode.Flank;
             if (dist <= brain.CqbRange)
                 return brain.Role == FishNpcSquadRole.Assault ? FishNpcMode.Assault : FishNpcMode.CqbAdvance;
+
+            // Нож и пустой гранатомёт не держат дальнее подавление: боец сближается.
+            if (!CanFightAtRange(uid))
+                return brain.Role == FishNpcSquadRole.Assault ? FishNpcMode.Assault : FishNpcMode.CqbAdvance;
+
             return FishNpcMode.Suppress;
         }
 
@@ -308,7 +333,10 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     {
         if (brain.Target != null && hasLos)
         {
-            var dist = GetDistance(uid, brain.Target.Value, Transform(uid)) ?? 99f;
+            // Тяжёлый корпус без рабочего дальнего оружия тоже сближается, а не стоит в подавлении.
+            if (!CanFightAtRange(uid))
+                return FishNpcMode.CqbAdvance;
+
             return FishNpcMode.Suppress;
         }
 
@@ -329,6 +357,39 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         brain.Mode = mode;
         Dirty(uid, brain);
         SpeakAction(uid, brain, mode);
+
+        if (mode is not (FishNpcMode.Suppress or FishNpcMode.HoldChoke))
+            LowerShields(uid);
+    }
+
+    private void SetRole(EntityUid uid, FishNpcBrainComponent brain, FishNpcSquadRole role)
+    {
+        if (brain.Role == role)
+            return;
+
+        brain.Role = role;
+        Dirty(uid, brain);
+    }
+
+    private bool CanFightAtRange(EntityUid uid)
+    {
+        return _gun.TryGetGun(uid, out _) && GetAmmoCount(uid) > 0;
+    }
+
+    /// <summary>
+    /// Точка на гриде или карте не едет вместе с NPC, в отличие от координат относительно бойца.
+    /// </summary>
+    private EntityCoordinates AnchorPoint(EntityUid uid, MapCoordinates map)
+    {
+        if (_xformQuery.TryComp(uid, out var xform) &&
+            xform.GridUid is { } grid &&
+            _xformQuery.TryComp(grid, out var gridXform) &&
+            gridXform.MapID == map.MapId)
+        {
+            return _transform.ToCoordinates(grid, map);
+        }
+
+        return _transform.ToCoordinates(map);
     }
 
     private void Execute(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, float frameTime, TimeSpan curTime)
@@ -481,6 +542,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
         squad.ThreatCoordinates = coords;
         squad.ThreatEntity = threat;
+        squad.ThreatMemoryUntil = brain.ThreatMemoryUntil;
         squad.Alerted = true;
     }
 }

@@ -1,5 +1,7 @@
 using Content.Shared._Fish.NPC;
+using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.Damage.Components;
 using Content.Shared.Hands.Components;
 using Content.Shared.Medical.Healing;
 using Content.Shared.Storage;
@@ -191,8 +193,11 @@ public sealed partial class FishNpcBrainSystem
 
     private void ExecuteMedic(EntityUid uid, FishNpcBrainComponent brain, TimeSpan curTime)
     {
-        if (brain.HealTarget is not { } patient || !Exists(patient) || !_mobState.IsAlive(patient))
+        if (brain.HealTarget is not { } patient || !Exists(patient) || !_mobState.IsAlive(patient) || !CanTreatPatient(uid, patient))
+        {
+            brain.HealTarget = null;
             return;
+        }
 
         // Во время перевязки стоим на месте, иначе BreakOnMove срывает лечение.
         if (curTime < brain.HealBusyUntil)
@@ -273,6 +278,89 @@ public sealed partial class FishNpcBrainSystem
         }
 
         return found;
+    }
+
+    private bool TryFindTreatableAlly(EntityUid uid, FishNpcBrainComponent brain, out EntityUid patient)
+    {
+        patient = default;
+        if (!_squads.TryGetValue(brain.SquadId, out var squad))
+            return false;
+
+        var worst = 0.7f;
+        var found = false;
+        foreach (var member in squad.Members)
+        {
+            if (member == uid || !_mobState.IsAlive(member) || !CanTreatPatient(uid, member))
+                continue;
+
+            var health = GetHealthFraction(member);
+            if (health >= worst)
+                continue;
+
+            worst = health;
+            patient = member;
+            found = true;
+        }
+
+        return found;
+    }
+
+    private bool CanTreatPatient(EntityUid medic, EntityUid patient)
+    {
+        if (TryFindMedical(medic, out var med))
+            return CanTreatWith(med, patient);
+
+        if (_virtualStorage.TryGetSlot(medic, FishNpcVirtualItemKind.Medical, out var slot) &&
+            slot.Spawned is { } spawned &&
+            Exists(spawned))
+            return CanTreatWith(spawned, patient);
+
+        // Виртуальный бинт ещё не выдан в руки: лечим только совместимый урон и кровотечение.
+        return _virtualStorage.HasCharge(medic, FishNpcVirtualItemKind.Medical) && HasGauzeCompatibleWound(patient);
+    }
+
+    private bool CanTreatWith(EntityUid med, EntityUid patient)
+    {
+        if (TryComp<HealingComponent>(med, out var healing))
+            return HealingApplies(healing, patient);
+
+        return HasComp<InjectorComponent>(med);
+    }
+
+    private bool HealingApplies(HealingComponent healing, EntityUid patient)
+    {
+        if (_damageQuery.TryComp(patient, out var damageable))
+        {
+            var damage = _damageable.GetAllDamage((patient, damageable)).DamageDict;
+            foreach (var type in healing.Damage.DamageDict)
+            {
+                if (damage.TryGetValue(type.Key, out var amount) &&
+                    amount > 0 &&
+                    (type.Key != "Mangleness" || type.Value < 0))
+                    return true;
+            }
+        }
+
+        if (!TryComp<BloodstreamComponent>(patient, out var blood))
+            return false;
+
+        return healing.BloodlossModifier < 0 && blood.BleedAmount > 0;
+    }
+
+    private bool HasGauzeCompatibleWound(EntityUid patient)
+    {
+        if (_damageQuery.TryComp(patient, out var damageable))
+        {
+            var damage = _damageable.GetAllDamage((patient, damageable)).DamageDict;
+            if (damage.TryGetValue("Slash", out var slash) && slash > 0)
+                return true;
+            if (damage.TryGetValue("Piercing", out var piercing) && piercing > 0)
+                return true;
+            if (damage.TryGetValue("Bloodloss", out var bloodloss) && bloodloss > 0)
+                return true;
+        }
+
+        return TryComp<BloodstreamComponent>(patient, out var blood) && blood.BleedAmount > 0;
     }
 
     private bool TryFindMedical(EntityUid uid, out EntityUid med)

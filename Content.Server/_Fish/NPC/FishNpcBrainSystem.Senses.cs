@@ -13,7 +13,8 @@ namespace Content.Server._Fish.NPC;
 public sealed partial class FishNpcBrainSystem
 {
     /// <summary>
-    /// Направленный GunShotEvent уже занят другой системой, поэтому выстрел слышим по свежему NextFire.
+    /// Направленный GunShotEvent уже занят достижениями, поэтому выстрел слышим по смене LastFire.
+    /// LastFire меняется только после реального выстрела, а NextFire двигают ещё смена режима и передёргивание.
     /// </summary>
     private void ListenForGunfire(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
     {
@@ -27,18 +28,33 @@ public sealed partial class FishNpcBrainSystem
             if (_faction.IsEntityFriendly(uid, other))
                 continue;
 
-            if (!_gun.TryGetGun(other, out var gun) || gun.Comp.NextFire <= curTime)
+            if (!_gun.TryGetGun(other, out var gun) || !TryHearShot(gun, curTime))
                 continue;
 
             if (!_xformQuery.TryComp(other, out var otherXform))
                 continue;
 
             brain.LastAttacker ??= ResolveCombatBody(other);
-            brain.ThreatCoordinates = otherXform.Coordinates;
+            brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(otherXform));
             RememberThreat(brain, curTime);
             ShareThreat(brain, ResolveCombatBody(other));
             return;
         }
+    }
+
+    private bool TryHearShot(Entity<GunComponent> gun, TimeSpan curTime)
+    {
+        var lastFire = gun.Comp.LastFire;
+        if (lastFire == TimeSpan.Zero)
+            return false;
+
+        if (_heardLastFire.TryGetValue(gun.Owner, out var heard) && heard == lastFire)
+            return false;
+
+        _heardLastFire[gun.Owner] = lastFire;
+
+        // Первый раз видим ствол: старый выстрел не считаем свежим звуком.
+        return lastFire >= curTime - TimeSpan.FromSeconds(0.6);
     }
 
     private void OnSpoke(EntitySpokeEvent args)
@@ -67,7 +83,7 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             WakeIfNeeded(uid);
-            var threat = _transform.ToCoordinates(uid, args.Epicenter);
+            var threat = AnchorPoint(uid, args.Epicenter);
             brain.ThreatCoordinates = threat;
             RememberThreat(brain, _timing.CurTime);
             ShareThreat(brain, null);
@@ -76,23 +92,29 @@ public sealed partial class FishNpcBrainSystem
 
     private void HearHostile(EntityUid source, EntityCoordinates coords, MapId mapId, bool wake)
     {
-        var query = EntityQueryEnumerator<FishNpcBrainComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var brain, out var xform))
+        var threatMap = _transform.ToMapCoordinates(coords);
+        _nearby.Clear();
+        _lookup.GetEntitiesInRange(coords, 24f, _nearby);
+        foreach (var uid in _nearby)
         {
-            if (uid == source || xform.MapID != mapId || !_mobState.IsAlive(uid))
+            if (uid == source || !_brainQuery.TryComp(uid, out var brain) || !_xformQuery.TryComp(uid, out var xform))
+                continue;
+
+            if (xform.MapID != mapId || !_mobState.IsAlive(uid))
                 continue;
 
             if (_faction.IsEntityFriendly(uid, source))
                 continue;
 
-            if (!xform.Coordinates.TryDistance(EntityManager, coords, out var dist) || dist > brain.HearingRadius)
+            var self = _transform.GetMapCoordinates(xform);
+            if (self.MapId != threatMap.MapId || (self.Position - threatMap.Position).Length() > brain.HearingRadius)
                 continue;
 
             if (wake)
                 WakeIfNeeded(uid);
 
             brain.LastAttacker ??= ResolveCombatBody(source);
-            brain.ThreatCoordinates = coords;
+            brain.ThreatCoordinates = AnchorPoint(uid, threatMap);
             RememberThreat(brain, _timing.CurTime);
             ShareThreat(brain, ResolveCombatBody(source));
         }
@@ -125,7 +147,7 @@ public sealed partial class FishNpcBrainSystem
             if (!_xformQuery.TryComp(other, out var otherXform))
                 continue;
 
-            brain.ThreatCoordinates = otherXform.Coordinates;
+            brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(otherXform));
             RememberThreat(brain, curTime);
             ShareThreat(brain, other);
             return;

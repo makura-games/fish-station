@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server._Sunrise.Boss.Components;
+using Content.Server.NPC.Components;
 using Content.Shared._Fish.NPC;
 using Content.Shared.Actions.Components;
 using Content.Shared.Blocking.Components;
@@ -56,7 +57,7 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Target is not { } target)
             return;
 
-        if (!TryComp<NPCUseActionWhenTargetInRangeComponent>(uid, out var actions))
+        if (!Exists(target) || !TryComp<NPCUseActionWhenTargetInRangeComponent>(uid, out var actions))
             return;
 
         foreach (var actionWhenTargetInRange in actions.Actions)
@@ -69,6 +70,9 @@ public sealed partial class FishNpcBrainSystem
                 !TryComp<ActionComponent>(actionEnt, out var action) ||
                 !_actions.ValidAction((actionEnt, action)))
                 continue;
+
+            if (!Exists(target))
+                return;
 
             var targetXform = Transform(target);
             var userXform = Transform(uid);
@@ -116,10 +120,10 @@ public sealed partial class FishNpcBrainSystem
         var best = float.MaxValue;
         foreach (var other in _nearby)
         {
-            if (!HasComp<DoorComponent>(other))
+            if (!TryComp<DoorComponent>(other, out var doorComp) || doorComp.State == DoorState.Open)
                 continue;
 
-            if (!_doors.CanOpen(other, user: uid, quiet: true))
+            if (!_doors.CanOpen(other, doorComp, user: uid, quiet: true))
                 continue;
 
             if (!_xformQuery.TryComp(other, out var doorXform))
@@ -183,7 +187,8 @@ public sealed partial class FishNpcBrainSystem
         if (away.LengthSquared() < 0.01f)
             away = new Vector2(0f, 1f);
 
-        var dest = xform.Coordinates.Offset(away.Normalized() * 7f);
+        var retreatMap = _transform.GetMapCoordinates(xform);
+        var dest = AnchorPoint(uid, new MapCoordinates(retreatMap.Position + away.Normalized() * 7f, retreatMap.MapId));
         if (TryFindCover(uid, xform, threat, out var cover))
             dest = cover;
 
@@ -198,7 +203,7 @@ public sealed partial class FishNpcBrainSystem
         var origin = _transform.GetMapCoordinates(xform);
         var angle = (float) (curTime.TotalSeconds * 0.35 + uid.Id * 0.7);
         var point = origin.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 4f;
-        SteerTo(uid, _transform.ToCoordinates(uid, new MapCoordinates(point, origin.MapId)));
+        SteerTo(uid, AnchorPoint(uid, new MapCoordinates(point, origin.MapId)));
     }
 
     private void ExecuteRecover(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform)
@@ -323,7 +328,11 @@ public sealed partial class FishNpcBrainSystem
 
     private void TryReadyShield(EntityUid uid, FishNpcBrainComponent brain)
     {
-        if (brain.Mode is not (FishNpcMode.Suppress or FishNpcMode.HoldChoke or FishNpcMode.SquadRetreat or FishNpcMode.RetreatRegen))
+        // Поднятый щит якорит NPC, поэтому поднимаем его только на месте.
+        if (brain.Mode is not (FishNpcMode.Suppress or FishNpcMode.HoldChoke))
+            return;
+
+        if (HasComp<NPCSteeringComponent>(uid))
             return;
 
         if (TryFindByComponent<BlockingComponent>(uid, out var shield) &&
@@ -350,9 +359,18 @@ public sealed partial class FishNpcBrainSystem
             _blocking.RaiseShield((shield, blocking), uid);
     }
 
+    private void LowerShields(EntityUid uid)
+    {
+        foreach (var item in EnumerateGear(uid))
+        {
+            if (TryComp<BlockingComponent>(item, out var blocking) && blocking.IsRaised)
+                _blocking.LowerShield((item, blocking), uid);
+        }
+    }
+
     private void StowUnusedVirtualGear(EntityUid uid, FishNpcBrainComponent brain)
     {
-        var shieldMode = brain.Mode is FishNpcMode.Suppress or FishNpcMode.HoldChoke or FishNpcMode.SquadRetreat or FishNpcMode.RetreatRegen;
+        var shieldMode = brain.Mode is FishNpcMode.Suppress or FishNpcMode.HoldChoke;
         if (!shieldMode)
         {
             if (_virtualStorage.TryGetSlot(uid, FishNpcVirtualItemKind.Shield, out var shieldSlot) &&
@@ -471,10 +489,11 @@ public sealed partial class FishNpcBrainSystem
         if (!TryFindLoadedGun(uid, out var gun))
             return false;
 
-        if (_hands.IsHolding((uid, null), gun))
-            return true;
+        // Оружие может лежать в неактивной руке: без выбора руки стрельба продолжит брать пустой ствол.
+        if (!_hands.IsHolding((uid, null), gun) && !EnsureHeld(uid, gun))
+            return false;
 
-        return EnsureHeld(uid, gun) && _hands.TrySelect(uid, gun);
+        return _hands.TrySelect(uid, gun);
     }
 
 }

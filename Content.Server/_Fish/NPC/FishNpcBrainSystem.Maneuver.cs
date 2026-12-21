@@ -79,7 +79,7 @@ public sealed partial class FishNpcBrainSystem
         if (!TryFindFlankPoint(uid, self, dir, brain.FlankSide, out var flank))
             flank = self.Position + side * 5f + dir * 2f;
 
-        brain.MoveTarget = _transform.ToCoordinates(uid, new MapCoordinates(flank, self.MapId));
+        brain.MoveTarget = AnchorPoint(uid, new MapCoordinates(flank, self.MapId));
         SteerTo(uid, brain.MoveTarget.Value);
 
         if (brain.Target != null && HasLos(uid, brain.Target.Value))
@@ -109,7 +109,7 @@ public sealed partial class FishNpcBrainSystem
             dir = new Vector2(0f, 1f);
 
         var peek = self.Position + dir.Normalized() * 1.6f;
-        SteerTo(uid, _transform.ToCoordinates(uid, new MapCoordinates(peek, self.MapId)));
+        SteerTo(uid, AnchorPoint(uid, new MapCoordinates(peek, self.MapId)));
         SuppressToward(uid, brain, threat, curTime);
     }
 
@@ -165,6 +165,9 @@ public sealed partial class FishNpcBrainSystem
             if (squad.Id == brain.SquadId || squad.Faction != factionId || squad.Leader is not { } leader)
                 continue;
 
+            if (squad.Members.Count >= squad.PreferredSize)
+                continue;
+
             if (!_xformQuery.TryComp(leader, out var leaderXform) || leaderXform.MapID != xform.MapID)
                 continue;
 
@@ -172,7 +175,7 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             bestDist = dist;
-            best = leaderXform.Coordinates;
+            best = AnchorPoint(uid, _transform.GetMapCoordinates(leaderXform));
         }
 
         return best;
@@ -193,7 +196,7 @@ public sealed partial class FishNpcBrainSystem
             return;
 
         var other = FindSquadNear(dest.Value, brain.SquadId, GetPrimaryFaction(regroupFaction));
-        if (other == null || !_brainQuery.TryComp(uid, out _))
+        if (other == null || other.Members.Count >= other.PreferredSize || !_brainQuery.TryComp(uid, out _))
             return;
 
         LeaveSquad(uid, brain);

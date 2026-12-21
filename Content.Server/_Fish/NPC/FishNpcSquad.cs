@@ -19,6 +19,7 @@ public sealed class FishNpcSquad
     public EntityUid? Messenger;
     public EntityCoordinates? ThreatCoordinates;
     public EntityUid? ThreatEntity;
+    public TimeSpan ThreatMemoryUntil;
     public bool Alerted;
     public bool Casualties;
     public bool CoveringWounded;

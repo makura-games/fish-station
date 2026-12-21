@@ -53,6 +53,33 @@ public sealed partial class FishNpcBrainComponent : Component
     [ViewVariables]
     public TimeSpan NextThink;
 
+    /// <summary>
+    /// Мозг сам выключил HTN, поэтому при снятии компонента планировщик нужно вернуть.
+    /// </summary>
+    [ViewVariables]
+    public bool RestoreHtn;
+
+    /// <summary>
+    /// Поиск укрытия дорогой, поэтому повторный луч не чаще шага мышления.
+    /// </summary>
+    [ViewVariables]
+    public TimeSpan NextCoverCheck;
+
+    [ViewVariables]
+    public bool CachedInCover;
+
+    [ViewVariables]
+    public EntityCoordinates? CachedCoverThreat;
+
+    [ViewVariables]
+    public TimeSpan NextCoverSearch;
+
+    [ViewVariables]
+    public bool CachedCoverFound;
+
+    [ViewVariables]
+    public EntityCoordinates CachedCover;
+
     [ViewVariables]
     public TimeSpan NextSpeak;
 

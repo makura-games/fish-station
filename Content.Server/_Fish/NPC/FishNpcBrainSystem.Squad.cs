@@ -234,7 +234,7 @@ public sealed partial class FishNpcBrainSystem
             return;
 
         squad.Leader = next;
-        nextBrain.Role = FishNpcSquadRole.Leader;
+        SetRole(next.Value, nextBrain, FishNpcSquadRole.Leader);
         Speak(next.Value, nextBrain, "fish-npc-brain-new-leader");
     }
 
@@ -265,7 +265,7 @@ public sealed partial class FishNpcBrainSystem
             return;
 
         squad.Messenger = runner;
-        runnerBrain.Role = FishNpcSquadRole.Messenger;
+        SetRole(runner.Value, runnerBrain, FishNpcSquadRole.Messenger);
         runnerBrain.MoveTarget = FindOtherSquadPoint(squad, runner.Value);
         SetMode(runner.Value, runnerBrain, FishNpcMode.Messenger);
         Speak(runner.Value, runnerBrain, "fish-npc-brain-messenger");
@@ -281,7 +281,8 @@ public sealed partial class FishNpcBrainSystem
             brain.MoveTarget = FindOtherSquadPoint(squad, uid);
             if (brain.MoveTarget == null)
             {
-                brain.Role = FishNpcSquadRole.Rifleman;
+                squad.Messenger = null;
+                SetRole(uid, brain, FishNpcSquadRole.Rifleman);
                 SetMode(uid, brain, FishNpcMode.Search);
                 return;
             }
@@ -300,6 +301,7 @@ public sealed partial class FishNpcBrainSystem
             other.Alerted = true;
             other.ThreatCoordinates = squad.ThreatCoordinates;
             other.ThreatEntity = squad.ThreatEntity;
+            other.ThreatMemoryUntil = squad.ThreatMemoryUntil;
             squad.ContactedSquads.Add(other.Id);
             AssignHoldPoints(other);
             Speak(uid, brain, "fish-npc-brain-report");
@@ -326,7 +328,7 @@ public sealed partial class FishNpcBrainSystem
         if (brain.MoveTarget == null)
         {
             squad.Messenger = null;
-            brain.Role = FishNpcSquadRole.Rifleman;
+            SetRole(uid, brain, FishNpcSquadRole.Rifleman);
             SetMode(uid, brain, FishNpcMode.Search);
             Speak(uid, brain, "fish-npc-brain-return");
         }
@@ -361,7 +363,7 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             bestDist = dist;
-            best = leaderXform.Coordinates;
+            best = AnchorPoint(runner, _transform.GetMapCoordinates(leaderXform));
         }
 
         return best;
@@ -402,27 +404,35 @@ public sealed partial class FishNpcBrainSystem
 
         dir = dir.Normalized();
         var side = new System.Numerics.Vector2(-dir.Y, dir.X);
-        squad.HoldPoints.Add(_transform.ToCoordinates(leader, new MapCoordinates(self.Position + side * 2f, self.MapId)));
-        squad.HoldPoints.Add(_transform.ToCoordinates(leader, new MapCoordinates(self.Position - side * 2f, self.MapId)));
-        squad.HoldPoints.Add(_transform.ToCoordinates(leader, new MapCoordinates(self.Position + dir * 1.5f, self.MapId)));
+        squad.HoldPoints.Add(AnchorPoint(leader, new MapCoordinates(self.Position + side * 2f, self.MapId)));
+        squad.HoldPoints.Add(AnchorPoint(leader, new MapCoordinates(self.Position - side * 2f, self.MapId)));
+        squad.HoldPoints.Add(AnchorPoint(leader, new MapCoordinates(self.Position + dir * 1.5f, self.MapId)));
     }
 
     private void RefreshSquadThreat(FishNpcSquad squad)
     {
-        foreach (var member in squad.Members)
+        var now = _timing.CurTime;
+        if (squad.ThreatCoordinates != null && squad.ThreatMemoryUntil != default && now >= squad.ThreatMemoryUntil)
         {
-            if (!_brainQuery.TryComp(member, out var brain))
-                continue;
-
-            if (brain.ThreatCoordinates != null)
-            {
-                squad.ThreatCoordinates = brain.ThreatCoordinates;
-                squad.ThreatEntity = brain.Target ?? brain.LastAttacker;
-                squad.Alerted = true;
-            }
+            squad.ThreatCoordinates = null;
+            squad.ThreatEntity = null;
         }
 
-        if (squad.ThreatCoordinates is not { } shared)
+        foreach (var member in squad.Members)
+        {
+            if (!_brainQuery.TryComp(member, out var brain) || brain.ThreatCoordinates is not { } threat)
+                continue;
+
+            if (brain.ThreatMemoryUntil < squad.ThreatMemoryUntil && squad.ThreatCoordinates != null)
+                continue;
+
+            squad.ThreatCoordinates = threat;
+            squad.ThreatEntity = brain.Target ?? brain.LastAttacker;
+            squad.ThreatMemoryUntil = brain.ThreatMemoryUntil > now ? brain.ThreatMemoryUntil : squad.ThreatMemoryUntil;
+            squad.Alerted = true;
+        }
+
+        if (squad.ThreatCoordinates is not { } shared || now >= squad.ThreatMemoryUntil)
             return;
 
         // Услышанная угроза расходится по отряду, даже если видел её только один боец.
@@ -432,7 +442,7 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             brain.ThreatCoordinates = shared;
-            RememberThreat(brain, _timing.CurTime);
+            brain.ThreatMemoryUntil = squad.ThreatMemoryUntil;
         }
     }
 
@@ -473,18 +483,18 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             if (member == leader)
-                brain.Role = FishNpcSquadRole.Leader;
+                SetRole(member, brain, FishNpcSquadRole.Leader);
             else if (LooksLikeMedic(member))
-                brain.Role = FishNpcSquadRole.Medic;
+                SetRole(member, brain, FishNpcSquadRole.Medic);
             else if (member == support)
-                brain.Role = FishNpcSquadRole.Support;
+                SetRole(member, brain, FishNpcSquadRole.Support);
             else if (!assaultAssigned)
             {
-                brain.Role = FishNpcSquadRole.Assault;
+                SetRole(member, brain, FishNpcSquadRole.Assault);
                 assaultAssigned = true;
             }
             else
-                brain.Role = FishNpcSquadRole.Rifleman;
+                SetRole(member, brain, FishNpcSquadRole.Rifleman);
         }
 
         squad.Leader = leader;

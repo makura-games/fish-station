@@ -9,7 +9,9 @@ using Content.Shared.Physics;
 using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Physics;
 
 namespace Content.Server._Fish.NPC;
@@ -36,7 +38,8 @@ public sealed partial class FishNpcBrainSystem
                 var away = myPos - threatPos;
                 if (away.LengthSquared() < 0.01f)
                     away = new Vector2(1f, 0f);
-                SteerTo(uid, xform.Coordinates.Offset(away.Normalized() * 4f));
+                var backed = new MapCoordinates(myPos + away.Normalized() * 4f, xform.MapID);
+                SteerTo(uid, AnchorPoint(uid, backed));
                 if (HasLos(uid, brain.Target.Value))
                     TryBurstAt(uid, brain, brain.Target.Value, curTime);
                 return;
@@ -136,7 +139,8 @@ public sealed partial class FishNpcBrainSystem
             if (away.LengthSquared() < 0.01f)
                 away = new Vector2(1f, 0f);
 
-            SteerTo(uid, xform.Coordinates.Offset(away.Normalized() * 4f));
+            var backed = new MapCoordinates(myPos + away.Normalized() * 4f, xform.MapID);
+            SteerTo(uid, AnchorPoint(uid, backed));
             TryBurstAt(uid, brain, brain.Target.Value, curTime);
             return;
         }
@@ -148,7 +152,7 @@ public sealed partial class FishNpcBrainSystem
         if (delta.LengthSquared() < 0.01f)
             delta = new Vector2(1f, 0f);
 
-        var dest = xform.Coordinates.Offset(delta.Normalized() * 8f);
+        var dest = AnchorPoint(uid, new MapCoordinates(self + delta.Normalized() * 8f, xform.MapID));
         if (TryFindCover(uid, xform, threat, out var cover))
             dest = cover;
 
@@ -335,6 +339,28 @@ public sealed partial class FishNpcBrainSystem
 
     private bool TryFindCover(EntityUid uid, TransformComponent xform, EntityCoordinates threat, out EntityCoordinates cover)
     {
+        if (_brainQuery.TryComp(uid, out var brain) &&
+            brain.CachedCoverThreat == threat &&
+            _timing.CurTime < brain.NextCoverSearch)
+        {
+            cover = brain.CachedCoverFound ? brain.CachedCover : xform.Coordinates;
+            return brain.CachedCoverFound;
+        }
+
+        var found = FindCoverUncached(uid, xform, threat, out cover);
+        if (brain != null)
+        {
+            brain.CachedCoverThreat = threat;
+            brain.CachedCoverFound = found;
+            brain.CachedCover = cover;
+            brain.NextCoverSearch = _timing.CurTime + TimeSpan.FromSeconds(ThinkInterval);
+        }
+
+        return found;
+    }
+
+    private bool FindCoverUncached(EntityUid uid, TransformComponent xform, EntityCoordinates threat, out EntityCoordinates cover)
+    {
         cover = xform.Coordinates;
         var threatMap = _transform.ToMapCoordinates(threat);
         var origin = _transform.GetMapCoordinates(xform);
@@ -351,10 +377,17 @@ public sealed partial class FishNpcBrainSystem
             {
                 var offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
                 var candidateMap = new MapCoordinates(origin.Position + offset, origin.MapId);
-                var candidate = _transform.ToCoordinates(uid, candidateMap);
+                var candidate = AnchorPoint(uid, candidateMap);
 
                 // Укрытие: от угрозы точку не видно, а стоять там можно.
                 if (_interaction.InRangeUnobstructed(threatMap, candidateMap, range: 40f, collisionMask: CoverMask))
+                    continue;
+
+                if (!CanStandAt(candidateMap))
+                    continue;
+
+                // Точка должна быть достижима по прямой от бойца, а не сидеть за стеной.
+                if (!_interaction.InRangeUnobstructed(origin, candidateMap, range: radius + 1.5f, collisionMask: CollisionGroup.Impassable))
                     continue;
 
                 var distThreat = (candidateMap.Position - threatMap.Position).Length();
@@ -374,15 +407,47 @@ public sealed partial class FishNpcBrainSystem
 
     private bool IsInCover(EntityUid uid, TransformComponent xform, EntityCoordinates threat)
     {
+        if (_brainQuery.TryComp(uid, out var brain) &&
+            brain.CachedCoverThreat == threat &&
+            _timing.CurTime < brain.NextCoverCheck)
+        {
+            return brain.CachedInCover;
+        }
+
         var threatMap = _transform.ToMapCoordinates(threat);
         var self = _transform.GetMapCoordinates(xform);
-        return !_interaction.InRangeUnobstructed(threatMap, self, range: 40f, collisionMask: CoverMask);
+        var covered = !_interaction.InRangeUnobstructed(threatMap, self, range: 40f, collisionMask: CoverMask);
+        if (brain != null)
+        {
+            brain.CachedCoverThreat = threat;
+            brain.CachedInCover = covered;
+            brain.NextCoverCheck = _timing.CurTime + TimeSpan.FromSeconds(ThinkInterval);
+        }
+
+        return covered;
     }
 
     private void SteerTo(EntityUid uid, EntityCoordinates coordinates)
     {
+        LowerShields(uid);
         var steering = _steering.Register(uid, coordinates);
         steering.Flags |= PathFlags.Climbing | PathFlags.Smashing | PathFlags.Prying | PathFlags.Interact;
+    }
+
+    private bool CanStandAt(MapCoordinates coords)
+    {
+        var bounds = Box2.CenteredAround(coords.Position, new Vector2(0.4f, 0.4f));
+        var hits = _lookup.GetEntitiesIntersecting(coords.MapId, bounds, LookupFlags.Static | LookupFlags.Dynamic);
+        foreach (var hit in hits)
+        {
+            if (!_physicsQuery.TryComp(hit, out var body) || !body.Hard)
+                continue;
+
+            if ((body.CollisionLayer & (int) CollisionGroup.Impassable) != 0)
+                return false;
+        }
+
+        return true;
     }
 
     private void EnableTraversal(EntityUid uid)
