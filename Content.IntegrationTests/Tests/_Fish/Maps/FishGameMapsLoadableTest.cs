@@ -57,11 +57,14 @@ public sealed class FishGameMapsLoadableTest : GameTest
         MapId mapId = default;
         var hasGrids = false;
 
-        await server.WaitPost(() =>
+        await server.WaitAssertion(() =>
         {
             Assert.That(server.ProtoMan.HasIndex<GameMapPrototype>(mapProto), Is.True,
                 $"Прототип игровой карты {mapProto} отсутствует.");
+        });
 
+        await server.WaitPost(() =>
+        {
             try
             {
                 var opts = DeserializationOptions.Default with { InitializeMaps = true };
