@@ -9,7 +9,7 @@ public sealed partial class SpawnPointSystem
 {
     /// <summary>
     /// Если на станции нет подходящего Job/LateJoin маркера:
-    /// 1) крио (ContainerSpawnPoint) этой станции;
+    /// 1) крио (ContainerSpawnPoint) этой станции без чужого job (не ядро ИИ и т.п.);
     /// 2) любая не-observer точка этой же станции (чтобы роли ЦК оставались на ЦК).
     /// Глобальный backup с чужой карты не используется, пока есть свои точки.
     /// </summary>
@@ -22,9 +22,13 @@ public sealed partial class SpawnPointSystem
             return;
 
         var cryoPoints = EntityQueryEnumerator<ContainerSpawnPointComponent, TransformComponent>();
-        while (cryoPoints.MoveNext(out var uid, out _, out var xform))
+        while (cryoPoints.MoveNext(out var uid, out var cryo, out var xform))
         {
             if (_stationSystem.GetOwningStation(uid, xform) != station)
+                continue;
+
+            // Не брать ядро ИИ и другие job-specific контейнеры для чужих ролей.
+            if (cryo.Job != null && cryo.Job != args.Job)
                 continue;
 
             possiblePositions.Add(xform.Coordinates);
