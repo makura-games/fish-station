@@ -39,6 +39,8 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Content.Shared._Sunrise.Kitchen.Components; //Sunrise-Edit
+using Content.Shared.Storage; // Fish-edit - выгрузка сумки в микроволновку
+using Content.Shared.Storage.Components; // Fish-edit - выгрузка сумки в микроволновку
 
 namespace Content.Server.Kitchen.EntitySystems
 {
@@ -383,6 +385,11 @@ namespace Content.Server.Kitchen.EntitySystems
                 _popupSystem.PopupEntity(Loc.GetString("microwave-component-interact-using-broken"), ent, args.User);
                 return;
             }
+
+            // Fish-start - сумку не кладём внутрь, её содержимое выгружается отдельно
+            if (HasComp<DumpableComponent>(args.Used) && HasComp<StorageComponent>(args.Used))
+                return;
+            // Fish-end
 
             if (TryComp<ItemComponent>(args.Used, out var item))
             {
@@ -734,7 +741,10 @@ namespace Content.Server.Kitchen.EntitySystems
             if (!HasContents(ent.Comp) || HasComp<ActiveMicrowaveComponent>(ent))
                 return;
 
-            _container.EmptyContainer(ent.Comp.Storage);
+            // Fish-start - сначала пытаемся убрать содержимое в сумку
+            if (!TryStowMicrowaveContents(ent, args.Actor))
+                _container.EmptyContainer(ent.Comp.Storage);
+            // Fish-end
             var audioParams = ent.Comp.ClickSound?.Params ?? AudioParams.Default;
             audioParams = audioParams.AddVolume(-2);
             _audio.PlayPvs(ent.Comp.ClickSound, ent, audioParams);

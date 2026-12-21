@@ -1,0 +1,105 @@
+using System.Linq;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Kitchen.Components;
+using Content.Shared.Popups;
+using Content.Shared.Storage;
+using Content.Shared.Storage.Components;
+using Content.Shared.Storage.EntitySystems;
+
+namespace Content.Shared.Kitchen.EntitySystems;
+
+public abstract partial class SharedReagentGrinderSystem
+{
+    [Dependency] private SharedHandsSystem _fishDumpHands = default!;
+    [Dependency] private SharedStorageSystem _fishDumpStorage = default!;
+
+    [SubscribeLocalEvent]
+    private void OnFishGetDumpableVerb(Entity<ReagentGrinderComponent> ent, ref GetDumpableVerbEvent args)
+    {
+        args.Verb = Loc.GetString("fish-dump-grinder-verb", ("machine", ent.Owner));
+    }
+
+    [SubscribeLocalEvent]
+    private void OnFishDump(Entity<ReagentGrinderComponent> ent, ref DumpEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        args.Handled = true;
+        args.PlaySound = true;
+
+        var moved = 0;
+        var leftover = 0;
+        foreach (var item in args.DumpQueue.ToArray())
+        {
+            if (TerminatingOrDeleted(item) || !HasComp<ExtractableComponent>(item))
+            {
+                leftover++;
+                continue;
+            }
+
+            if (ent.Comp.InputContainer.ContainedEntities.Count >= ent.Comp.StorageMaxEntities)
+            {
+                leftover++;
+                continue;
+            }
+
+            if (_containerSystem.Insert(item, ent.Comp.InputContainer))
+                moved++;
+            else
+                leftover++;
+        }
+
+        if (moved > 0)
+        {
+            _popupSystem.PopupEntity(
+                Loc.GetString("fish-dump-grinder-result", ("moved", moved), ("left", leftover)),
+                ent,
+                args.User);
+
+            if (ent.Comp.AutoMode != GrinderAutoMode.Off)
+            {
+                var program = ent.Comp.AutoMode == GrinderAutoMode.Grind ? GrinderProgram.Grind : GrinderProgram.Juice;
+                StartGrinder(ent, program);
+            }
+
+            return;
+        }
+
+        _popupSystem.PopupEntity(Loc.GetString("fish-dump-grinder-nothing"), ent, args.User);
+    }
+
+    /// <summary>
+    /// Возвращает содержимое камеры в сумку в руке. Если сумки нет или места нет, предметы остаются для обычного выброса.
+    /// </summary>
+    public bool TryStowGrinderChamber(Entity<ReagentGrinderComponent> ent, EntityUid user)
+    {
+        EntityUid? bag = null;
+        StorageComponent? storage = null;
+        foreach (var held in _fishDumpHands.EnumerateHeld(user))
+        {
+            if (!TryComp(held, out storage))
+                continue;
+
+            bag = held;
+            break;
+        }
+
+        if (bag == null || storage == null)
+            return false;
+
+        var moved = 0;
+        foreach (var item in ent.Comp.InputContainer.ContainedEntities.ToArray())
+        {
+            if (_fishDumpStorage.Insert(bag.Value, item, out _, user: user, storageComp: storage, playSound: false))
+                moved++;
+        }
+
+        if (moved <= 0)
+            return false;
+
+        _popupSystem.PopupEntity(Loc.GetString("fish-stow-grinder-result", ("moved", moved)), ent, user);
+        return ent.Comp.InputContainer.ContainedEntities.Count == 0;
+    }
+}
