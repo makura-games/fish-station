@@ -224194,8 +224194,7 @@ entities:
     - type: ContainerContainer
       containers:
         entity_storage: !type:Container
-          ents:
-          - 29705
+          ents: [] # Fish-edit - дробовик смотрителя вынесен из шкафа, миграция делала из него закреплённый маркер
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -363738,16 +363737,13 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 17805
-- proto: WeaponEnergyShotgun
+- proto: SpawnPointWardenWeapon # Fish-edit - спавнер оружия смотрителя должен стоять на гриде, а не внутри шкафа
   entities:
   - uid: 29705
     components:
     - type: Transform
-      parent: 29704
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 29704
+      parent: 2
+      pos: 54.5,16.5
 - proto: WeaponEnergyTurretAI
   entities:
   - uid: 50475
