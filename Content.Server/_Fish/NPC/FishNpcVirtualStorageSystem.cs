@@ -4,12 +4,15 @@ using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared._Fish.NPC;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
+using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Item;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Mobs;
 using Content.Shared.Throwing;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -32,6 +35,7 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
     [Dependency] private GunSystem _gun = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private ItemToggleSystem _toggle = default!;
+    [Dependency] private SharedBatterySystem _battery = default!;
     [Dependency] private EntityQuery<MetaDataComponent> _metaQuery = default!;
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
     [Dependency] private EntityQuery<FishNpcVirtualItemComponent> _virtualItemQuery = default!;
@@ -53,6 +57,7 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
     private void OnMapInit(Entity<FishNpcVirtualStorageComponent> ent, ref MapInitEvent args)
     {
         EnsureDefaultSlots(ent.Comp);
+        EnsureHands(ent);
         _container.EnsureContainer<Container>(ent, FishNpcVirtualStorageComponent.ContainerId);
         foreach (var slot in ent.Comp.Slots)
         {
@@ -112,6 +117,7 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
         {
             RechargeSlots(storage, curTime);
             TryRestoreInnateAmmo(uid, storage, curTime);
+            CleanupSpentItems(uid, storage);
         }
 
         var items = EntityQueryEnumerator<FishNpcVirtualItemComponent>();
@@ -206,12 +212,7 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
         if (slot.NextRecharge == TimeSpan.Zero)
             slot.NextRecharge = _timing.CurTime + TimeSpan.FromSeconds(slot.RechargeSeconds);
 
-        if (slot.Charges <= 0 && slot.Spawned is { } spawned && Exists(spawned))
-        {
-            QueueDel(spawned);
-            slot.Spawned = null;
-        }
-
+        // Предмет не удаляем сразу: брошенная бола должна долететь, а бинт должен закончить перевязку.
         return true;
     }
 
@@ -251,6 +252,10 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
     /// </summary>
     public bool TryUsePayloadAction(EntityUid uid, EntityCoordinates target, bool smoke)
     {
+        if (!_xformQuery.TryComp(uid, out var xform) ||
+            !xform.Coordinates.TryDistance(EntityManager, target, out var distance))
+            return false;
+
         foreach (var action in _actions.GetActions(uid))
         {
             if (!_metaQuery.TryComp(action, out var meta) || meta.EntityPrototype is not { } proto)
@@ -262,15 +267,39 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
             if (!_actions.ValidAction(action))
                 continue;
 
+            if (!IsPayloadInRange(uid, proto.ID, distance))
+                continue;
+
             if (!TryComp<WorldTargetActionComponent>(action, out var world) || world.Event is not { } ev)
                 continue;
 
             ev.Target = target;
             _actions.PerformAction(uid, action, ev, predicted: false);
-            return ev.Handled;
+            if (ev.Handled)
+                return true;
         }
 
         return false;
+    }
+
+    private bool IsPayloadInRange(EntityUid uid, string actionId, float distance)
+    {
+        if (TryComp<Content.Server._Sunrise.Boss.Components.NPCUseActionWhenTargetInRangeComponent>(uid, out var actions))
+        {
+            foreach (var entry in actions.Actions)
+            {
+                if (entry.ActionId != actionId)
+                    continue;
+
+                if (entry.MaxRange is { } max && max != 0f && distance > max)
+                    return false;
+                if (entry.MinRange is { } min && min != 0f && distance < min)
+                    return false;
+                return true;
+            }
+        }
+
+        return distance <= 12f;
     }
 
     public bool IsGrenadeAction(string prototypeId)
@@ -291,15 +320,86 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
         if (_hands.IsHolding(uid, item))
             return true;
 
+        EnsureHands(uid);
         _allowVirtualMove = true;
         try
         {
-            return _hands.TryPickupAnyHand(uid, item, checkActionBlocker: false) && _hands.IsHolding(uid, item);
+            // Сначала вынимаем предмет из скрытого контейнера: иначе проверка снятия блокирует подбор.
+            if (_container.TryGetContainingContainer(item, out var contained) &&
+                contained.ID == FishNpcVirtualStorageComponent.ContainerId)
+            {
+                _container.Remove(item, contained, force: true);
+            }
+
+            // Щит, бинт и болу кладём не в активную руку, чтобы не сбивать мили и стрельбу.
+            var held = TryPickupOffHand(uid, item) ||
+                       _hands.TryPickupAnyHand(uid, item, checkActionBlocker: false);
+            if (held && _hands.IsHolding(uid, item))
+                return true;
+
+            // Если рука не приняла предмет, возвращаем его в скрытый контейнер, иначе он исчезнет как потерянный лут.
+            var container = _container.EnsureContainer<Container>(uid, FishNpcVirtualStorageComponent.ContainerId);
+            _container.Insert(item, container, force: true);
+            return false;
         }
         finally
         {
             _allowVirtualMove = false;
         }
+    }
+
+    /// <summary>
+    /// Убирает виртуальный предмет из рук обратно в скрытый контейнер.
+    /// </summary>
+    public void StowItem(EntityUid uid, FishNpcVirtualItemKind kind)
+    {
+        if (!TryGetSlot(uid, kind, out var slot) || slot.Spawned is not { } spawned || !Exists(spawned))
+            return;
+
+        if (!_hands.IsHolding(uid, spawned))
+            return;
+
+        var container = _container.EnsureContainer<Container>(uid, FishNpcVirtualStorageComponent.ContainerId);
+        _allowVirtualMove = true;
+        try
+        {
+            _hands.TryDrop(uid, spawned, checkActionBlocker: false);
+            if (!_container.TryGetContainingContainer(spawned, out var current) || current.Owner != uid)
+                _container.Insert(spawned, container, force: true);
+        }
+        finally
+        {
+            _allowVirtualMove = false;
+        }
+    }
+
+    /// <summary>
+    /// У экспедиционных мобов часто есть Hands без слотов, потому что оружие вшито в сущность.
+    /// Виртуальному снаряжению нужны настоящие руки.
+    /// </summary>
+    private void EnsureHands(EntityUid uid)
+    {
+        var hands = EnsureComp<HandsComponent>(uid);
+        foreach (var _ in _hands.EnumerateHands((uid, hands)))
+            return;
+
+        _hands.AddHand((uid, hands), "left", HandLocation.Left);
+        _hands.AddHand((uid, hands), "right", HandLocation.Right);
+    }
+
+    private bool TryPickupOffHand(EntityUid uid, EntityUid item)
+    {
+        var active = _hands.GetActiveHand(uid);
+        foreach (var hand in _hands.EnumerateHands(uid))
+        {
+            if (hand == active || !_hands.HandIsEmpty(uid, hand))
+                continue;
+
+            if (_hands.TryPickup(uid, item, hand, checkActionBlocker: false))
+                return true;
+        }
+
+        return false;
     }
 
     public bool TryUseHeldMedical(EntityUid uid, EntityUid patient, EntityUid item)
@@ -383,6 +483,9 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
 
         // Штатное восстановление уже есть у экспедиционного ствола.
         if (HasComp<RechargeBasicEntityAmmoComponent>(gun))
+            return;
+
+        if (TryRestoreBatteryAmmo(uid, gun, slot, curTime))
             return;
 
         if (!TryComp<BasicEntityAmmoProviderComponent>(gun, out var ammo) ||
@@ -507,8 +610,48 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
         {
             Kind = FishNpcVirtualItemKind.Stun,
             Item = "Stunbaton",
-            MaxCharges = 1,
+            MaxCharges = 3,
             RechargeSeconds = 20f,
         });
+    }
+
+    private void CleanupSpentItems(EntityUid uid, FishNpcVirtualStorageComponent storage)
+    {
+        foreach (var slot in storage.Slots)
+        {
+            if (slot.Charges > 0 || slot.Spawned is not { } spawned || !Exists(spawned))
+                continue;
+
+            if (_virtualItemQuery.TryComp(spawned, out var marker) && marker.DeleteAt != TimeSpan.Zero)
+                continue;
+
+            // Бинт с нулевым зарядом ещё может заканчивать do-after в руке.
+            if (slot.Kind == FishNpcVirtualItemKind.Medical && _hands.IsHolding(uid, spawned))
+                continue;
+
+            QueueDel(spawned);
+            slot.Spawned = null;
+        }
+    }
+
+    private bool TryRestoreBatteryAmmo(EntityUid uid, EntityUid gun, FishNpcVirtualSlot slot, TimeSpan curTime)
+    {
+        if (!TryComp<BatteryAmmoProviderComponent>(gun, out var batteryAmmo))
+            return false;
+
+        // Штатный самозаряд батареи уже есть, виртуальный запас не тратим.
+        if (HasComp<BatterySelfRechargerComponent>(gun) || HasComp<BatterySelfRechargerComponent>(uid))
+            return true;
+
+        if (batteryAmmo.Shots > 0 || slot.Charges <= 0)
+            return true;
+
+        if (slot.NextRecharge != TimeSpan.Zero && curTime < slot.NextRecharge)
+            return true;
+
+        _battery.ChangeCharge(gun, batteryAmmo.FireCost);
+        slot.Charges--;
+        slot.NextRecharge = curTime + TimeSpan.FromSeconds(slot.RechargeSeconds);
+        return true;
     }
 }

@@ -100,14 +100,20 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Target != null && HasLos(uid, brain.Target.Value))
             return false;
 
-        return TryFindBlockingDoor(uid, xform, out _);
+        return TryFindBlockingDoor(uid, brain, xform, out _);
     }
 
-    private bool TryFindBlockingDoor(EntityUid uid, TransformComponent xform, out EntityUid door)
+    private bool TryFindBlockingDoor(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, out EntityUid door)
     {
         door = default;
         _nearby.Clear();
         _lookup.GetEntitiesInRange(xform.Coordinates, 2.4f, _nearby);
+
+        EntityCoordinates? goal = brain.Target != null && _xformQuery.TryComp(brain.Target.Value, out var targetXform)
+            ? targetXform.Coordinates
+            : brain.ThreatCoordinates;
+
+        var best = float.MaxValue;
         foreach (var other in _nearby)
         {
             if (!HasComp<DoorComponent>(other))
@@ -116,16 +122,31 @@ public sealed partial class FishNpcBrainSystem
             if (!_doors.CanOpen(other, user: uid, quiet: true))
                 continue;
 
+            if (!_xformQuery.TryComp(other, out var doorXform))
+                continue;
+
+            // Дверь должна стоять по пути к угрозе, а не просто рядом.
+            if (goal is { } dest)
+            {
+                if (!xform.Coordinates.TryDistance(EntityManager, dest, out var selfToGoal) ||
+                    !doorXform.Coordinates.TryDistance(EntityManager, dest, out var doorToGoal) ||
+                    doorToGoal > selfToGoal + 0.4f)
+                    continue;
+            }
+
+            if (!xform.Coordinates.TryDistance(EntityManager, doorXform.Coordinates, out var doorDist) || doorDist >= best)
+                continue;
+
+            best = doorDist;
             door = other;
-            return true;
         }
 
-        return false;
+        return door != default;
     }
 
     private void ExecuteBreach(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
     {
-        if (!TryFindBlockingDoor(uid, xform, out var door))
+        if (!TryFindBlockingDoor(uid, brain, xform, out var door))
             return;
 
         if (_doors.CanOpen(door, user: uid, quiet: true))
@@ -232,11 +253,17 @@ public sealed partial class FishNpcBrainSystem
         if (HasComp<SmokeAffectedComponent>(uid) || HasComp<SmokeAffectedComponent>(target))
             return true;
 
+        // Дым мешает только когда он реально закрывает линию до цели.
+        return !HasLos(uid, target) && (HasComp<SmokeAffectedComponent>(uid) || NearbySmoke(uid));
+    }
+
+    private bool NearbySmoke(EntityUid uid)
+    {
         if (!_xformQuery.TryComp(uid, out var self))
             return false;
 
         _nearby.Clear();
-        _lookup.GetEntitiesInRange(self.Coordinates, 6f, _nearby);
+        _lookup.GetEntitiesInRange(self.Coordinates, 2.5f, _nearby);
         foreach (var other in _nearby)
         {
             if (HasComp<SmokeComponent>(other))
@@ -252,7 +279,9 @@ public sealed partial class FishNpcBrainSystem
             return;
 
         var dist = GetDistance(uid, target, Transform(uid)) ?? 99f;
-        if (dist <= 6f && TryFindByComponent<EnsnaringComponent>(uid, out var bola) && EnsureHeld(uid, bola))
+        if (dist <= 6f && TryFindByComponent<EnsnaringComponent>(uid, out var bola) &&
+            !HasComp<FishNpcVirtualItemComponent>(bola) &&
+            EnsureHeld(uid, bola))
         {
             _hands.TryDrop((uid, null), bola, checkActionBlocker: false);
             _throwing.TryThrow(bola, new EntityCoordinates(target, Vector2.Zero), baseThrowSpeed: 8f, user: uid);
@@ -267,7 +296,9 @@ public sealed partial class FishNpcBrainSystem
             return;
         }
 
-        if (dist <= 1.8f && TryFindStunTool(uid, out var stun) && EnsureHeld(uid, stun))
+        if (dist <= 1.8f && TryFindStunTool(uid, out var stun) &&
+            !HasComp<FishNpcVirtualItemComponent>(stun) &&
+            EnsureHeld(uid, stun))
         {
             _interaction.UseInHandInteraction(uid, stun, checkCanUse: false, checkCanInteract: false);
             if (TryComp<MeleeWeaponComponent>(stun, out var weapon) && weapon.NextAttack <= curTime)
@@ -276,11 +307,16 @@ public sealed partial class FishNpcBrainSystem
             return;
         }
 
-        if (dist <= 1.8f && _virtualStorage.TryHoldItem(uid, FishNpcVirtualItemKind.Stun, out var virtualStun))
+        if (dist <= 1.8f && _virtualStorage.HasCharge(uid, FishNpcVirtualItemKind.Stun) &&
+            _virtualStorage.TryHoldItem(uid, FishNpcVirtualItemKind.Stun, out var virtualStun))
         {
             _virtualStorage.TryActivateStun(virtualStun, uid);
-            if (TryComp<MeleeWeaponComponent>(virtualStun, out var virtualWeapon) && virtualWeapon.NextAttack <= curTime)
-                _melee.AttemptLightAttack(uid, virtualStun, virtualWeapon, target);
+            if (TryComp<MeleeWeaponComponent>(virtualStun, out var virtualWeapon) && virtualWeapon.NextAttack <= curTime &&
+                _melee.AttemptLightAttack(uid, virtualStun, virtualWeapon, target))
+            {
+                _virtualStorage.TrySpend(uid, FishNpcVirtualItemKind.Stun);
+            }
+
             Speak(uid, brain, "fish-npc-brain-stun");
         }
     }
@@ -290,14 +326,90 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Mode is not (FishNpcMode.Suppress or FishNpcMode.HoldChoke or FishNpcMode.SquadRetreat or FishNpcMode.RetreatRegen))
             return;
 
-        if (TryFindByComponent<BlockingComponent>(uid, out var shield))
+        if (TryFindByComponent<BlockingComponent>(uid, out var shield) &&
+            !HasComp<FishNpcVirtualItemComponent>(shield))
         {
             // Щит берём во вторую руку, чтобы не бросать оружие.
             _hands.TryPickupAnyHand(uid, shield, checkActionBlocker: false);
+            RaiseHeldShield(uid, shield);
             return;
         }
 
-        _virtualStorage.TryHoldItem(uid, FishNpcVirtualItemKind.Shield, out _);
+        if (!_virtualStorage.HasCharge(uid, FishNpcVirtualItemKind.Shield) &&
+            !(_virtualStorage.TryGetSlot(uid, FishNpcVirtualItemKind.Shield, out var shieldSlot) &&
+              shieldSlot.Spawned is { } spawned && Exists(spawned)))
+            return;
+
+        if (_virtualStorage.TryHoldItem(uid, FishNpcVirtualItemKind.Shield, out var virtualShield))
+            RaiseHeldShield(uid, virtualShield);
+    }
+
+    private void RaiseHeldShield(EntityUid uid, EntityUid shield)
+    {
+        if (TryComp<BlockingComponent>(shield, out var blocking) && !blocking.IsRaised)
+            _blocking.RaiseShield((shield, blocking), uid);
+    }
+
+    private void StowUnusedVirtualGear(EntityUid uid, FishNpcBrainComponent brain)
+    {
+        var shieldMode = brain.Mode is FishNpcMode.Suppress or FishNpcMode.HoldChoke or FishNpcMode.SquadRetreat or FishNpcMode.RetreatRegen;
+        if (!shieldMode)
+        {
+            if (_virtualStorage.TryGetSlot(uid, FishNpcVirtualItemKind.Shield, out var shieldSlot) &&
+                shieldSlot.Spawned is { } shield &&
+                _hands.IsHolding(uid, shield) &&
+                shieldSlot.Charges > 0 &&
+                TryComp<BlockingComponent>(shield, out var blocking) &&
+                blocking.IsRaised)
+            {
+                // Заряд тратим только если щит реально поднимали, а не просто держали.
+                _virtualStorage.TrySpend(uid, FishNpcVirtualItemKind.Shield);
+            }
+
+            _virtualStorage.StowItem(uid, FishNpcVirtualItemKind.Shield);
+        }
+
+        if (brain.Mode != FishNpcMode.Medic && _timing.CurTime >= brain.HealBusyUntil)
+            _virtualStorage.StowItem(uid, FishNpcVirtualItemKind.Medical);
+
+        if (brain.Mode != FishNpcMode.CqcMelee && !IsFireMode(brain.Mode))
+            _virtualStorage.StowItem(uid, FishNpcVirtualItemKind.Stun);
+    }
+
+    private void EnsureCombatHandFree(EntityUid uid)
+    {
+        if (!_hands.TryGetActiveItem(uid, out var held) ||
+            !TryComp<FishNpcVirtualItemComponent>(held, out var marker))
+            return;
+
+        if (marker.Kind == FishNpcVirtualItemKind.Stun)
+            return;
+
+        foreach (var hand in _hands.EnumerateHands(uid))
+        {
+            if (hand == _hands.GetActiveHand(uid))
+                continue;
+
+            var other = _hands.GetHeldItem(uid, hand);
+            if (other == null || (TryComp<MeleeWeaponComponent>(other, out var melee) && !melee.MustBeEquippedToUse))
+            {
+                _hands.TrySetActiveHand(uid, hand);
+                return;
+            }
+        }
+    }
+
+    private bool TryGetCombatWeapon(EntityUid uid, out EntityUid weaponUid, out MeleeWeaponComponent weapon)
+    {
+        EnsureCombatHandFree(uid);
+        if (_melee.TryGetWeapon(uid, out weaponUid, out var melee))
+        {
+            weapon = melee;
+            return true;
+        }
+
+        weapon = null!;
+        return false;
     }
 
     private bool TryFindStunTool(EntityUid uid, out EntityUid tool)
@@ -324,7 +436,7 @@ public sealed partial class FishNpcBrainSystem
         item = default;
         foreach (var gear in EnumerateGear(uid))
         {
-            if (!HasComp<T>(gear))
+            if (HasComp<FishNpcVirtualItemComponent>(gear) || !HasComp<T>(gear))
                 continue;
 
             item = gear;
@@ -365,25 +477,4 @@ public sealed partial class FishNpcBrainSystem
         return EnsureHeld(uid, gun) && _hands.TrySelect(uid, gun);
     }
 
-    private bool TryPickupNearbySupplies(EntityUid uid, TransformComponent xform)
-    {
-        _nearby.Clear();
-        _lookup.GetEntitiesInRange(xform.Coordinates, 3f, _nearby);
-        foreach (var other in _nearby)
-        {
-            if (other == uid)
-                continue;
-
-            var useful = HasComp<GunComponent>(other) ||
-                         HasComp<BallisticAmmoProviderComponent>(other) ||
-                         HasComp<CartridgeAmmoComponent>(other);
-            if (!useful)
-                continue;
-
-            if (_hands.TryPickupAnyHand(uid, other, checkActionBlocker: false))
-                return true;
-        }
-
-        return false;
-    }
 }

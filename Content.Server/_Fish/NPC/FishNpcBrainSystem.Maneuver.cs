@@ -189,7 +189,10 @@ public sealed partial class FishNpcBrainSystem
         if (!xform.Coordinates.TryDistance(EntityManager, dest.Value, out var dist) || dist > 2.5f)
             return;
 
-        var other = FindSquadNear(dest.Value, brain.SquadId);
+        if (!_factionQuery.TryComp(uid, out var regroupFaction))
+            return;
+
+        var other = FindSquadNear(dest.Value, brain.SquadId, GetPrimaryFaction(regroupFaction));
         if (other == null || !_brainQuery.TryComp(uid, out _))
             return;
 

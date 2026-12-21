@@ -77,6 +77,21 @@ public sealed partial class FishNpcBrainComponent : Component
     [ViewVariables]
     public EntityUid? HealTarget;
 
+    /// <summary>
+    /// Пока идёт перевязка, медик стоит на месте, иначе do-after срывается движением.
+    /// </summary>
+    [ViewVariables]
+    public TimeSpan HealBusyUntil;
+
+    /// <summary>
+    /// Приказ связного держится несколько секунд, иначе обычный выбор режима сразу его снимает.
+    /// </summary>
+    [ViewVariables]
+    public FishNpcMode? OrderedMode;
+
+    [ViewVariables]
+    public TimeSpan OrderUntil;
+
     [DataField]
     public float VisionRadius = 28f;
 

@@ -35,6 +35,7 @@ using Content.Shared.Trigger.Systems;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Actions;
+using Content.Shared.Blocking;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Map;
@@ -76,6 +77,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     [Dependency] private StatusEffectsSystem _status = default!;
     [Dependency] private FishNpcVirtualStorageSystem _virtualStorage = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private BlockingSystem _blocking = default!;
 
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
@@ -102,6 +104,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         SubscribeLocalEvent<FishNpcBrainComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<FishNpcBrainComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<FishNpcBrainComponent, DamageDealtEvent>(OnDamaged);
+        SubscribeLocalEvent<FishNpcBrainComponent, MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
         SubscribeLocalEvent<SunriseExplosionEvent>(OnExplosion);
     }
@@ -125,6 +128,15 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         _steering.Unregister(ent.Owner);
     }
 
+    private void OnMobStateChanged(Entity<FishNpcBrainComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState == MobState.Alive)
+            return;
+
+        ClearCombat(ent.Owner);
+        LeaveSquad(ent.Owner, ent.Comp);
+    }
+
     private void OnDamaged(Entity<FishNpcBrainComponent> ent, ref DamageDealtEvent args)
     {
         if (args.Damage.GetTotal() <= 0)
@@ -132,6 +144,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
         ent.Comp.LastDamagedAt = _timing.CurTime;
         RememberThreat(ent.Comp, _timing.CurTime);
+        WakeIfNeeded(ent.Owner);
 
         if (args.Origin is not { } origin || !Exists(origin))
             return;
@@ -162,6 +175,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             if (_mobStateQuery.TryComp(uid, out var mobState) && mobState.CurrentState != MobState.Alive)
             {
                 ClearCombat(uid);
+                LeaveSquad(uid, brain);
                 continue;
             }
 
@@ -211,11 +225,17 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         bool memory,
         TimeSpan curTime)
     {
+        if (IsImpaired(uid))
+            return FishNpcMode.Recover;
+
+        if (wounded && brain.ThreatCoordinates != null)
+            return FishNpcMode.RetreatRegen;
+
         if (brain.Role == FishNpcSquadRole.Messenger && brain.Mode == FishNpcMode.Messenger)
             return FishNpcMode.Messenger;
 
-        if (IsImpaired(uid))
-            return FishNpcMode.Recover;
+        if (brain.OrderedMode is { } ordered && curTime < brain.OrderUntil)
+            return ordered;
 
         if (_squads.TryGetValue(brain.SquadId, out var retreatSquad) && retreatSquad.Retreating && brain.ThreatCoordinates != null)
             return brain.Role is FishNpcSquadRole.Support or FishNpcSquadRole.Leader ? FishNpcMode.Suppress : FishNpcMode.SquadRetreat;
@@ -230,12 +250,6 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         {
             brain.HealTarget = patient;
             return FishNpcMode.Medic;
-        }
-
-        if (wounded && brain.ThreatCoordinates != null)
-        {
-            brain.Role = FishNpcSquadRole.Rear;
-            return FishNpcMode.RetreatRegen;
         }
 
         if (NeedsReload(uid))
@@ -320,8 +334,10 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     private void Execute(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, float frameTime, TimeSpan curTime)
     {
         TryReadyShield(uid, brain);
+        StowUnusedVirtualGear(uid, brain);
         if (IsFireMode(brain.Mode) || brain.Mode == FishNpcMode.CqcMelee)
             TryUseUtilityGear(uid, brain, curTime);
+        EnsureCombatHandFree(uid);
 
         switch (brain.Mode)
         {

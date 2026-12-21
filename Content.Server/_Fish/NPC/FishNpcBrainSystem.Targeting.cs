@@ -106,7 +106,14 @@ public sealed partial class FishNpcBrainSystem
         if (!xform.Coordinates.TryDistance(EntityManager, targetXform.Coordinates, out var dist))
             return false;
 
-        return dist <= brain.AggroVisionRadius * 1.25f;
+        if (dist > brain.AggroVisionRadius * 1.25f)
+            return false;
+
+        // Недавний атакующий остаётся целью и без прямой видимости.
+        if (target == brain.LastAttacker)
+            return true;
+
+        return HasLos(uid, target);
     }
 
     private bool IsAliveCombatant(EntityUid uid)
@@ -213,11 +220,8 @@ public sealed partial class FishNpcBrainSystem
 
     private bool LooksLikeMedic(EntityUid uid)
     {
-        if (_metaQuery.TryComp(uid, out var meta) &&
-            meta.EntityPrototype is { } proto &&
-            proto.ID.Contains("Medic", StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return HasMedicalGear(uid);
+        return _metaQuery.TryComp(uid, out var meta) &&
+               meta.EntityPrototype is { } proto &&
+               proto.ID.Contains("Medic", StringComparison.OrdinalIgnoreCase);
     }
 }

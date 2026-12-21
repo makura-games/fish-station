@@ -4,6 +4,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Medical.Healing;
 using Content.Shared.Storage;
 using Content.Shared.Trigger.Components;
+using Content.Shared.Power.Components;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Map;
 
@@ -48,7 +49,12 @@ public sealed partial class FishNpcBrainSystem
 
     private bool HasInnateRecharge(EntityUid uid)
     {
-        return _gun.TryGetGun(uid, out var gun) && HasComp<RechargeBasicEntityAmmoComponent>(gun);
+        if (!_gun.TryGetGun(uid, out var gun))
+            return false;
+
+        return HasComp<RechargeBasicEntityAmmoComponent>(gun) ||
+               HasComp<BatterySelfRechargerComponent>(gun) ||
+               HasComp<BatterySelfRechargerComponent>(uid);
     }
 
     private bool TryReload(EntityUid uid)
@@ -188,20 +194,37 @@ public sealed partial class FishNpcBrainSystem
         if (brain.HealTarget is not { } patient || !Exists(patient) || !_mobState.IsAlive(patient))
             return;
 
-        SteerTo(uid, new EntityCoordinates(patient, System.Numerics.Vector2.Zero));
-        if (curTime < brain.NextHeal)
+        // Во время перевязки стоим на месте, иначе BreakOnMove срывает лечение.
+        if (curTime < brain.HealBusyUntil)
+        {
+            _steering.Unregister(uid);
             return;
+        }
 
         if (!_xformQuery.TryComp(uid, out var self) ||
             !_xformQuery.TryComp(patient, out var patientXform) ||
-            !self.Coordinates.TryDistance(EntityManager, patientXform.Coordinates, out var dist) ||
-            dist > 1.6f)
+            !self.Coordinates.TryDistance(EntityManager, patientXform.Coordinates, out var dist))
+            return;
+
+        if (dist > 1.6f)
+        {
+            SteerTo(uid, new EntityCoordinates(patient, System.Numerics.Vector2.Zero));
+            return;
+        }
+
+        _steering.Unregister(uid);
+        if (curTime < brain.NextHeal)
             return;
 
         if (TryFindMedical(uid, out var med) && EnsureHeld(uid, med))
         {
-            _interaction.InteractUsing(uid, med, patient, patientXform.Coordinates, checkCanInteract: false, checkCanUse: false);
-            brain.NextHeal = curTime + TimeSpan.FromSeconds(2.5);
+            if (!_interaction.InteractUsing(uid, med, patient, patientXform.Coordinates, checkCanInteract: false, checkCanUse: false))
+                return;
+
+            if (HasComp<FishNpcVirtualItemComponent>(med))
+                _virtualStorage.TrySpend(uid, FishNpcVirtualItemKind.Medical);
+
+            BeginHealBusy(uid, brain, med, curTime);
             Speak(uid, brain, "fish-npc-brain-heal");
             return;
         }
@@ -213,8 +236,18 @@ public sealed partial class FishNpcBrainSystem
             return;
 
         _virtualStorage.TrySpend(uid, FishNpcVirtualItemKind.Medical);
-        brain.NextHeal = curTime + TimeSpan.FromSeconds(2.5);
+        BeginHealBusy(uid, brain, virtualMed, curTime);
         Speak(uid, brain, "fish-npc-brain-heal");
+    }
+
+    private void BeginHealBusy(EntityUid uid, FishNpcBrainComponent brain, EntityUid med, TimeSpan curTime)
+    {
+        var delay = 3.2f;
+        if (TryComp<HealingComponent>(med, out var healing))
+            delay = (float) healing.Delay.TotalSeconds + 0.3f;
+
+        brain.HealBusyUntil = curTime + TimeSpan.FromSeconds(delay);
+        brain.NextHeal = brain.HealBusyUntil;
     }
 
     private bool TryFindWoundedAlly(EntityUid uid, FishNpcBrainComponent brain, out EntityUid patient)

@@ -2,13 +2,20 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server._Fish.NPC;
 using Content.Server.NPC.HTN;
 using Content.Shared._Fish.NPC;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Fish.NPC;
@@ -122,7 +129,6 @@ public sealed class FishNpcBrainTests : GameTest
         await server.WaitPost(() =>
         {
             pirate = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords);
-            player = entMan.SpawnEntity("MobHuman", testMap.GridCoords);
         });
 
         await server.WaitRunTicks(2);
@@ -133,7 +139,16 @@ public sealed class FishNpcBrainTests : GameTest
             Assert.That(storage!.Slots, Has.Count.EqualTo(7));
             foreach (var slot in storage.Slots)
                 Assert.That(slot.Charges, Is.EqualTo(slot.MaxCharges));
+        });
 
+        await server.WaitPost(() =>
+        {
+            // Игрока ставим после проверки зарядов: иначе мозг сразу тратит гранату на близкую цель.
+            player = entMan.SpawnEntity("MobHuman", testMap.GridCoords.Offset(new System.Numerics.Vector2(8f, 0f)));
+        });
+
+        await server.WaitAssertion(() =>
+        {
             var inventory = server.System<InventorySystem>();
             inventoryBefore = CountGear(inventory, pirate);
 
@@ -185,6 +200,256 @@ public sealed class FishNpcBrainTests : GameTest
             var storage = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
             var medical = storage.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
             Assert.That(medical!.Charges, Is.GreaterThan(0), "Виртуальный запас должен постепенно восстанавливаться");
+        });
+    }
+
+    [Test]
+    public async Task VirtualBolaSurvivesThrowUntilFlightEnds()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid pirate = default;
+        EntityUid target = default;
+        EntityUid bola = default;
+
+        await server.WaitPost(() =>
+        {
+            pirate = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords);
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitPost(() =>
+        {
+            var storage = server.System<FishNpcVirtualStorageSystem>();
+            Assert.That(storage.TryHoldItem(pirate, FishNpcVirtualItemKind.Bola, out bola), Is.True);
+            target = entMan.SpawnEntity("MobHuman", testMap.GridCoords.Offset(new System.Numerics.Vector2(2f, 0f)));
+            Assert.That(storage.TryThrowHeldBola(pirate, bola, target), Is.True);
+        });
+
+        await server.WaitRunTicks(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.EntityExists(bola), Is.True, "Бола должна долететь, а не удаляться в момент броска");
+            var storage = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
+            var slot = storage.Slots.Find(item => item.Kind == FishNpcVirtualItemKind.Bola);
+            Assert.That(slot!.Charges, Is.EqualTo(0));
+        });
+    }
+
+    [Test]
+    public async Task LastMedicalChargeKeepsGauzeDuringHeal()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid pirate = default;
+        EntityUid gauze = default;
+
+        await server.WaitPost(() =>
+        {
+            pirate = entMan.SpawnEntity("MobPirateT1Medic", testMap.GridCoords);
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitPost(() =>
+        {
+            var storageComp = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
+            var medical = storageComp.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
+            Assert.That(medical, Is.Not.Null);
+            medical!.Charges = 1;
+
+            var storage = server.System<FishNpcVirtualStorageSystem>();
+            Assert.That(storage.TryHoldItem(pirate, FishNpcVirtualItemKind.Medical, out gauze), Is.True);
+            Assert.That(storage.TrySpend(pirate, FishNpcVirtualItemKind.Medical), Is.True);
+
+            // Пока идёт перевязка, мозг не должен убрать последний бинт из руки.
+            var brain = entMan.GetComponent<FishNpcBrainComponent>(pirate);
+            brain.HealBusyUntil = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime + TimeSpan.FromSeconds(5);
+        });
+
+        await server.WaitRunTicks(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.EntityExists(gauze), Is.True, "Последний бинт нельзя удалять до конца перевязки");
+            Assert.That(server.System<SharedHandsSystem>().IsHolding(pirate, gauze), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task PistolSquadDoesNotTurnGauzeCarriersIntoMedics()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        var pirates = new EntityUid[3];
+
+        await server.WaitPost(() =>
+        {
+            pirates[0] = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords);
+            pirates[1] = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
+            pirates[2] = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords.Offset(new System.Numerics.Vector2(0f, 1f)));
+        });
+
+        await server.WaitRunTicks(45);
+
+        await server.WaitAssertion(() =>
+        {
+            var medics = 0;
+            var leaders = 0;
+            foreach (var pirate in pirates)
+            {
+                var brain = entMan.GetComponent<FishNpcBrainComponent>(pirate);
+                Assert.That(brain.SquadId, Is.Not.EqualTo(0), "Пираты рядом должны собраться в отряд");
+                if (brain.Role == FishNpcSquadRole.Medic)
+                    medics++;
+                if (brain.Role == FishNpcSquadRole.Leader)
+                    leaders++;
+            }
+
+            Assert.That(leaders, Is.GreaterThanOrEqualTo(1));
+            Assert.That(medics, Is.EqualTo(0), "Карманный бинт не делает стрелка медиком");
+        });
+    }
+
+    [Test]
+    public async Task VirtualShieldLeavesActiveHandFree()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid pirate = default;
+        EntityUid shield = default;
+
+        await server.WaitPost(() =>
+        {
+            pirate = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords);
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var storage = server.System<FishNpcVirtualStorageSystem>();
+            var hands = server.System<SharedHandsSystem>();
+            Assert.That(entMan.HasComponent<Content.Shared.Hands.Components.HandsComponent>(pirate), Is.True, "У пирата должны быть руки");
+            Assert.That(storage.TryGetSlot(pirate, FishNpcVirtualItemKind.Shield, out var shieldSlot), Is.True);
+            Assert.That(shieldSlot.Charges, Is.GreaterThan(0), "Заряд щита должен быть доступен");
+            Assert.That(storage.TryReadyItem(pirate, FishNpcVirtualItemKind.Shield, out shield), Is.True, "Щит должен создаваться в скрытом контейнере");
+            Assert.That(storage.TryHoldItem(pirate, FishNpcVirtualItemKind.Shield, out shield), Is.True);
+            Assert.That(hands.IsHolding(pirate, shield), Is.True);
+            Assert.That(hands.GetActiveItem(pirate), Is.Not.EqualTo(shield),
+                "Щит должен быть во второй руке, чтобы активная рука оставалась свободной для мили");
+        });
+    }
+
+    [Test]
+    public async Task KnifeGrenadeGunDoesNotLockReloadMode()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid pirate = default;
+
+        await server.WaitPost(() =>
+        {
+            pirate = entMan.SpawnEntity("MobPirateT1Knife", testMap.GridCoords);
+            var ammo = entMan.GetComponent<BasicEntityAmmoProviderComponent>(pirate);
+            ammo.Count = 0;
+        });
+
+        await server.WaitRunTicks(20);
+
+        await server.WaitAssertion(() =>
+        {
+            var brain = entMan.GetComponent<FishNpcBrainComponent>(pirate);
+            Assert.That(brain.Mode, Is.Not.EqualTo(FishNpcMode.Reload),
+                "Пустой гранатомётный заряд ножевого пирата не должен запирать его в перезарядке");
+        });
+    }
+
+    [Test]
+    public async Task WoundedPirateKeepsSquadRole()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid pirate = default;
+        EntityUid enemy = default;
+        var roleBefore = FishNpcSquadRole.Rifleman;
+
+        await server.WaitPost(() =>
+        {
+            pirate = entMan.SpawnEntity("MobPirateT1Knife", testMap.GridCoords);
+            enemy = entMan.SpawnEntity("MobHuman", testMap.GridCoords.Offset(new System.Numerics.Vector2(3f, 0f)));
+        });
+
+        await server.WaitRunTicks(40);
+
+        await server.WaitPost(() =>
+        {
+            var brain = entMan.GetComponent<FishNpcBrainComponent>(pirate);
+            roleBefore = brain.Role;
+            var damage = server.System<DamageableSystem>();
+            // Броня и повторное использование сервера срезают часть урона, поэтому добираем порог отхода.
+            for (var i = 0; i < 8 && damage.GetTotalDamage(pirate) < FixedPoint2.New(100); i++)
+            {
+                damage.TryChangeDamage(pirate, new DamageSpecifier
+                {
+                    DamageDict = { ["Blunt"] = FixedPoint2.New(20) },
+                }, ignoreResistances: true, origin: enemy);
+            }
+
+            brain.ThreatCoordinates = entMan.GetComponent<TransformComponent>(enemy).Coordinates;
+            brain.LastAttacker = enemy;
+        });
+
+        await server.WaitRunTicks(15);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<MobStateSystem>().IsAlive(pirate), Is.True);
+            Assert.That(server.System<DamageableSystem>().GetTotalDamage(pirate), Is.GreaterThanOrEqualTo(FixedPoint2.New(100)));
+            var brain = entMan.GetComponent<FishNpcBrainComponent>(pirate);
+            Assert.That(brain.Role, Is.EqualTo(roleBefore), "Ранение не должно навсегда менять роль бойца");
+            Assert.That(brain.Mode, Is.EqualTo(FishNpcMode.RetreatRegen), "Раненый боец должен отойти на восстановление");
+        });
+    }
+
+    [Test]
+    public async Task DeadSquadMemberLosesSquadId()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid first = default;
+        EntityUid second = default;
+
+        await server.WaitPost(() =>
+        {
+            first = entMan.SpawnEntity("MobPirateT1Knife", testMap.GridCoords);
+            second = entMan.SpawnEntity("MobPirateT1Knife", testMap.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
+        });
+
+        await server.WaitRunTicks(40);
+
+        await server.WaitPost(() =>
+        {
+            Assert.That(entMan.GetComponent<FishNpcBrainComponent>(first).SquadId, Is.Not.EqualTo(0));
+            server.System<MobStateSystem>().ChangeMobState(first, MobState.Dead);
+        });
+
+        await server.WaitRunTicks(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<FishNpcBrainComponent>(first).SquadId, Is.EqualTo(0),
+                "Мёртвый боец должен потерять SquadId, иначе после подъёма он не вернётся в отряд");
+            Assert.That(entMan.GetComponent<FishNpcBrainComponent>(second).SquadId, Is.Not.EqualTo(0));
         });
     }
 

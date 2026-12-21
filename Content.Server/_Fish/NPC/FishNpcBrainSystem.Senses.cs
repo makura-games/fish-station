@@ -110,7 +110,7 @@ public sealed partial class FishNpcBrainSystem
             if (other == uid || !IsAliveCombatant(other))
                 continue;
 
-            if (_brainQuery.HasComp(other) || _faction.IsEntityFriendly(uid, other))
+            if (_faction.IsEntityFriendly(uid, other))
                 continue;
 
             if (!IsHostileFaction(uid, other) && !IsMechThreat(uid, other) && !IsBorgThreat(uid, other))

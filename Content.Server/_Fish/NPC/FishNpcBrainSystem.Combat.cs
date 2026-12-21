@@ -6,6 +6,7 @@ using Content.Shared._Fish.NPC;
 using Content.Shared.CombatMode;
 using Content.Shared.Mobs;
 using Content.Shared.Physics;
+using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Map;
@@ -114,7 +115,7 @@ public sealed partial class FishNpcBrainSystem
         if (HasLos(uid, target) && GetAmmoCount(uid) > 0)
             TryBurstAt(uid, brain, target, curTime);
 
-        if (_melee.TryGetWeapon(uid, out var weaponUid, out var weapon) &&
+        if (TryGetCombatWeapon(uid, out var weaponUid, out var weapon) &&
             weapon.NextAttack <= _timing.CurTime)
         {
             _melee.AttemptLightAttack(uid, weaponUid, weapon, target);
@@ -265,6 +266,9 @@ public sealed partial class FishNpcBrainSystem
         if (!_gun.TryGetGun(uid, out var gun))
             return 0;
 
+        if (!HasAmmoProvider(gun))
+            return 1;
+
         var ammoEv = new GetAmmoCountEvent();
         RaiseLocalEvent(gun, ref ammoEv);
         return ammoEv.Count;
@@ -275,11 +279,35 @@ public sealed partial class FishNpcBrainSystem
         if (!_gun.TryGetGun(uid, out var gun))
             return TryFindLoadedGun(uid, out _);
 
-        // Пустой вшитый ствол ждёт восстановления заряда, а не магазин из инвентаря.
-        if (HasComp<RechargeBasicEntityAmmoComponent>(gun))
-            return GetAmmoCount(uid) <= 0;
+        // Ствол без счётчика патронов и гранатомётный заряд не запирают NPC в режиме перезарядки.
+        if (!HasAmmoProvider(gun) || IsSpecialPayloadGun(gun))
+            return false;
 
         return GetAmmoCount(uid) <= 0;
+    }
+
+    private bool HasAmmoProvider(EntityUid gun)
+    {
+        return HasComp<BasicEntityAmmoProviderComponent>(gun) ||
+               HasComp<BatteryAmmoProviderComponent>(gun) ||
+               HasComp<BallisticAmmoProviderComponent>(gun) ||
+               HasComp<MagazineAmmoProviderComponent>(gun) ||
+               HasComp<ChamberMagazineAmmoProviderComponent>(gun);
+    }
+
+    private bool IsSpecialPayloadGun(EntityUid gun)
+    {
+        if (!TryComp<BasicEntityAmmoProviderComponent>(gun, out var ammo))
+            return false;
+
+        var proto = ammo.Proto.Id;
+        return proto.Contains("Grenade", StringComparison.OrdinalIgnoreCase) ||
+               proto.Contains("TearGas", StringComparison.OrdinalIgnoreCase) ||
+               proto.Contains("Smoke", StringComparison.OrdinalIgnoreCase) ||
+               proto.Contains("Stinger", StringComparison.OrdinalIgnoreCase) ||
+               proto.Contains("EMP", StringComparison.OrdinalIgnoreCase) ||
+               proto.Contains("Bola", StringComparison.OrdinalIgnoreCase) ||
+               proto.Contains("Flash", StringComparison.OrdinalIgnoreCase);
     }
 
     private bool ShouldBound(EntityUid uid, FishNpcBrainComponent brain)
