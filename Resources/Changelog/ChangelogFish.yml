@@ -2500,3 +2500,10 @@
     description: Screenshot 2026-11-23 210429
   - url: https://github.com/user-attachments/assets/c332e6c1-ee58-4a7f-b081-7fd3bda7c058
     description: Screenshot 2026-11-23 210210
+- author: Kaiten
+  time: '2026-12-21T20:36:54.0000000+00:00'
+  changes:
+  - type: Add
+    message: Апстрим Санрайз (21.12.2026)
+  id: 254
+  url: https://github.com/makura-games/fish-station/pull/771
