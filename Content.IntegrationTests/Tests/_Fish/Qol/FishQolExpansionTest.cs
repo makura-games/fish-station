@@ -20,8 +20,10 @@ using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.CCVar;
+using Content.Shared.Lock;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._Fish.Qol;
 
@@ -72,6 +74,23 @@ public sealed class FishQolExpansionTest : GameTest
     whitelist:
       tags:
       - Ore
+
+- type: entity
+  id: FishQolOversizedCrateItem
+  parent: BaseItem
+  name: oversized crate item
+  suffix: Fish
+  components:
+  - type: Item
+    size: Huge
+  - type: Physics
+    bodyType: Dynamic
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: ""-1,-1,1,1""
 ";
 
     /// <summary>
@@ -643,6 +662,120 @@ public sealed class FishQolExpansionTest : GameTest
             Assert.That(SEntMan.EntityExists(ore), Is.True);
             Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Does.Contain(ore));
             Assert.That(SEntMan.System<SharedMaterialStorageSystem>().GetMaterialAmount(processor, "RawIron"), Is.EqualTo(0));
+        });
+    }
+
+    /// <summary>
+    /// Запертое хранилище не отдаёт материал для шага строительства.
+    /// </summary>
+    [Test]
+    public async Task ConstructionHand_IgnoresLockedStorage()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid lockbox = default;
+        EntityUid girder = default;
+        EntityUid steel = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            lockbox = SSpawnAtPosition("Lockbox", map.GridCoords);
+            girder = SSpawnAtPosition("Girder", map.GridCoords);
+            steel = SSpawnAtPosition("SheetSteel10", map.GridCoords);
+
+            Assert.That(SEntMan.System<LockSystem>().IsLocked(lockbox), Is.True);
+            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(lockbox, steel, out _, user: user), Is.True);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, lockbox), Is.True);
+
+            var interact = new InteractHandEvent(user, girder);
+            SEntMan.EventBus.RaiseLocalEvent(girder, interact);
+        });
+
+        await RunSeconds(2.5f);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SharedStackSystem>().GetCount(steel), Is.EqualTo(10));
+            Assert.That(SEntMan.GetComponent<ConstructionComponent>(girder).Node, Is.Not.EqualTo("wall"));
+        });
+    }
+
+    /// <summary>
+    /// Стек, выброшенный во время шага строительства, больше не расходуется.
+    /// </summary>
+    [Test]
+    public async Task ConstructionHand_DoesNotConsumeDroppedMaterial()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid backpack = default;
+        EntityUid girder = default;
+        EntityUid steel = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            backpack = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
+            girder = SSpawnAtPosition("Girder", map.GridCoords);
+            steel = SSpawnAtPosition("SheetSteel10", map.GridCoords);
+
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true), Is.True);
+            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(backpack, steel, out _, user: user), Is.True);
+
+            var interact = new InteractHandEvent(user, girder);
+            SEntMan.EventBus.RaiseLocalEvent(girder, interact);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainingContainer(steel, out var container), Is.True);
+            Assert.That(containers.Remove(steel, container!), Is.True);
+            SEntMan.System<SharedTransformSystem>().SetCoordinates(steel, map.GridCoords);
+        });
+
+        await RunSeconds(2.5f);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(steel), Is.True);
+            Assert.That(SEntMan.System<SharedStackSystem>().GetCount(steel), Is.EqualTo(10));
+            Assert.That(SEntMan.GetComponent<ConstructionComponent>(girder).Node, Is.Not.EqualTo("wall"));
+        });
+    }
+
+    /// <summary>
+    /// Предмет больше допустимого размера остаётся в сумке при выгрузке в открытый ящик.
+    /// </summary>
+    [Test]
+    public async Task OpenCrateDump_LeavesOversizedItemInBag()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid bag = default;
+        EntityUid crate = default;
+        EntityUid oversized = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            bag = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
+            crate = SSpawnAtPosition("CrateGenericSteel", map.GridCoords);
+            oversized = SSpawnAtPosition("FishQolOversizedCrateItem", map.GridCoords);
+
+            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, oversized, out _, user: user), Is.True);
+            Assert.That(SEntMan.System<SharedEntityStorageSystem>().TryOpenStorage(user, crate), Is.True);
+            Dump(bag, crate, user);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Does.Contain(oversized));
+            Assert.That(SEntMan.System<SharedEntityStorageSystem>().IsOpen(crate), Is.True);
         });
     }
 

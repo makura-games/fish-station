@@ -91,24 +91,10 @@ public abstract partial class SharedReagentGrinderSystem
         if (!_fishQol.IsEnabled(user))
             return false;
 
-        EntityUid? bag = null;
-        StorageComponent? storage = null;
-        foreach (var held in _fishDumpHands.EnumerateHeld(user))
-        {
-            if (!TryComp(held, out storage))
-                continue;
-
-            bag = held;
-            break;
-        }
-
-        if (bag == null || storage == null)
-            return false;
-
         var moved = 0;
         foreach (var item in ent.Comp.InputContainer.ContainedEntities.ToArray())
         {
-            if (_fishDumpStorage.Insert(bag.Value, item, out _, user: user, storageComp: storage, playSound: false))
+            if (TryStowFishItemIntoHeldStorage(user, item, ent.Comp.InputContainer))
                 moved++;
         }
 
@@ -117,5 +103,23 @@ public abstract partial class SharedReagentGrinderSystem
 
         _popupSystem.PopupEntity(Loc.GetString("fish-stow-grinder-result", ("moved", moved)), ent, user);
         return ent.Comp.InputContainer.ContainedEntities.Count == 0;
+    }
+
+    /// <summary>
+    /// Кладёт предмет во все сумки в руках, пока он не уйдёт из исходного контейнера целиком.
+    /// </summary>
+    private bool TryStowFishItemIntoHeldStorage(EntityUid user, EntityUid item, Robust.Shared.Containers.BaseContainer source)
+    {
+        foreach (var held in _fishDumpHands.EnumerateHeld(user))
+        {
+            if (!TryComp<StorageComponent>(held, out var storage))
+                continue;
+
+            _fishDumpStorage.Insert(held, item, out _, user: user, storageComp: storage, playSound: false);
+            if (TerminatingOrDeleted(item) || !source.Contains(item))
+                return true;
+        }
+
+        return false;
     }
 }

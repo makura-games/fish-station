@@ -90,24 +90,10 @@ public sealed partial class MicrowaveSystem
         if (!_fishQol.IsEnabled(user))
             return false;
 
-        EntityUid? bag = null;
-        StorageComponent? storage = null;
-        foreach (var held in _handsSystem.EnumerateHeld(user))
-        {
-            if (!TryComp(held, out storage))
-                continue;
-
-            bag = held;
-            break;
-        }
-
-        if (bag == null || storage == null)
-            return false;
-
         var moved = 0;
         foreach (var item in ent.Comp.Storage.ContainedEntities.ToArray())
         {
-            if (_fishDumpStorage.Insert(bag.Value, item, out _, user: user, storageComp: storage, playSound: false))
+            if (TryStowFishItemIntoHeldStorage(user, item, ent.Comp.Storage))
                 moved++;
         }
 
@@ -116,5 +102,23 @@ public sealed partial class MicrowaveSystem
 
         _popupSystem.PopupEntity(Loc.GetString("fish-stow-microwave-result", ("moved", moved)), ent, user);
         return !HasContents(ent.Comp);
+    }
+
+    /// <summary>
+    /// Кладёт предмет во все сумки в руках, пока он не уйдёт из микроволновки целиком.
+    /// </summary>
+    private bool TryStowFishItemIntoHeldStorage(EntityUid user, EntityUid item, Robust.Shared.Containers.BaseContainer source)
+    {
+        foreach (var held in _handsSystem.EnumerateHeld(user))
+        {
+            if (!TryComp<StorageComponent>(held, out var storage))
+                continue;
+
+            _fishDumpStorage.Insert(held, item, out _, user: user, storageComp: storage, playSound: false);
+            if (TerminatingOrDeleted(item) || !source.Contains(item))
+                return true;
+        }
+
+        return false;
     }
 }

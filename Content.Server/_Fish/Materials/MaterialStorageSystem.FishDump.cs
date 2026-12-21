@@ -1,6 +1,7 @@
 using Content.Server.Power.Components;
 using Content.Shared._Fish.Qol;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Materials;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
@@ -11,6 +12,7 @@ public sealed partial class MaterialStorageSystem
 {
     [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedHandsSystem _fishDumpHands = default!;
+    [Dependency] private SharedInteractionSystem _fishDumpInteraction = default!;
     [Dependency] private SharedStorageSystem _fishDumpStorage = default!;
 
     protected override bool HasMaterialInsertPower(EntityUid receiver)
@@ -21,9 +23,13 @@ public sealed partial class MaterialStorageSystem
     /// <summary>
     /// Кладёт выданный материал в сумку в руке. Если места нет, предмет остаётся для обычного выброса.
     /// </summary>
-    private bool TryInsertEjectedMaterialIntoHeldStorage(EntityUid user, EntityUid material)
+    private bool TryInsertEjectedMaterialIntoHeldStorage(EntityUid user, EntityUid machine, EntityUid material)
     {
         if (!_fishQol.IsEnabled(user))
+            return false;
+
+        // Сумка получает листы только рядом с доступной машиной.
+        if (!_fishDumpInteraction.InRangeUnobstructed(user, machine))
             return false;
 
         foreach (var held in _fishDumpHands.EnumerateHeld(user))
@@ -31,7 +37,9 @@ public sealed partial class MaterialStorageSystem
             if (!TryComp<StorageComponent>(held, out var storage))
                 continue;
 
-            if (_fishDumpStorage.Insert(held, material, out _, user: user, storageComp: storage, playSound: false))
+            _fishDumpStorage.Insert(held, material, out _, user: user, storageComp: storage, playSound: false);
+
+            if (TerminatingOrDeleted(material) || storage.Container.Contains(material))
                 return true;
         }
 

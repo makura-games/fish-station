@@ -85,7 +85,7 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
         foreach (var mat in mats.Where(mat => !TerminatingOrDeleted(mat)))
         {
             // Fish-start - выданные листы сначала кладутся в сумку в руке
-            if (!TryInsertEjectedMaterialIntoHeldStorage(player, mat))
+            if (!TryInsertEjectedMaterialIntoHeldStorage(player, uid, mat))
                 _stackSystem.TryMergeToContacts(mat);
             // Fish-end
         }

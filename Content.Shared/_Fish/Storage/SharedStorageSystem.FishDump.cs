@@ -34,7 +34,12 @@ public abstract partial class SharedStorageSystem
         foreach (var item in source.Container.ContainedEntities.ToArray())
         {
             if (Insert(target, item, out _, user: args.User, storageComp: target.Comp, playSound: false))
+            {
                 moved++;
+                // Частичное объединение оставляет остаток стека в исходной сумке.
+                if (!TerminatingOrDeleted(item) && source.Container.Contains(item))
+                    leftover++;
+            }
             else
                 leftover++;
         }
