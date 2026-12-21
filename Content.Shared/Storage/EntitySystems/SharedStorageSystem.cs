@@ -496,6 +496,14 @@ public abstract partial class SharedStorageSystem : EntitySystem
         if (attemptEv.Cancelled)
             return;
 
+        // Fish-start - сумка, которая сама не помещается, выгружает подходящее содержимое
+        if (TryTransferDumpableContents((uid, storageComp), args))
+        {
+            args.Handled = true;
+            return;
+        }
+        // Fish-end
+
         PlayerInsertHeldEntity((uid, storageComp), args.User);
         // Always handle it, even if insertion fails.
         // We don't want to trigger any AfterInteract logic here.
