@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/19/2026 20:18:55
-  entityCount: 50342
+  entityCount: 50343
 maps:
 - 1
 grids:
@@ -245530,6 +245530,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -25.5,-8.5
+- proto: FishSpawnPointInvestigativeOfficer
+  entities:
+  - uid: 50343
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-10.5
 - proto: SpawnPointEngineerBorg
   entities:
   - uid: 31256
