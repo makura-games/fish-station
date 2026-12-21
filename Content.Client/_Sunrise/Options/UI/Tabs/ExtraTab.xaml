@@ -43,6 +43,13 @@
                 <Label Text="{Loc 'ui-options-sunrise-general-graphics'}" StyleClasses="LabelKeyText"/>
                 <CheckBox Name="ChatIconsEnableCheckBox" Text="{Loc 'ui-options-chat-icons-enable'}" />
                 <CheckBox Name="ChatPointingVisualsEnableCheckBox" Text="{Loc 'ui-options-chat-pointing-visuals-enable'}" />
+
+                <!-- Fish-start - отдельная галочка экспериментальных QoL-параметров -->
+                <Label Text="{Loc 'ui-options-fish-experimental'}" StyleClasses="LabelKeyText"/>
+                <CheckBox Name="FishExperimentalQolCheckBox"
+                          Text="{Loc 'ui-options-fish-experimental-qol'}"
+                          ToolTip="{Loc 'ui-options-fish-experimental-qol-tooltip'}" />
+                <!-- Fish-end -->
                 <!-- Fish-start - старое свечение сохранено для апстрима, настройки Fish находятся в графике -->
                 <BoxContainer Visible="False" Orientation="Vertical">
                 <CheckBox Name="LightBloomEnabledCheckBox"

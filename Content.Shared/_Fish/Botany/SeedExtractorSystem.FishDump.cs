@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._Fish.Qol;
 using Content.Shared.Botany.Components;
 using Content.Shared.Botany.Items.Components;
 using Content.Shared.Botany.Traits.Components;
@@ -10,10 +11,12 @@ namespace Content.Shared.Botany.Systems;
 
 public sealed partial class SeedExtractorSystem
 {
+    [Dependency] private FishExperimentalQolSystem _fishQol = default!;
+
     [SubscribeLocalEvent]
     private void OnFishGetDumpableVerb(Entity<SeedExtractorComponent> ent, ref GetDumpableVerbEvent args)
     {
-        if (!_powerReceiver.IsPowered(ent.Owner))
+        if (!_fishQol.IsEnabled(args.User) || !_powerReceiver.IsPowered(ent.Owner))
             return;
 
         args.Verb = Loc.GetString("fish-dump-seed-verb", ("machine", ent.Owner));
@@ -22,7 +25,7 @@ public sealed partial class SeedExtractorSystem
     [SubscribeLocalEvent]
     private void OnFishDump(Entity<SeedExtractorComponent> ent, ref DumpEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !_fishQol.IsEnabled(args.User))
             return;
 
         args.Handled = true;

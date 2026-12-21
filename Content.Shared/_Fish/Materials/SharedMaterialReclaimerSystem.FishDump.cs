@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._Fish.Qol;
 using Content.Shared.Materials;
 using Content.Shared.Popups;
 using Content.Shared.Storage.Components;
@@ -10,18 +11,22 @@ namespace Content.Shared.Materials;
 /// </summary>
 public abstract partial class SharedMaterialReclaimerSystem
 {
+    [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedPopupSystem _fishDumpPopup = default!;
 
     [SubscribeLocalEvent]
     private void OnFishGetDumpableVerb(Entity<MaterialReclaimerComponent> ent, ref GetDumpableVerbEvent args)
     {
+        if (!_fishQol.IsEnabled(args.User))
+            return;
+
         args.Verb = Loc.GetString("fish-dump-reclaimer-verb", ("machine", ent.Owner));
     }
 
     [SubscribeLocalEvent]
     private void OnFishDump(Entity<MaterialReclaimerComponent> ent, ref DumpEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !_fishQol.IsEnabled(args.User))
             return;
 
         args.Handled = true;

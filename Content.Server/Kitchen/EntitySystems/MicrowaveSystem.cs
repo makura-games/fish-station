@@ -387,7 +387,7 @@ namespace Content.Server.Kitchen.EntitySystems
             }
 
             // Fish-start - сумку не кладём внутрь, её содержимое выгружается отдельно
-            if (HasComp<DumpableComponent>(args.Used) && HasComp<StorageComponent>(args.Used))
+            if (IsFishExperimentalQolEnabled(args.User) && HasComp<DumpableComponent>(args.Used) && HasComp<StorageComponent>(args.Used))
                 return;
             // Fish-end
 
@@ -742,7 +742,7 @@ namespace Content.Server.Kitchen.EntitySystems
                 return;
 
             // Fish-start - сначала пытаемся убрать содержимое в сумку
-            if (!TryStowMicrowaveContents(ent, args.Actor))
+            if (!IsFishExperimentalQolEnabled(args.Actor) || !TryStowMicrowaveContents(ent, args.Actor))
                 _container.EmptyContainer(ent.Comp.Storage);
             // Fish-end
             var audioParams = ent.Comp.ClickSound?.Params ?? AudioParams.Default;

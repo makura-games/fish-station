@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._Fish.Qol;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Popups;
 using Content.Shared.Stacks;
@@ -11,13 +12,14 @@ namespace Content.Shared.Materials;
 /// </summary>
 public abstract partial class SharedMaterialStorageSystem
 {
+    [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedPopupSystem _fishDumpPopup = default!;
     [Dependency] private SharedStackSystem _fishDumpStack = default!;
 
     [SubscribeLocalEvent]
     private void OnFishGetDumpableVerb(Entity<MaterialStorageComponent> ent, ref GetDumpableVerbEvent args)
     {
-        if (!ent.Comp.InsertOnInteract)
+        if (!_fishQol.IsEnabled(args.User) || !ent.Comp.InsertOnInteract)
             return;
 
         args.Verb = Loc.GetString("fish-dump-material-verb", ("machine", ent.Owner));
@@ -26,7 +28,7 @@ public abstract partial class SharedMaterialStorageSystem
     [SubscribeLocalEvent]
     private void OnFishDump(Entity<MaterialStorageComponent> ent, ref DumpEvent args)
     {
-        if (args.Handled || !ent.Comp.InsertOnInteract)
+        if (args.Handled || !_fishQol.IsEnabled(args.User) || !ent.Comp.InsertOnInteract)
             return;
 
         args.Handled = true;

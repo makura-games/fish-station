@@ -1,3 +1,4 @@
+using Content.Shared._Fish.Qol;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.EntitySystems;
@@ -14,6 +15,7 @@ namespace Content.Shared._Fish.ItemSlots;
 public sealed partial class FishItemSlotReverseInsertSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
+    [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private ItemSlotsSystem _itemSlots = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -26,7 +28,7 @@ public sealed partial class FishItemSlotReverseInsertSystem : EntitySystem
 
     private void OnInteractUsing(Entity<ItemComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || args.Used == ent.Owner)
+        if (args.Handled || args.Used == ent.Owner || !_fishQol.IsEnabled(args.User))
             return;
 
         if (!TryComp<ItemSlotsComponent>(args.Used, out var slots))

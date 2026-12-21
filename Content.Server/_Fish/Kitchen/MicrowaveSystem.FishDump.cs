@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._Fish.Qol;
 using Content.Server.Kitchen.Components;
 using Content.Server.Power.Components;
 using Content.Shared.Item;
@@ -10,18 +11,30 @@ namespace Content.Server.Kitchen.EntitySystems;
 
 public sealed partial class MicrowaveSystem
 {
+    [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedStorageSystem _fishDumpStorage = default!;
+
+    /// <summary>
+    /// Проверяет галочку экспериментальных QoL-параметров у игрока.
+    /// </summary>
+    public bool IsFishExperimentalQolEnabled(EntityUid user)
+    {
+        return _fishQol.IsEnabled(user);
+    }
 
     [SubscribeLocalEvent]
     private void OnFishGetDumpableVerb(Entity<MicrowaveComponent> ent, ref GetDumpableVerbEvent args)
     {
+        if (!_fishQol.IsEnabled(args.User))
+            return;
+
         args.Verb = Loc.GetString("fish-dump-microwave-verb", ("machine", ent.Owner));
     }
 
     [SubscribeLocalEvent]
     private void OnFishDump(Entity<MicrowaveComponent> ent, ref DumpEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !_fishQol.IsEnabled(args.User))
             return;
 
         args.Handled = true;
@@ -74,6 +87,9 @@ public sealed partial class MicrowaveSystem
     /// </summary>
     public bool TryStowMicrowaveContents(Entity<MicrowaveComponent> ent, EntityUid user)
     {
+        if (!_fishQol.IsEnabled(user))
+            return false;
+
         EntityUid? bag = null;
         StorageComponent? storage = null;
         foreach (var held in _handsSystem.EnumerateHeld(user))

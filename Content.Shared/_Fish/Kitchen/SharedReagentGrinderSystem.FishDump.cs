@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._Fish.Qol;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Kitchen.Components;
@@ -11,19 +12,31 @@ namespace Content.Shared.Kitchen.EntitySystems;
 
 public abstract partial class SharedReagentGrinderSystem
 {
+    [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedHandsSystem _fishDumpHands = default!;
     [Dependency] private SharedStorageSystem _fishDumpStorage = default!;
+
+    /// <summary>
+    /// Проверяет галочку экспериментальных QoL-параметров у игрока.
+    /// </summary>
+    public bool IsFishExperimentalQolEnabled(EntityUid user)
+    {
+        return _fishQol.IsEnabled(user);
+    }
 
     [SubscribeLocalEvent]
     private void OnFishGetDumpableVerb(Entity<ReagentGrinderComponent> ent, ref GetDumpableVerbEvent args)
     {
+        if (!_fishQol.IsEnabled(args.User))
+            return;
+
         args.Verb = Loc.GetString("fish-dump-grinder-verb", ("machine", ent.Owner));
     }
 
     [SubscribeLocalEvent]
     private void OnFishDump(Entity<ReagentGrinderComponent> ent, ref DumpEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !_fishQol.IsEnabled(args.User))
             return;
 
         args.Handled = true;
@@ -75,6 +88,9 @@ public abstract partial class SharedReagentGrinderSystem
     /// </summary>
     public bool TryStowGrinderChamber(Entity<ReagentGrinderComponent> ent, EntityUid user)
     {
+        if (!_fishQol.IsEnabled(user))
+            return false;
+
         EntityUid? bag = null;
         StorageComponent? storage = null;
         foreach (var held in _fishDumpHands.EnumerateHeld(user))

@@ -281,6 +281,7 @@ namespace Content.Server.Construction
                     // Fish-start - пустая рука берёт материал шага из рук, экипировки и сумок
                     else if (ev is InteractHandEvent interactHand &&
                              insertStep is MaterialConstructionGraphStep fishMaterialStep &&
+                             EntityManager.System<Content.Shared._Fish.Qol.FishExperimentalQolSystem>().IsEnabled(interactHand.User) &&
                              TryFindConstructionMaterial(interactHand.User, fishMaterialStep, out var fishMaterial))
                     {
                         user = interactHand.User;

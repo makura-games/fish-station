@@ -159,7 +159,7 @@ public abstract partial class SharedReagentGrinderSystem : EntitySystem
         if (!HasComp<ExtractableComponent>(heldEnt))
         {
             // Fish-start - сумку не ругаем, её содержимое выгружается отдельным действием
-            if (HasComp<DumpableComponent>(heldEnt) && HasComp<StorageComponent>(heldEnt))
+            if (IsFishExperimentalQolEnabled(args.User) && HasComp<DumpableComponent>(heldEnt) && HasComp<StorageComponent>(heldEnt))
                 return;
             // Fish-end
 
@@ -215,7 +215,7 @@ public abstract partial class SharedReagentGrinderSystem : EntitySystem
 
         _audioSystem.PlayPredicted(ent.Comp.ClickSound, ent.Owner, message.Actor);
         // Fish-start - сначала пытаемся убрать содержимое камеры в сумку
-        if (TryStowGrinderChamber(ent, message.Actor))
+        if (IsFishExperimentalQolEnabled(message.Actor) && TryStowGrinderChamber(ent, message.Actor))
             return;
         // Fish-end
         _containerSystem.EmptyContainer(ent.Comp.InputContainer);

@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._Fish.Qol;
 using Content.Shared.Placeable;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
@@ -13,6 +14,7 @@ namespace Content.Shared._Fish.Storage;
 public sealed partial class FishEntityStorageDumpSystem : EntitySystem
 {
     [Dependency] private SharedEntityStorageSystem _entityStorage = default!;
+    [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
 
     public override void Initialize()
@@ -24,7 +26,7 @@ public sealed partial class FishEntityStorageDumpSystem : EntitySystem
 
     private void OnGetDumpableVerb(Entity<EntityStorageComponent> ent, ref GetDumpableVerbEvent args)
     {
-        if (!_entityStorage.IsOpen(ent, ent.Comp))
+        if (!_fishQol.IsEnabled(args.User) || !_entityStorage.IsOpen(ent, ent.Comp))
             return;
 
         args.Verb = Loc.GetString("fish-dump-entity-storage-verb", ("container", ent.Owner));
@@ -32,7 +34,7 @@ public sealed partial class FishEntityStorageDumpSystem : EntitySystem
 
     private void OnDump(Entity<EntityStorageComponent> ent, ref DumpEvent args)
     {
-        if (args.Handled || !_entityStorage.IsOpen(ent, ent.Comp))
+        if (args.Handled || !_fishQol.IsEnabled(args.User) || !_entityStorage.IsOpen(ent, ent.Comp))
             return;
 
         args.Handled = true;

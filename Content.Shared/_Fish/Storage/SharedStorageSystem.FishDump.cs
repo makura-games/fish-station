@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._Fish.Qol;
 using Content.Shared.Interaction;
 using Content.Shared.Storage.Components;
 
@@ -11,12 +12,14 @@ namespace Content.Shared.Storage.EntitySystems;
 /// </summary>
 public abstract partial class SharedStorageSystem
 {
+    [Dependency] private FishExperimentalQolSystem _fishQol = default!;
+
     /// <summary>
     /// Переносит содержимое dumpable-сумки, если сама сумка в целевое хранилище не помещается.
     /// </summary>
     private bool TryTransferDumpableContents(Entity<StorageComponent> target, InteractUsingEvent args)
     {
-        if (args.Used == target.Owner)
+        if (!_fishQol.IsEnabled(args.User) || args.Used == target.Owner)
             return false;
 
         if (!HasComp<DumpableComponent>(args.Used) || !TryComp<StorageComponent>(args.Used, out var source))
