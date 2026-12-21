@@ -84,7 +84,10 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
         var mats = SpawnMultipleFromMaterial(volume, material, Transform(uid).Coordinates, out _);
         foreach (var mat in mats.Where(mat => !TerminatingOrDeleted(mat)))
         {
-            _stackSystem.TryMergeToContacts(mat);
+            // Fish-start - выданные листы сначала кладутся в сумку в руке
+            if (!TryInsertEjectedMaterialIntoHeldStorage(player, mat))
+                _stackSystem.TryMergeToContacts(mat);
+            // Fish-end
         }
     }
 
@@ -93,20 +96,26 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
         EntityUid receiver,
         MaterialStorageComponent? storage = null,
         MaterialComponent? material = null,
-        PhysicalCompositionComponent? composition = null)
+        PhysicalCompositionComponent? composition = null,
+        bool feedback = true) // Fish-edit - тихая вставка при массовой выгрузке из сумки
     {
         if (!Resolve(receiver, ref storage) || !Resolve(toInsert, ref material, ref composition, false))
             return false;
         if (TryComp<ApcPowerReceiverComponent>(receiver, out var power) && !power.Powered)
             return false;
-        if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition))
+        if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition, feedback))
             return false;
-        _audio.PlayPvs(storage.InsertingSound, receiver);
-        _popup.PopupEntity(Loc.GetString("machine-insert-item",
-                ("user", Identity.Entity(user, EntityManager)),
-                ("machine", receiver),
-                ("item", toInsert)),
-            receiver);
+        // Fish-start - одно уведомление на всю выгрузку вместо спама по каждому предмету
+        if (feedback)
+        {
+            _audio.PlayPvs(storage.InsertingSound, receiver);
+            _popup.PopupEntity(Loc.GetString("machine-insert-item",
+                    ("user", Identity.Entity(user, EntityManager)),
+                    ("machine", receiver),
+                    ("item", toInsert)),
+                receiver);
+        }
+        // Fish-end
         QueueDel(toInsert);
 
         // Logging
