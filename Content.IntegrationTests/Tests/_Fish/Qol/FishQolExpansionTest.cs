@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Construction.Components;
 using Content.Server.Kitchen.Components;
 using Content.Server.Materials;
@@ -18,6 +19,7 @@ using Content.Shared.Stacks;
 using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.CCVar;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 
@@ -29,6 +31,34 @@ namespace Content.IntegrationTests.Tests._Fish.Qol;
 [TestFixture]
 public sealed class FishQolExpansionTest : GameTest
 {
+    private EntityUid? _qolPreviousAttachment;
+
+    [SetUp]
+    public async Task EnableExperimentalQol()
+    {
+        await OverrideCVar(Side.Client, FishCVars.ExperimentalQol, true);
+    }
+
+    [TearDown]
+    public async Task RestoreQolAttachment()
+    {
+        if (_qolPreviousAttachment is not { } previous)
+            return;
+
+        await Server.WaitPost(() =>
+        {
+            if (Pair.Player != null)
+                Server.PlayerMan.SetAttachedEntity(Pair.Player, previous);
+        });
+        _qolPreviousAttachment = null;
+    }
+
+    private void AttachQolUser(EntityUid user)
+    {
+        _qolPreviousAttachment ??= Pair.Player!.AttachedEntity;
+        Server.PlayerMan.SetAttachedEntity(Pair.Player, user);
+    }
+
     [TestPrototypes]
     private const string Prototypes = @"
 - type: entity
@@ -59,6 +89,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("OreBag", map.GridCoords);
             processor = SSpawnAtPosition("OreProcessor", map.GridCoords);
             ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
@@ -104,6 +135,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
             processor = SSpawnAtPosition("OreProcessor", map.GridCoords);
             ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
@@ -142,6 +174,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("OreBag", map.GridCoords);
             processor = SSpawnAtPosition("FishQolLimitedOreProcessor", map.GridCoords);
             ore = SSpawnAtPosition("SteelOre", map.GridCoords);
@@ -177,6 +210,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("OreBag", map.GridCoords);
             processor = SSpawnAtPosition("OreProcessor", map.GridCoords);
             ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
@@ -210,6 +244,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("OreBag", map.GridCoords);
             processor = SSpawnAtPosition("OreProcessor", map.GridCoords);
             var ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
@@ -242,6 +277,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("TrashBag", map.GridCoords);
             recycler = SSpawnAtPosition("Recycler", map.GridCoords);
             peel = SSpawnAtPosition("TrashBananaPeel", map.GridCoords);
@@ -279,6 +315,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("PlantBag", map.GridCoords);
             grinder = SSpawnAtPosition("KitchenReagentGrinder", map.GridCoords);
             wheat = SSpawnAtPosition("WheatBushel", map.GridCoords);
@@ -312,6 +349,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
             microwave = SSpawnAtPosition("KitchenMicrowave", map.GridCoords);
             wheat = SSpawnAtPosition("WheatBushel", map.GridCoords);
@@ -346,6 +384,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("PlantBag", map.GridCoords);
             extractor = SSpawnAtPosition("SeedExtractor", map.GridCoords);
             wheat = SSpawnAtPosition("WheatBushel", map.GridCoords);
@@ -379,6 +418,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("OreBag", map.GridCoords);
             backpack = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
             ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
@@ -414,6 +454,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("OreBag", map.GridCoords);
             crate = SSpawnAtPosition("CrateGenericSteel", map.GridCoords);
             ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
@@ -453,6 +494,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             backpack = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
             flashlight = SSpawnAtPosition("FlashlightLantern", map.GridCoords);
             cell = SSpawnAtPosition("PowerCellMedium", map.GridCoords);
@@ -494,6 +536,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             bag = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
             lathe = SSpawnAtPosition("Autolathe", map.GridCoords);
             steel = SSpawnAtPosition("SheetSteel1", map.GridCoords);
@@ -537,6 +580,7 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
             backpack = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
             girder = SSpawnAtPosition("Girder", map.GridCoords);
             steel = SSpawnAtPosition("SheetSteel10", map.GridCoords);
@@ -557,6 +601,48 @@ public sealed class FishQolExpansionTest : GameTest
             Assert.That(SEntMan.EntityExists(steel), Is.True);
             Assert.That(SEntMan.System<SharedStackSystem>().GetCount(steel), Is.EqualTo(8));
             Assert.That(SEntMan.Deleted(girder) || SEntMan.GetComponent<ConstructionComponent>(girder).Node == "wall", Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Без галочки выгрузка сумки в процессор не загружает руду.
+    /// </summary>
+    [Test]
+    public async Task OreBagDump_DoesNothingWhenExperimentalQolDisabled()
+    {
+        await OverrideCVar(Side.Client, FishCVars.ExperimentalQol, false);
+
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid bag = default;
+        EntityUid processor = default;
+        EntityUid ore = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            bag = SSpawnAtPosition("OreBag", map.GridCoords);
+            processor = SSpawnAtPosition("OreProcessor", map.GridCoords);
+            ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
+            MakePowered(processor);
+
+            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, ore, out _, user: user), Is.True);
+
+            var storage = SEntMan.GetComponent<StorageComponent>(bag);
+            var queue = new Queue<EntityUid>(storage.Container.ContainedEntities.OrderBy(ent => SEntMan.GetNetEntity(ent)));
+            var dump = new DumpEvent(queue, user, false, false);
+            SEntMan.EventBus.RaiseLocalEvent(processor, ref dump);
+            Assert.That(dump.Handled, Is.False);
+        });
+
+        await RunTicksSync(2);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(ore), Is.True);
+            Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Does.Contain(ore));
+            Assert.That(SEntMan.System<SharedMaterialStorageSystem>().GetMaterialAmount(processor, "RawIron"), Is.EqualTo(0));
         });
     }
 
