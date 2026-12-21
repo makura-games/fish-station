@@ -18,20 +18,20 @@
       "directions": 4
     },
     {
-      "name": "open-equipped-OUTERCLOTHING",
+      "name": "inhand-left",
       "directions": 4
     },
     {
-      "name": "inhand-left"
+      "name": "inhand-right",
+      "directions": 4
     },
     {
-      "name": "inhand-right"
+      "name": "open-inhand-left",
+      "directions": 4
     },
     {
-      "name": "open-inhand-left"
-    },
-    {
-      "name": "open-inhand-right"
+      "name": "open-inhand-right",
+      "directions": 4
     }
   ]
 }
