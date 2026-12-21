@@ -28,10 +28,8 @@
     sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
   - type: Clothing
     sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
-  # Fish-start - открытый плащ остаётся на закрытом equipped-спрайте после удаления open-equipped
   - type: FoldableClothing
     foldedEquippedPrefix: ""
-  # Fish-end
   - type: Armor
     modifiers:
       coefficients:
@@ -50,11 +48,9 @@
   name: investigative officer's trenchcoat
   suffix: Fish, opened
   components:
-  # Fish-start - открытый плащ остаётся на закрытом equipped-спрайте после удаления open-equipped
   - type: Clothing
     sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
     equippedPrefix: ""
-  # Fish-end
   - type: Tag
     tags:
     - Vest
