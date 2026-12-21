@@ -6,7 +6,9 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Stacks;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
@@ -450,6 +452,126 @@ public sealed class FishNpcBrainTests : GameTest
             Assert.That(entMan.GetComponent<FishNpcBrainComponent>(first).SquadId, Is.EqualTo(0),
                 "Мёртвый боец должен потерять SquadId, иначе после подъёма он не вернётся в отряд");
             Assert.That(entMan.GetComponent<FishNpcBrainComponent>(second).SquadId, Is.Not.EqualTo(0));
+        });
+    }
+
+    [Test]
+    public async Task PocketGauzeStaysFiniteWhenPlayerLootsIt()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid pirate = default;
+        EntityUid player = default;
+        EntityUid patient = default;
+        EntityUid gauze = default;
+
+        await server.WaitPost(() =>
+        {
+            pirate = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords);
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var inventory = server.System<InventorySystem>();
+            var stacks = server.System<SharedStackSystem>();
+            Assert.That(inventory.TryGetSlotEntity(pirate, "pocket1", out var pocketGauze), Is.True,
+                "У пистолетного пирата в кармане должен быть стартовый бинт");
+            gauze = pocketGauze!.Value;
+            Assert.That(entMan.GetComponent<MetaDataComponent>(gauze).EntityPrototype?.ID, Is.EqualTo("Gauze1"));
+            Assert.That(stacks.GetCount(gauze), Is.EqualTo(1), "Карманный Gauze1 должен быть стопкой из одного бинта");
+            Assert.That(entMan.HasComponent<FishNpcVirtualItemComponent>(gauze), Is.False,
+                "Карманный бинт не должен становиться виртуальным предметом");
+        });
+
+        await server.WaitPost(() =>
+        {
+            server.System<MobStateSystem>().ChangeMobState(pirate, MobState.Dead);
+        });
+
+        await server.WaitRunTicks(5);
+
+        await server.WaitPost(() =>
+        {
+            // После смерти пират получает Strippable, и игрок может снять карман.
+            player = entMan.SpawnEntity("MobHuman", testMap.GridCoords);
+            patient = entMan.SpawnEntity("MobHuman", testMap.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
+            var inventory = server.System<InventorySystem>();
+            Assert.That(inventory.TryUnequip(player, pirate, "pocket1", out var removed, silent: true), Is.True,
+                "Игрок должен суметь снять карманный бинт с мёртвого пирата");
+            gauze = removed!.Value;
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(player, gauze), Is.True);
+        });
+
+        await server.WaitPost(() =>
+        {
+            var storage = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
+            var medical = storage.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
+            Assert.That(medical, Is.Not.Null);
+            medical!.Charges = 0;
+            medical.RechargeSeconds = 0.2f;
+            medical.NextRecharge = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime;
+        });
+
+        await server.WaitRunTicks(20);
+
+        await server.WaitAssertion(() =>
+        {
+            var inventory = server.System<InventorySystem>();
+            var stacks = server.System<SharedStackSystem>();
+            var storage = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
+            var medical = storage.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
+
+            Assert.That(inventory.TryGetSlotEntity(pirate, "pocket1", out _), Is.False,
+                "Восстановление виртуального запаса не должно класть новый бинт в карман");
+            Assert.That(entMan.EntityExists(gauze), Is.True);
+            Assert.That(stacks.GetCount(gauze), Is.EqualTo(1),
+                "Снятый с трупа бинт должен остаться конечной стопкой из одного использования");
+            Assert.That(entMan.HasComponent<FishNpcVirtualItemComponent>(gauze), Is.False);
+            Assert.That(medical!.Charges, Is.GreaterThan(0), "Виртуальный медицинский запас должен восстанавливаться отдельно от кармана");
+        });
+
+        await server.WaitPost(() =>
+        {
+            server.System<DamageableSystem>().TryChangeDamage(patient, new DamageSpecifier
+            {
+                DamageDict = { ["Slash"] = FixedPoint2.New(20) },
+            }, ignoreResistances: true, origin: player);
+
+            var started = server.System<SharedInteractionSystem>().InteractUsing(
+                player,
+                gauze,
+                patient,
+                entMan.GetComponent<TransformComponent>(patient).Coordinates,
+                checkCanInteract: false,
+                checkCanUse: false);
+            Assert.That(started, Is.True, "Игрок должен начать перевязку снятым бинтом");
+        });
+
+        // Обычная перевязка бинтом занимает около трёх секунд.
+        for (var i = 0; i < 12; i++)
+        {
+            var gauzeLeft = false;
+            await server.WaitAssertion(() =>
+            {
+                gauzeLeft = entMan.EntityExists(gauze) && server.System<SharedStackSystem>().GetCount(gauze) > 0;
+            });
+
+            if (!gauzeLeft)
+                break;
+
+            await server.WaitRunTicks(30);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var inventory = server.System<InventorySystem>();
+            Assert.That(entMan.EntityExists(gauze) && server.System<SharedStackSystem>().GetCount(gauze) > 0, Is.False,
+                "После одного применения снятый карманный бинт должен закончиться");
+            Assert.That(inventory.TryGetSlotEntity(pirate, "pocket1", out _), Is.False,
+                "После лута карман не должен снова наполниться бинтом");
         });
     }
 
