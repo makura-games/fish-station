@@ -72,6 +72,7 @@ public sealed partial class SpawnPointSystem : EntitySystem
             possiblePositions.AddRange(lateJoinFallbackPositions);
 
         AddSunriseStationFallbackPositions(args, possiblePositions); // Sunrise-Edit - резервный спавн на LateJoin-точках заданной станции.
+        AddFishStationCryoFallbackPositions(args, possiblePositions); // Fish-edit - крио как fallback вместо ЦК, если нет LateJoin
 
         if (possiblePositions.Count == 0)
         {
