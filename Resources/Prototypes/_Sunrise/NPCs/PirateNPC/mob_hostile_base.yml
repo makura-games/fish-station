@@ -262,6 +262,7 @@
     doctrine: Assault
     visionRadius: 30
     aggroVisionRadius: 35
+  - type: FishNpcVirtualStorage
   # Fish-end
   - type: HTN
     rootTask:
@@ -289,6 +290,7 @@
     doctrine: Defense
     visionRadius: 30
     aggroVisionRadius: 35
+  - type: FishNpcVirtualStorage
   # Fish-end
   - type: HTN
     rootTask:
@@ -318,6 +320,7 @@
     doctrine: Assault
     visionRadius: 28
     aggroVisionRadius: 35
+  - type: FishNpcVirtualStorage
   - type: HTN
     rootTask:
        task: PirateSimpleHumanoidHostileCompound

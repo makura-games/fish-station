@@ -1,5 +1,7 @@
 using System.Numerics;
+using Content.Server._Sunrise.Boss.Components;
 using Content.Shared._Fish.NPC;
+using Content.Shared.Actions.Components;
 using Content.Shared.Blocking.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Doors.Components;
@@ -54,7 +56,40 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Target is not { } target)
             return;
 
-        _bossActions.TryUseAction(uid, target);
+        if (!TryComp<NPCUseActionWhenTargetInRangeComponent>(uid, out var actions))
+            return;
+
+        foreach (var actionWhenTargetInRange in actions.Actions)
+        {
+            // Гранаты и дым мозг применяет отдельно, с учётом отката действия.
+            if (_virtualStorage.IsGrenadeAction(actionWhenTargetInRange.ActionId))
+                continue;
+
+            if (actionWhenTargetInRange.ActionEnt is not { } actionEnt ||
+                !TryComp<ActionComponent>(actionEnt, out var action) ||
+                !_actions.ValidAction((actionEnt, action)))
+                continue;
+
+            var targetXform = Transform(target);
+            var userXform = Transform(uid);
+            var distance = Math.Abs(targetXform.Coordinates.X - userXform.Coordinates.X) +
+                           Math.Abs(targetXform.Coordinates.Y - userXform.Coordinates.Y);
+            if (actionWhenTargetInRange.MaxRange != 0f && distance > actionWhenTargetInRange.MaxRange ||
+                actionWhenTargetInRange.MinRange != 0f && distance < actionWhenTargetInRange.MinRange)
+                continue;
+
+            if (TryComp<InstantActionComponent>(actionEnt, out var instantAction))
+            {
+                _actions.PerformAction(uid, (actionEnt, action), instantAction.Event, predicted: false);
+                continue;
+            }
+
+            if (!HasComp<WorldTargetActionComponent>(actionEnt))
+                continue;
+
+            _actions.SetEventTarget(actionEnt, target);
+            _actions.PerformAction(uid, (actionEnt, action), predicted: false);
+        }
     }
 
     private bool ShouldBreach(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform)
@@ -225,11 +260,27 @@ public sealed partial class FishNpcBrainSystem
             return;
         }
 
+        if (dist <= 6f && _virtualStorage.TryHoldItem(uid, FishNpcVirtualItemKind.Bola, out var virtualBola))
+        {
+            if (_virtualStorage.TryThrowHeldBola(uid, virtualBola, target))
+                Speak(uid, brain, "fish-npc-brain-bola");
+            return;
+        }
+
         if (dist <= 1.8f && TryFindStunTool(uid, out var stun) && EnsureHeld(uid, stun))
         {
             _interaction.UseInHandInteraction(uid, stun, checkCanUse: false, checkCanInteract: false);
             if (TryComp<MeleeWeaponComponent>(stun, out var weapon) && weapon.NextAttack <= curTime)
                 _melee.AttemptLightAttack(uid, stun, weapon, target);
+            Speak(uid, brain, "fish-npc-brain-stun");
+            return;
+        }
+
+        if (dist <= 1.8f && _virtualStorage.TryHoldItem(uid, FishNpcVirtualItemKind.Stun, out var virtualStun))
+        {
+            _virtualStorage.TryActivateStun(virtualStun, uid);
+            if (TryComp<MeleeWeaponComponent>(virtualStun, out var virtualWeapon) && virtualWeapon.NextAttack <= curTime)
+                _melee.AttemptLightAttack(uid, virtualStun, virtualWeapon, target);
             Speak(uid, brain, "fish-npc-brain-stun");
         }
     }
@@ -239,11 +290,14 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Mode is not (FishNpcMode.Suppress or FishNpcMode.HoldChoke or FishNpcMode.SquadRetreat or FishNpcMode.RetreatRegen))
             return;
 
-        if (!TryFindByComponent<BlockingComponent>(uid, out var shield))
+        if (TryFindByComponent<BlockingComponent>(uid, out var shield))
+        {
+            // Щит берём во вторую руку, чтобы не бросать оружие.
+            _hands.TryPickupAnyHand(uid, shield, checkActionBlocker: false);
             return;
+        }
 
-        // Щит берём во вторую руку, чтобы не бросать оружие.
-        _hands.TryPickupAnyHand(uid, shield, checkActionBlocker: false);
+        _virtualStorage.TryHoldItem(uid, FishNpcVirtualItemKind.Shield, out _);
     }
 
     private bool TryFindStunTool(EntityUid uid, out EntityUid tool)

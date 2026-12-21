@@ -2,9 +2,12 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server._Fish.NPC;
 using Content.Server.NPC.HTN;
 using Content.Shared._Fish.NPC;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Inventory;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -104,5 +107,92 @@ public sealed class FishNpcBrainTests : GameTest
         Assert.That(FishNpcBrainSystem.ClassifyFaction("Pirate"), Is.EqualTo(FishNpcFactionStyle.Pirate));
         Assert.That(FishNpcBrainSystem.ClassifyFaction("Soviet"), Is.EqualTo(FishNpcFactionStyle.Soviet));
         Assert.That(FishNpcBrainSystem.ClassifyFaction("SiliconsExpedition"), Is.EqualTo(FishNpcFactionStyle.Silicon));
+    }
+
+    [Test]
+    public async Task ExpeditionNpcGetsVirtualStorageWithoutExtraLoot()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid pirate = default;
+        EntityUid player = default;
+        var inventoryBefore = 0;
+
+        await server.WaitPost(() =>
+        {
+            pirate = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords);
+            player = entMan.SpawnEntity("MobHuman", testMap.GridCoords);
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.TryGetComponent<FishNpcVirtualStorageComponent>(pirate, out var storage), Is.True);
+            Assert.That(storage!.Slots, Has.Count.EqualTo(7));
+            foreach (var slot in storage.Slots)
+                Assert.That(slot.Charges, Is.EqualTo(slot.MaxCharges));
+
+            var inventory = server.System<InventorySystem>();
+            inventoryBefore = CountGear(inventory, pirate);
+
+            var virtualStorage = server.System<FishNpcVirtualStorageSystem>();
+            Assert.That(virtualStorage.TryReadyItem(pirate, FishNpcVirtualItemKind.Medical, out var gauze), Is.True);
+            Assert.That(entMan.HasComponent<FishNpcVirtualItemComponent>(gauze), Is.True);
+            Assert.That(CountGear(inventory, pirate), Is.EqualTo(inventoryBefore),
+                "Виртуальный предмет не должен попадать в инвентарь, который лутают игроки");
+
+            var containers = server.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainingContainer(gauze, out var container), Is.True);
+            Assert.That(container!.ID, Is.EqualTo(FishNpcVirtualStorageComponent.ContainerId));
+
+            var hands = server.System<SharedHandsSystem>();
+            Assert.That(hands.TryPickupAnyHand(player, gauze), Is.False,
+                "Игрок не должен подобрать виртуальный предмет NPC");
+        });
+    }
+
+    [Test]
+    public async Task VirtualStorageChargeRestoresGradually()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid pirate = default;
+
+        await server.WaitPost(() =>
+        {
+            pirate = entMan.SpawnEntity("MobPirateT1Knife", testMap.GridCoords);
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitPost(() =>
+        {
+            var storage = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
+            var medical = storage.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
+            Assert.That(medical, Is.Not.Null);
+            medical!.Charges = 0;
+            medical.RechargeSeconds = 0.2f;
+            medical.NextRecharge = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime;
+        });
+
+        await server.WaitRunTicks(20);
+
+        await server.WaitAssertion(() =>
+        {
+            var storage = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
+            var medical = storage.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
+            Assert.That(medical!.Charges, Is.GreaterThan(0), "Виртуальный запас должен постепенно восстанавливаться");
+        });
+    }
+
+    private static int CountGear(InventorySystem inventory, EntityUid uid)
+    {
+        var count = 0;
+        foreach (var _ in inventory.GetHandOrInventoryEntities(uid))
+            count++;
+        return count;
     }
 }

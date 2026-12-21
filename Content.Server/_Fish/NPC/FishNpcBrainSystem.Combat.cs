@@ -272,8 +272,12 @@ public sealed partial class FishNpcBrainSystem
 
     private bool NeedsReload(EntityUid uid)
     {
-        if (!_gun.TryGetGun(uid, out _))
+        if (!_gun.TryGetGun(uid, out var gun))
             return TryFindLoadedGun(uid, out _);
+
+        // Пустой вшитый ствол ждёт восстановления заряда, а не магазин из инвентаря.
+        if (HasComp<RechargeBasicEntityAmmoComponent>(gun))
+            return GetAmmoCount(uid) <= 0;
 
         return GetAmmoCount(uid) <= 0;
     }

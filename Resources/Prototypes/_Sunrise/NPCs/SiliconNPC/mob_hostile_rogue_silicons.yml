@@ -7,6 +7,7 @@
   # Fish-start: новый мозг отряда, старый HTN оставляем на сущности
   - type: FishNpcBrain
     doctrine: Assault
+  - type: FishNpcVirtualStorage
   # Fish-end
   - type: HTN
     rootTask:
@@ -30,6 +31,7 @@
   # Fish-start: новый мозг отряда, старый HTN оставляем на сущности
   - type: FishNpcBrain
     doctrine: Defense
+  - type: FishNpcVirtualStorage
   # Fish-end
   - type: HTN
     rootTask:

@@ -24,15 +24,19 @@ public sealed partial class FishNpcBrainSystem
         }
 
         _steering.Unregister(uid);
-        if (TrySwapToLoadedGun(uid))
+
+        // Вшитый ствол экспедиции восстанавливает заряд сам, магазин с пола не нужен.
+        if (HasInnateRecharge(uid))
         {
-            Speak(uid, brain, "fish-npc-brain-swap");
+            Speak(uid, brain, "fish-npc-brain-reload");
+            if (GetAmmoCount(uid) <= 0 && brain.Target != null)
+                ExecuteCqc(uid, brain, curTime);
             return;
         }
 
-        if (TryPickupNearbySupplies(uid, xform))
+        if (TrySwapToLoadedGun(uid))
         {
-            Speak(uid, brain, "fish-npc-brain-pickup");
+            Speak(uid, brain, "fish-npc-brain-swap");
             return;
         }
 
@@ -40,6 +44,11 @@ public sealed partial class FishNpcBrainSystem
             Speak(uid, brain, "fish-npc-brain-reload");
         else if (brain.Target != null)
             ExecuteCqc(uid, brain, curTime);
+    }
+
+    private bool HasInnateRecharge(EntityUid uid)
+    {
+        return _gun.TryGetGun(uid, out var gun) && HasComp<RechargeBasicEntityAmmoComponent>(gun);
     }
 
     private bool TryReload(EntityUid uid)
@@ -98,6 +107,15 @@ public sealed partial class FishNpcBrainSystem
 
         if (AllyNearThreat(brain, threat))
             return;
+
+        // Сначала штатное действие моба: так же кидает вселившийся игрок.
+        if (_virtualStorage.TryThrowPayload(uid, brain, threat, preferSmoke) ||
+            (!preferSmoke && _virtualStorage.TryThrowPayload(uid, brain, threat, smoke: true)))
+        {
+            brain.NextGrenade = curTime + TimeSpan.FromSeconds(cooldown);
+            Speak(uid, brain, preferSmoke ? "fish-npc-brain-smoke" : "fish-npc-brain-grenade");
+            return;
+        }
 
         if (!TryFindGrenade(uid, preferSmoke, out var grenade))
             return;
@@ -180,10 +198,21 @@ public sealed partial class FishNpcBrainSystem
             dist > 1.6f)
             return;
 
-        if (!TryFindMedical(uid, out var med) || !EnsureHeld(uid, med))
+        if (TryFindMedical(uid, out var med) && EnsureHeld(uid, med))
+        {
+            _interaction.InteractUsing(uid, med, patient, patientXform.Coordinates, checkCanInteract: false, checkCanUse: false);
+            brain.NextHeal = curTime + TimeSpan.FromSeconds(2.5);
+            Speak(uid, brain, "fish-npc-brain-heal");
+            return;
+        }
+
+        if (!_virtualStorage.TryHoldItem(uid, FishNpcVirtualItemKind.Medical, out var virtualMed))
             return;
 
-        _interaction.InteractUsing(uid, med, patient, patientXform.Coordinates, checkCanInteract: false, checkCanUse: false);
+        if (!_virtualStorage.TryUseHeldMedical(uid, patient, virtualMed))
+            return;
+
+        _virtualStorage.TrySpend(uid, FishNpcVirtualItemKind.Medical);
         brain.NextHeal = curTime + TimeSpan.FromSeconds(2.5);
         Speak(uid, brain, "fish-npc-brain-heal");
     }

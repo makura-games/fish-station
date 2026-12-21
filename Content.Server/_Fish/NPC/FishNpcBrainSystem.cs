@@ -25,7 +25,6 @@ using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Silicons.Borgs.Components;
-using Content.Server._Sunrise.Boss.Systems;
 using Content.Shared.Doors.Systems;
 using Content.Shared.Flash.Components;
 using Content.Shared.Movement.Pulling.Systems;
@@ -35,6 +34,7 @@ using Content.Shared.Throwing;
 using Content.Shared.Trigger.Systems;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Melee;
+using Content.Shared.Actions;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Map;
@@ -74,7 +74,8 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private StatusEffectsSystem _status = default!;
-    [Dependency] private NPCUseActionWhenTargetInRangeSystem _bossActions = default!;
+    [Dependency] private FishNpcVirtualStorageSystem _virtualStorage = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
 
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
@@ -111,6 +112,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             _htn.SetHTNEnabled((ent.Owner, htn), false);
 
         EnableTraversal(ent.Owner);
+        EnsureComp<FishNpcVirtualStorageComponent>(ent.Owner);
         ResolveHeavyDoctrine(ent.Owner, ent.Comp);
         ResolveFactionStyle(ent.Owner, ent.Comp);
         ent.Comp.NextThink = _timing.CurTime;
