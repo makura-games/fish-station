@@ -89,6 +89,9 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Target == target)
             score += 8f;
 
+        if (_squads.TryGetValue(brain.SquadId, out var squad) && squad.FocusTarget == target)
+            score += 80f;
+
         return score;
     }
 

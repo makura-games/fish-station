@@ -42,8 +42,11 @@ public sealed partial class FishNpcBrainSystem
             }
         }
 
-        var inCover = IsInCover(uid, xform, threat);
-        if (!inCover)
+        if (brain.FactionStyle == FishNpcFactionStyle.Silicon && GetHealthFraction(uid) > 0.5f)
+        {
+            // Синтетики хуже прячутся и дольше держат контакт.
+        }
+        else if (!IsInCover(uid, xform, threat))
         {
             if (TryFindCover(uid, xform, threat, out var cover))
             {
@@ -68,6 +71,13 @@ public sealed partial class FishNpcBrainSystem
             return;
 
         var canSee = brain.Target != null && HasLos(uid, brain.Target.Value);
+        if (brain.Target != null && TargetInSmoke(uid, brain.Target.Value))
+        {
+            // В дыму не стреляем вслепую, а обходим облако.
+            ExecuteFlank(uid, brain, xform, curTime);
+            return;
+        }
+
         if (requireLos && !canSee)
             return;
 
@@ -262,7 +272,10 @@ public sealed partial class FishNpcBrainSystem
 
     private bool NeedsReload(EntityUid uid)
     {
-        return _gun.TryGetGun(uid, out _) && GetAmmoCount(uid) <= 0;
+        if (!_gun.TryGetGun(uid, out _))
+            return TryFindLoadedGun(uid, out _);
+
+        return GetAmmoCount(uid) <= 0;
     }
 
     private bool ShouldBound(EntityUid uid, FishNpcBrainComponent brain)

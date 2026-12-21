@@ -36,6 +36,9 @@ public sealed partial class FishNpcBrainSystem
         if (brain.Doctrine == FishNpcDoctrine.Heavy)
             return false;
 
+        if (brain.FactionStyle == FishNpcFactionStyle.Soviet && squad.Members.Count < 5 && brain.Role != FishNpcSquadRole.Assault)
+            return false;
+
         return brain.Role is FishNpcSquadRole.Rifleman or FishNpcSquadRole.Assault;
     }
 
@@ -73,8 +76,11 @@ public sealed partial class FishNpcBrainSystem
 
         dir = dir.Normalized();
         var side = new Vector2(-dir.Y, dir.X) * brain.FlankSide;
-        var flank = self.Position + side * 5f + dir * 2f;
-        SteerTo(uid, _transform.ToCoordinates(uid, new MapCoordinates(flank, self.MapId)));
+        if (!TryFindFlankPoint(uid, self, dir, brain.FlankSide, out var flank))
+            flank = self.Position + side * 5f + dir * 2f;
+
+        brain.MoveTarget = _transform.ToCoordinates(uid, new MapCoordinates(flank, self.MapId));
+        SteerTo(uid, brain.MoveTarget.Value);
 
         if (brain.Target != null && HasLos(uid, brain.Target.Value))
             TryBurstAt(uid, brain, brain.Target.Value, curTime);
@@ -105,6 +111,34 @@ public sealed partial class FishNpcBrainSystem
         var peek = self.Position + dir.Normalized() * 1.6f;
         SteerTo(uid, _transform.ToCoordinates(uid, new MapCoordinates(peek, self.MapId)));
         SuppressToward(uid, brain, threat, curTime);
+    }
+
+    private bool TryFindFlankPoint(EntityUid uid, MapCoordinates self, Vector2 dir, int sideSign, out Vector2 flank)
+    {
+        flank = self.Position;
+        var side = new Vector2(-dir.Y, dir.X) * sideSign;
+        // Ищем точку обхода, до которой можно дойти, а не клетку внутри стены.
+        for (var step = 3f; step <= 8f; step += 1.5f)
+        {
+            var candidates = new[]
+            {
+                self.Position + side * step,
+                self.Position + side * step - dir * 1.5f,
+                self.Position + side * (step + 1.5f) + dir * 2f,
+            };
+
+            foreach (var candidate in candidates)
+            {
+                var map = new MapCoordinates(candidate, self.MapId);
+                if (!_interaction.InRangeUnobstructed(self, map, range: step + 3f, collisionMask: CoverMask))
+                    continue;
+
+                flank = candidate;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private bool IsLoneSurvivor(FishNpcBrainComponent brain)

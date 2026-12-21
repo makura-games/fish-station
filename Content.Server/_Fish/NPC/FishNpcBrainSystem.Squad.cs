@@ -58,6 +58,7 @@ public sealed partial class FishNpcBrainSystem
                 Faction = factionId,
                 MapId = xform.MapID,
                 PreferredSize = preferred,
+                InitialSize = preferred,
             };
 
             AddMember(squad, uid, brain);
@@ -85,6 +86,7 @@ public sealed partial class FishNpcBrainSystem
             }
 
             AssignRoles(squad);
+            squad.InitialSize = squad.Members.Count;
             _squads[squad.Id] = squad;
 
             foreach (var member in squad.Members)
@@ -133,6 +135,8 @@ public sealed partial class FishNpcBrainSystem
             }
 
             EnsureCommander(squad);
+            AssignFocusTarget(squad);
+            UpdateRetreat(squad, alive);
 
             if (squad.Casualties && squad.Messenger == null && alive >= 2)
                 DispatchMessenger(squad);
@@ -140,6 +144,59 @@ public sealed partial class FishNpcBrainSystem
             if (squad.Alerted)
                 AssignHoldPoints(squad);
         }
+    }
+
+    private void AssignFocusTarget(FishNpcSquad squad)
+    {
+        EntityUid? focus = null;
+        var best = float.MinValue;
+        foreach (var member in squad.Members)
+        {
+            if (!_brainQuery.TryComp(member, out var brain) || brain.Target is not { } target)
+                continue;
+
+            if (!_mobState.IsAlive(member) || !_xformQuery.TryComp(member, out var xform))
+                continue;
+
+            var score = ScoreTarget(member, brain, xform, target);
+            if (score <= best)
+                continue;
+
+            best = score;
+            focus = target;
+        }
+
+        if (focus != null && (!Exists(focus.Value) || !IsAliveCombatant(focus.Value)))
+            focus = null;
+
+        squad.FocusTarget = focus;
+    }
+
+    private void UpdateRetreat(FishNpcSquad squad, int alive)
+    {
+        var start = Math.Max(squad.InitialSize, squad.Members.Count);
+        var losing = start >= 2 && alive * 2 < start;
+        squad.Retreating = losing && squad.Alerted && !HasNearbyHelp(squad);
+    }
+
+    private bool HasNearbyHelp(FishNpcSquad squad)
+    {
+        if (squad.Leader is not { } leader || !_xformQuery.TryComp(leader, out var leaderXform))
+            return false;
+
+        foreach (var other in _squads.Values)
+        {
+            if (other.Id == squad.Id || other.Faction != squad.Faction || other.Leader is not { } otherLeader)
+                continue;
+
+            if (!_xformQuery.TryComp(otherLeader, out var otherXform) || otherXform.MapID != leaderXform.MapID)
+                continue;
+
+            if (leaderXform.Coordinates.TryDistance(EntityManager, otherXform.Coordinates, out var dist) && dist <= 20f)
+                return true;
+        }
+
+        return false;
     }
 
     private void EnsureCommander(FishNpcSquad squad)

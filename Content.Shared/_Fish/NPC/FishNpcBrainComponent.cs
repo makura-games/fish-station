@@ -127,6 +127,12 @@ public sealed partial class FishNpcBrainComponent : Component
 
     [ViewVariables]
     public bool HeavyDoctrineResolved;
+
+    [ViewVariables]
+    public FishNpcFactionStyle FactionStyle = FishNpcFactionStyle.Generic;
+
+    [ViewVariables]
+    public bool FactionStyleResolved;
 }
 
 [Serializable, NetSerializable]
@@ -164,6 +170,20 @@ public enum FishNpcMode : byte
     Assault = 16,
     Medic = 17,
     Regroup = 18,
+    Breach = 19,
+    SquadRetreat = 20,
+    Patrol = 21,
+    Recover = 22,
+    Drag = 23,
+}
+
+[Serializable, NetSerializable]
+public enum FishNpcFactionStyle : byte
+{
+    Generic = 0,
+    Pirate = 1,
+    Soviet = 2,
+    Silicon = 3,
 }
 
 [Serializable, NetSerializable]

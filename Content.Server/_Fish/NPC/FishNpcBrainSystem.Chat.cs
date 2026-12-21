@@ -27,6 +27,11 @@ public sealed partial class FishNpcBrainSystem
             FishNpcMode.Assault => "fish-npc-brain-assault",
             FishNpcMode.Medic => "fish-npc-brain-medic",
             FishNpcMode.Regroup => "fish-npc-brain-regroup",
+            FishNpcMode.Breach => "fish-npc-brain-breach",
+            FishNpcMode.SquadRetreat => "fish-npc-brain-squad-retreat",
+            FishNpcMode.Patrol => "fish-npc-brain-patrol",
+            FishNpcMode.Recover => "fish-npc-brain-recover",
+            FishNpcMode.Drag => "fish-npc-brain-drag",
             _ => "fish-npc-brain-idle",
         };
 

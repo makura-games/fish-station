@@ -1,0 +1,335 @@
+using System.Numerics;
+using Content.Shared._Fish.NPC;
+using Content.Shared.Blocking.Components;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Doors.Components;
+using Content.Shared.Ensnaring.Components;
+using Content.Shared.Flash.Components;
+using Content.Shared.Stunnable;
+using Content.Shared.Weapons.Melee;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
+using Robust.Shared.Map;
+
+namespace Content.Server._Fish.NPC;
+
+public sealed partial class FishNpcBrainSystem
+{
+    public static FishNpcFactionStyle ClassifyFaction(string faction)
+    {
+        if (faction.Contains("Pirate", StringComparison.OrdinalIgnoreCase))
+            return FishNpcFactionStyle.Pirate;
+        if (faction.Contains("Soviet", StringComparison.OrdinalIgnoreCase))
+            return FishNpcFactionStyle.Soviet;
+        if (faction.Contains("Silicon", StringComparison.OrdinalIgnoreCase))
+            return FishNpcFactionStyle.Silicon;
+        return FishNpcFactionStyle.Generic;
+    }
+
+    private void ResolveFactionStyle(EntityUid uid, FishNpcBrainComponent brain)
+    {
+        if (brain.FactionStyleResolved)
+            return;
+
+        brain.FactionStyleResolved = true;
+        if (_factionQuery.TryComp(uid, out var faction))
+            brain.FactionStyle = ClassifyFaction(GetPrimaryFaction(faction));
+    }
+
+    private static float GetRetreatFraction(FishNpcBrainComponent brain)
+    {
+        return brain.FactionStyle == FishNpcFactionStyle.Silicon ? 0.18f : brain.RetreatHealthFraction;
+    }
+
+    private bool IsImpaired(EntityUid uid)
+    {
+        return HasComp<StunnedComponent>(uid) ||
+               _stun.IsParalyzed(uid) ||
+               HasComp<KnockedDownComponent>(uid) ||
+               _status.HasEffectComp<FlashedStatusEffectComponent>(uid);
+    }
+
+    private void TryUseBossActions(EntityUid uid, FishNpcBrainComponent brain)
+    {
+        if (brain.Target is not { } target)
+            return;
+
+        _bossActions.TryUseAction(uid, target);
+    }
+
+    private bool ShouldBreach(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform)
+    {
+        if (brain.ThreatCoordinates == null && brain.Target == null)
+            return false;
+
+        if (brain.Target != null && HasLos(uid, brain.Target.Value))
+            return false;
+
+        return TryFindBlockingDoor(uid, xform, out _);
+    }
+
+    private bool TryFindBlockingDoor(EntityUid uid, TransformComponent xform, out EntityUid door)
+    {
+        door = default;
+        _nearby.Clear();
+        _lookup.GetEntitiesInRange(xform.Coordinates, 2.4f, _nearby);
+        foreach (var other in _nearby)
+        {
+            if (!HasComp<DoorComponent>(other))
+                continue;
+
+            if (!_doors.CanOpen(other, user: uid, quiet: true))
+                continue;
+
+            door = other;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void ExecuteBreach(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
+    {
+        if (!TryFindBlockingDoor(uid, xform, out var door))
+            return;
+
+        if (_doors.CanOpen(door, user: uid, quiet: true))
+        {
+            _doors.TryOpen(door, user: uid);
+            Speak(uid, brain, "fish-npc-brain-door");
+        }
+
+        if (brain.Role is FishNpcSquadRole.Support or FishNpcSquadRole.Leader)
+        {
+            if (brain.Target != null && HasLos(uid, brain.Target.Value))
+                TryBurstAt(uid, brain, brain.Target.Value, curTime);
+            else if (brain.ThreatCoordinates is { } threat)
+                SuppressToward(uid, brain, threat, curTime);
+            return;
+        }
+
+        TryThrowGrenade(uid, brain, preferSmoke: brain.FactionStyle != FishNpcFactionStyle.Pirate, curTime);
+        if (_xformQuery.TryComp(door, out var doorXform))
+            SteerTo(uid, doorXform.Coordinates);
+
+        if (brain.Target != null && HasLos(uid, brain.Target.Value))
+            TryBurstAt(uid, brain, brain.Target.Value, curTime);
+    }
+
+    private void ExecuteSquadRetreat(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
+    {
+        if (brain.ThreatCoordinates is not { } threat)
+            return;
+
+        var myPos = _transform.GetWorldPosition(xform);
+        var threatPos = _transform.ToMapCoordinates(threat).Position;
+        var away = myPos - threatPos;
+        if (away.LengthSquared() < 0.01f)
+            away = new Vector2(0f, 1f);
+
+        var dest = xform.Coordinates.Offset(away.Normalized() * 7f);
+        if (TryFindCover(uid, xform, threat, out var cover))
+            dest = cover;
+
+        SteerTo(uid, dest);
+        if (brain.Role != FishNpcSquadRole.Rear)
+            SuppressToward(uid, brain, threat, curTime);
+    }
+
+    private void ExecutePatrol(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
+    {
+        ClearCombat(uid);
+        var origin = _transform.GetMapCoordinates(xform);
+        var angle = (float) (curTime.TotalSeconds * 0.35 + uid.Id * 0.7);
+        var point = origin.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 4f;
+        SteerTo(uid, _transform.ToCoordinates(uid, new MapCoordinates(point, origin.MapId)));
+    }
+
+    private void ExecuteRecover(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform)
+    {
+        ClearCombat(uid);
+        if (brain.ThreatCoordinates is { } threat && TryFindCover(uid, xform, threat, out var cover))
+            SteerTo(uid, cover);
+        else
+            _steering.Unregister(uid);
+    }
+
+    private bool TryFindDragTarget(EntityUid uid, FishNpcBrainComponent brain, out EntityUid target)
+    {
+        target = default;
+        if (!TryFindWoundedAlly(uid, brain, out var patient))
+            return false;
+
+        if (!_xformQuery.TryComp(uid, out var self) || !_xformQuery.TryComp(patient, out var patientXform))
+            return false;
+
+        if (!self.Coordinates.TryDistance(EntityManager, patientXform.Coordinates, out var dist) || dist > 8f)
+            return false;
+
+        // Тащим, только если раненый ещё не в укрытии.
+        if (brain.ThreatCoordinates is { } threat && IsInCover(patient, patientXform, threat))
+            return false;
+
+        target = patient;
+        return true;
+    }
+
+    private void ExecuteDrag(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform)
+    {
+        if (brain.HealTarget is not { } patient || !Exists(patient))
+            return;
+
+        SteerTo(uid, new EntityCoordinates(patient, Vector2.Zero));
+        if (!_xformQuery.TryComp(patient, out var patientXform) ||
+            !xform.Coordinates.TryDistance(EntityManager, patientXform.Coordinates, out var dist) ||
+            dist > 1.5f)
+            return;
+
+        _pulling.TryStartPull(uid, patient);
+        if (brain.ThreatCoordinates is { } threat && TryFindCover(uid, xform, threat, out var cover))
+            SteerTo(uid, cover);
+
+        Speak(uid, brain, "fish-npc-brain-drag");
+    }
+
+    private bool TargetInSmoke(EntityUid uid, EntityUid target)
+    {
+        if (HasComp<SmokeAffectedComponent>(uid) || HasComp<SmokeAffectedComponent>(target))
+            return true;
+
+        if (!_xformQuery.TryComp(uid, out var self))
+            return false;
+
+        _nearby.Clear();
+        _lookup.GetEntitiesInRange(self.Coordinates, 6f, _nearby);
+        foreach (var other in _nearby)
+        {
+            if (HasComp<SmokeComponent>(other))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void TryUseUtilityGear(EntityUid uid, FishNpcBrainComponent brain, TimeSpan curTime)
+    {
+        if (brain.Target is not { } target)
+            return;
+
+        var dist = GetDistance(uid, target, Transform(uid)) ?? 99f;
+        if (dist <= 6f && TryFindByComponent<EnsnaringComponent>(uid, out var bola) && EnsureHeld(uid, bola))
+        {
+            _hands.TryDrop((uid, null), bola, checkActionBlocker: false);
+            _throwing.TryThrow(bola, new EntityCoordinates(target, Vector2.Zero), baseThrowSpeed: 8f, user: uid);
+            Speak(uid, brain, "fish-npc-brain-bola");
+            return;
+        }
+
+        if (dist <= 1.8f && TryFindStunTool(uid, out var stun) && EnsureHeld(uid, stun))
+        {
+            _interaction.UseInHandInteraction(uid, stun, checkCanUse: false, checkCanInteract: false);
+            if (TryComp<MeleeWeaponComponent>(stun, out var weapon) && weapon.NextAttack <= curTime)
+                _melee.AttemptLightAttack(uid, stun, weapon, target);
+            Speak(uid, brain, "fish-npc-brain-stun");
+        }
+    }
+
+    private void TryReadyShield(EntityUid uid, FishNpcBrainComponent brain)
+    {
+        if (brain.Mode is not (FishNpcMode.Suppress or FishNpcMode.HoldChoke or FishNpcMode.SquadRetreat or FishNpcMode.RetreatRegen))
+            return;
+
+        if (!TryFindByComponent<BlockingComponent>(uid, out var shield))
+            return;
+
+        // Щит берём во вторую руку, чтобы не бросать оружие.
+        _hands.TryPickupAnyHand(uid, shield, checkActionBlocker: false);
+    }
+
+    private bool TryFindStunTool(EntityUid uid, out EntityUid tool)
+    {
+        tool = default;
+        foreach (var item in EnumerateGear(uid))
+        {
+            if (!_metaQuery.TryComp(item, out var meta) || meta.EntityPrototype is not { } proto)
+                continue;
+
+            if (!proto.ID.Contains("Stun", StringComparison.OrdinalIgnoreCase) &&
+                !proto.ID.Contains("Baton", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            tool = item;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryFindByComponent<T>(EntityUid uid, out EntityUid item) where T : Component
+    {
+        item = default;
+        foreach (var gear in EnumerateGear(uid))
+        {
+            if (!HasComp<T>(gear))
+                continue;
+
+            item = gear;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryFindLoadedGun(EntityUid uid, out EntityUid gun)
+    {
+        gun = default;
+        foreach (var item in EnumerateGear(uid))
+        {
+            if (!HasComp<GunComponent>(item))
+                continue;
+
+            var ammoEv = new GetAmmoCountEvent();
+            RaiseLocalEvent(item, ref ammoEv);
+            if (ammoEv.Count <= 0)
+                continue;
+
+            gun = item;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TrySwapToLoadedGun(EntityUid uid)
+    {
+        if (!TryFindLoadedGun(uid, out var gun))
+            return false;
+
+        if (_hands.IsHolding((uid, null), gun))
+            return true;
+
+        return EnsureHeld(uid, gun) && _hands.TrySelect(uid, gun);
+    }
+
+    private bool TryPickupNearbySupplies(EntityUid uid, TransformComponent xform)
+    {
+        _nearby.Clear();
+        _lookup.GetEntitiesInRange(xform.Coordinates, 3f, _nearby);
+        foreach (var other in _nearby)
+        {
+            if (other == uid)
+                continue;
+
+            var useful = HasComp<GunComponent>(other) ||
+                         HasComp<BallisticAmmoProviderComponent>(other) ||
+                         HasComp<CartridgeAmmoComponent>(other);
+            if (!useful)
+                continue;
+
+            if (_hands.TryPickupAnyHand(uid, other, checkActionBlocker: false))
+                return true;
+        }
+
+        return false;
+    }
+}

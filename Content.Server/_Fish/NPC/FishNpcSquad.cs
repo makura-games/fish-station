@@ -11,6 +11,9 @@ public sealed class FishNpcSquad
     public string Faction = string.Empty;
     public MapId MapId;
     public int PreferredSize = 4;
+    public int InitialSize = 4;
+    public EntityUid? FocusTarget;
+    public bool Retreating;
     public readonly List<EntityUid> Members = new();
     public EntityUid? Leader;
     public EntityUid? Messenger;

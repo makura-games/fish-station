@@ -25,6 +25,12 @@ using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Server._Sunrise.Boss.Systems;
+using Content.Shared.Doors.Systems;
+using Content.Shared.Flash.Components;
+using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Content.Shared.Trigger.Systems;
 using Content.Shared.Vehicle.Components;
@@ -64,6 +70,11 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private TriggerSystem _trigger = default!;
+    [Dependency] private SharedDoorSystem _doors = default!;
+    [Dependency] private PullingSystem _pulling = default!;
+    [Dependency] private SharedStunSystem _stun = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
+    [Dependency] private NPCUseActionWhenTargetInRangeSystem _bossActions = default!;
 
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
@@ -101,6 +112,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
         EnableTraversal(ent.Owner);
         ResolveHeavyDoctrine(ent.Owner, ent.Comp);
+        ResolveFactionStyle(ent.Owner, ent.Comp);
         ent.Comp.NextThink = _timing.CurTime;
     }
 
@@ -164,7 +176,9 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     private void Think(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
     {
         ResolveHeavyDoctrine(uid, brain);
+        ResolveFactionStyle(uid, brain);
         ListenForGunfire(uid, brain, xform, curTime);
+        TryUseBossActions(uid, brain);
         ListenForMovement(uid, brain, xform, curTime);
         ExpireThreatMemory(brain, curTime);
         RefreshTarget(uid, brain, xform);
@@ -172,7 +186,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         var health = GetHealthFraction(uid);
         var hasLos = brain.Target != null && HasLos(uid, brain.Target.Value);
         var memory = HasThreatMemory(brain, curTime);
-        var wounded = health <= brain.RetreatHealthFraction;
+        var wounded = health <= GetRetreatFraction(brain);
 
         if (brain.Target != null && hasLos && _xformQuery.TryComp(brain.Target.Value, out var targetXform))
         {
@@ -197,6 +211,18 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     {
         if (brain.Role == FishNpcSquadRole.Messenger && brain.Mode == FishNpcMode.Messenger)
             return FishNpcMode.Messenger;
+
+        if (IsImpaired(uid))
+            return FishNpcMode.Recover;
+
+        if (_squads.TryGetValue(brain.SquadId, out var retreatSquad) && retreatSquad.Retreating && brain.ThreatCoordinates != null)
+            return brain.Role is FishNpcSquadRole.Support or FishNpcSquadRole.Leader ? FishNpcMode.Suppress : FishNpcMode.SquadRetreat;
+
+        if ((brain.Role is FishNpcSquadRole.Medic or FishNpcSquadRole.Rear) && !wounded && TryFindDragTarget(uid, brain, out var dragged))
+        {
+            brain.HealTarget = dragged;
+            return FishNpcMode.Drag;
+        }
 
         if (brain.Role == FishNpcSquadRole.Medic && !wounded && TryFindWoundedAlly(uid, brain, out var patient))
         {
@@ -225,6 +251,9 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
                 return FishNpcMode.HoldChoke;
             return FishNpcMode.Search;
         }
+
+        if (ShouldBreach(uid, brain, xform))
+            return FishNpcMode.Breach;
 
         if (brain.Target != null && hasLos)
         {
@@ -256,7 +285,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         if (brain.SquadId == 0)
             return FishNpcMode.FormSquad;
 
-        return FishNpcMode.Idle;
+        return FishNpcMode.Patrol;
     }
 
     private FishNpcMode ChooseHeavyMode(EntityUid uid, FishNpcBrainComponent brain, bool hasLos, bool memory)
@@ -288,6 +317,10 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
     private void Execute(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, float frameTime, TimeSpan curTime)
     {
+        TryReadyShield(uid, brain);
+        if (IsFireMode(brain.Mode) || brain.Mode == FishNpcMode.CqcMelee)
+            TryUseUtilityGear(uid, brain, curTime);
+
         switch (brain.Mode)
         {
             case FishNpcMode.Idle:
@@ -355,6 +388,26 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             case FishNpcMode.Regroup:
                 ExecuteRegroup(uid, brain, xform);
                 break;
+
+            case FishNpcMode.Breach:
+                ExecuteBreach(uid, brain, xform, curTime);
+                break;
+
+            case FishNpcMode.SquadRetreat:
+                ExecuteSquadRetreat(uid, brain, xform, curTime);
+                break;
+
+            case FishNpcMode.Patrol:
+                ExecutePatrol(uid, brain, xform, curTime);
+                break;
+
+            case FishNpcMode.Recover:
+                ExecuteRecover(uid, brain, xform);
+                break;
+
+            case FishNpcMode.Drag:
+                ExecuteDrag(uid, brain, xform);
+                break;
         }
     }
 
@@ -362,7 +415,8 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     {
         return mode is FishNpcMode.Suppress or FishNpcMode.CqbAdvance or FishNpcMode.CqcMelee
             or FishNpcMode.BlindSuppress or FishNpcMode.Flank or FishNpcMode.Peek
-            or FishNpcMode.Assault or FishNpcMode.HoldChoke;
+            or FishNpcMode.Assault or FishNpcMode.HoldChoke or FishNpcMode.Breach
+            or FishNpcMode.SquadRetreat;
     }
 
     private void ResolveHeavyDoctrine(EntityUid uid, FishNpcBrainComponent brain)

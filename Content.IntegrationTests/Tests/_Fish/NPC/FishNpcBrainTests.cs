@@ -97,4 +97,12 @@ public sealed class FishNpcBrainTests : GameTest
         Assert.That(maxMany, Is.EqualTo(8));
         Assert.That(maxMany, Is.GreaterThan(4), "При большой численности отряд может быть больше прежних четырёх");
     }
+
+    [Test]
+    public void FactionStylesMatchExpeditionFactions()
+    {
+        Assert.That(FishNpcBrainSystem.ClassifyFaction("Pirate"), Is.EqualTo(FishNpcFactionStyle.Pirate));
+        Assert.That(FishNpcBrainSystem.ClassifyFaction("Soviet"), Is.EqualTo(FishNpcFactionStyle.Soviet));
+        Assert.That(FishNpcBrainSystem.ClassifyFaction("SiliconsExpedition"), Is.EqualTo(FishNpcFactionStyle.Silicon));
+    }
 }

@@ -24,8 +24,22 @@ public sealed partial class FishNpcBrainSystem
         }
 
         _steering.Unregister(uid);
+        if (TrySwapToLoadedGun(uid))
+        {
+            Speak(uid, brain, "fish-npc-brain-swap");
+            return;
+        }
+
+        if (TryPickupNearbySupplies(uid, xform))
+        {
+            Speak(uid, brain, "fish-npc-brain-pickup");
+            return;
+        }
+
         if (TryReload(uid))
             Speak(uid, brain, "fish-npc-brain-reload");
+        else if (brain.Target != null)
+            ExecuteCqc(uid, brain, curTime);
     }
 
     private bool TryReload(EntityUid uid)
@@ -72,6 +86,13 @@ public sealed partial class FishNpcBrainSystem
 
     private void TryThrowGrenade(EntityUid uid, FishNpcBrainComponent brain, bool preferSmoke, TimeSpan curTime)
     {
+        var cooldown = brain.FactionStyle switch
+        {
+            FishNpcFactionStyle.Pirate => 8f,
+            FishNpcFactionStyle.Soviet => 14f,
+            _ => 12f,
+        };
+
         if (curTime < brain.NextGrenade || brain.ThreatCoordinates is not { } threat)
             return;
 
@@ -89,7 +110,7 @@ public sealed partial class FishNpcBrainSystem
 
         _hands.TryDrop((uid, null), grenade, checkActionBlocker: false);
         _throwing.TryThrow(grenade, threat, baseThrowSpeed: 8f, user: uid);
-        brain.NextGrenade = curTime + TimeSpan.FromSeconds(12);
+        brain.NextGrenade = curTime + TimeSpan.FromSeconds(cooldown);
         Speak(uid, brain, preferSmoke ? "fish-npc-brain-smoke" : "fish-npc-brain-grenade");
     }
 
