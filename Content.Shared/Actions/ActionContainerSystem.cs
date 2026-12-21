@@ -104,6 +104,13 @@ public sealed partial class ActionContainerSystem : EntitySystem
             action = ent.Comp;
             DebugTools.Assert(Transform(ent).ParentUid == uid);
             DebugTools.Assert(_container.IsEntityInContainer(ent));
+            // Fish-start - на сохранённых картах Action.container иногда пустой, хотя действие уже лежит в контейнере владельца
+            if (ent.Comp.Container != uid && Transform(ent).ParentUid == uid && _container.IsEntityInContainer(ent))
+            {
+                ent.Comp.Container = uid;
+                Dirty(ent);
+            }
+            // Fish-end
             DebugTools.Assert(ent.Comp.Container == uid);
             return true;
         }

@@ -34,30 +34,62 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
         var server = pair.Server;
         var entMan = server.EntMan;
 
+        EntityUid designator = default;
+        EntityUid console = default;
+        EntityUid artillery = default;
+        EntityUid dsoComms = default;
+        EntityUid specOpsComms = default;
+        IReadOnlyList<BluespaceArtilleryFireMode>? designatorModes = null;
+        IReadOnlyList<BluespaceArtilleryFireMode>? consoleModes = null;
+        var selectedHe = false;
+        var artilleryHasComp = false;
+        var cooldown = 0f;
+        var dsoHasStructure = false;
+        var specOpsHasStructure = false;
+
+        // Fish-start - спавн и удаление сущностей вынесены из WaitAssertion
+        await server.WaitPost(() =>
+        {
+            var protoMan = server.ProtoMan;
+            var artillerySys = entMan.System<BluespaceArtillerySystem>();
+            var tagSys = entMan.System<TagSystem>();
+
+            designator = entMan.SpawnEntity("BluespaceArtilleryDesignator", MapCoordinates.Nullspace);
+            if (entMan.TryGetComponent(designator, out BluespaceArtilleryDesignatorComponent? designatorComp))
+                designatorModes = designatorComp.FireModes;
+
+            console = entMan.SpawnEntity("FishBluespaceArtilleryConsole", MapCoordinates.Nullspace);
+            if (entMan.TryGetComponent(console, out BluespaceArtilleryConsoleComponent? consoleComp))
+            {
+                consoleModes = artillerySys.GetFireModes(consoleComp);
+                selectedHe = artillerySys.TryGetSelectedFireMode(consoleComp, out var initialMode)
+                    && initialMode.ExplosionType.Id == "BluespaceArtilleryHE";
+            }
+
+            artillery = entMan.SpawnEntity("FishBluespaceArtillery", MapCoordinates.Nullspace);
+            artilleryHasComp = entMan.TryGetComponent(artillery, out BluespaceArtilleryComponent? artilleryComp);
+            if (artilleryComp != null)
+                cooldown = artilleryComp.CooldownDuration;
+
+            dsoComms = entMan.SpawnEntity("FishComputerCommsDso", MapCoordinates.Nullspace);
+            specOpsComms = entMan.SpawnEntity("FishComputerCommsSpecOps", MapCoordinates.Nullspace);
+            dsoHasStructure = tagSys.HasTag(dsoComms, StructureTag);
+            specOpsHasStructure = tagSys.HasTag(specOpsComms, StructureTag);
+        });
+
         await server.WaitAssertion(() =>
         {
             var protoMan = server.ProtoMan;
 
-            var designator = entMan.SpawnEntity("BluespaceArtilleryDesignator", MapCoordinates.Nullspace);
-            Assert.That(entMan.TryGetComponent(designator, out BluespaceArtilleryDesignatorComponent? designatorComp), Is.True);
-            AssertModesMatchUpdatedPresets(designatorComp!.FireModes);
-            entMan.DeleteEntity(designator);
-
-            var console = entMan.SpawnEntity("FishBluespaceArtilleryConsole", MapCoordinates.Nullspace);
-            Assert.That(entMan.TryGetComponent(console, out BluespaceArtilleryConsoleComponent? consoleComp), Is.True);
-            var artillerySys = entMan.System<BluespaceArtillerySystem>();
-            var consoleModes = artillerySys.GetFireModes(consoleComp!);
-            AssertModesMatchUpdatedPresets(consoleModes);
-
-            Assert.That(artillerySys.TryGetSelectedFireMode(consoleComp!, out var initialMode), Is.True);
-            Assert.That(initialMode.ExplosionType.Id, Is.EqualTo("BluespaceArtilleryHE"));
-
-            entMan.DeleteEntity(console);
-
-            var artillery = entMan.SpawnEntity("FishBluespaceArtillery", MapCoordinates.Nullspace);
-            Assert.That(entMan.TryGetComponent(artillery, out BluespaceArtilleryComponent? artilleryComp), Is.True);
-            Assert.That(artilleryComp!.CooldownDuration, Is.EqualTo(300f));
-            entMan.DeleteEntity(artillery);
+            Assert.That(designatorModes, Is.Not.Null);
+            AssertModesMatchUpdatedPresets(designatorModes!);
+            Assert.That(consoleModes, Is.Not.Null);
+            AssertModesMatchUpdatedPresets(consoleModes!);
+            Assert.That(selectedHe, Is.True);
+            Assert.That(artilleryHasComp, Is.True);
+            Assert.That(cooldown, Is.EqualTo(300f));
+            Assert.That(dsoHasStructure, Is.True);
+            Assert.That(specOpsHasStructure, Is.True);
 
             // Проверка, что ЛЦУ БСА выдан только лидеру Гамма
             AssertHasDesignator(protoMan, "ERTLeaderGearGamma", true);
@@ -66,16 +98,17 @@ public sealed class FishBluespaceArtilleryConsolePresetsTest
             AssertHasDesignator(protoMan, "ERTLeaderGearEVA", false);
             AssertHasDesignator(protoMan, "ERTLeaderGearArmed", false);
             AssertHasDesignator(protoMan, "CBURNLeaderGear", false);
+        });
 
-            // Проверка сохранения тега Structure у новых консолей связи
-            var tagSys = entMan.System<TagSystem>();
-            var dsoComms = entMan.SpawnEntity("FishComputerCommsDso", MapCoordinates.Nullspace);
-            var specOpsComms = entMan.SpawnEntity("FishComputerCommsSpecOps", MapCoordinates.Nullspace);
-            Assert.That(tagSys.HasTag(dsoComms, StructureTag), Is.True);
-            Assert.That(tagSys.HasTag(specOpsComms, StructureTag), Is.True);
+        await server.WaitPost(() =>
+        {
+            entMan.DeleteEntity(designator);
+            entMan.DeleteEntity(console);
+            entMan.DeleteEntity(artillery);
             entMan.DeleteEntity(dsoComms);
             entMan.DeleteEntity(specOpsComms);
         });
+        // Fish-end
 
         await pair.CleanReturnAsync();
     }

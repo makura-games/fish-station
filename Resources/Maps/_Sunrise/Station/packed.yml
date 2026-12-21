@@ -96176,9 +96176,7 @@ entities:
       pos: 31.5,35.5
       anchored: True
     - type: UserInterface
-      actors:
-        enum.StrippingUiKey.Key:
-        - invalid
+      actors: {} # Fish-edit - битая ссылка актёра UI ломала загрузку карты
     - type: ContainerContainer
       containers:
         jumpsuit: !type:ContainerSlot
