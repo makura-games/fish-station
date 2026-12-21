@@ -1,5 +1,6 @@
 using Content.Server.NPC;
 using Content.Server.NPC.HTN;
+using Content.Shared._Fish.NPC;
 
 namespace Content.Server._Fish.Salvage;
 
@@ -32,13 +33,22 @@ public sealed partial class ExpeditionMobSystem : EntitySystem
     public void BoostMobVision(EntityUid mapUid)
     {
         var query = AllEntityQuery<HTNComponent, TransformComponent>();
-        while (query.MoveNext(out _, out var htn, out var xform))
+        while (query.MoveNext(out var uid, out var htn, out var xform))
         {
             if (xform.MapUid != mapUid)
                 continue;
 
             ScaleRadius(htn.Blackboard, VisionRadiusKey);
             ScaleRadius(htn.Blackboard, AggroVisionRadiusKey);
+
+            // Fish-start: тот же буст обзора для нового мозга отряда
+            if (TryComp<FishNpcBrainComponent>(uid, out var brain) && !brain.ExpeditionVisionBoosted)
+            {
+                brain.VisionRadius = ScaleValue(brain.VisionRadius);
+                brain.AggroVisionRadius = ScaleValue(brain.AggroVisionRadius);
+                brain.ExpeditionVisionBoosted = true;
+            }
+            // Fish-end
         }
     }
 
@@ -49,7 +59,11 @@ public sealed partial class ExpeditionMobSystem : EntitySystem
     private void ScaleRadius(NPCBlackboard blackboard, string key)
     {
         var radius = blackboard.GetValueOrDefault<float>(key, _entManager);
-        var scaled = MathF.Min(radius * RadiusMultiplier, MathF.Max(radius, RadiusCap));
-        blackboard.SetValue(key, scaled);
+        blackboard.SetValue(key, ScaleValue(radius));
+    }
+
+    private static float ScaleValue(float radius)
+    {
+        return MathF.Min(radius * RadiusMultiplier, MathF.Max(radius, RadiusCap));
     }
 }

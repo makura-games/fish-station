@@ -1,0 +1,17 @@
+fish-npc-brain-idle = Жду приказа.
+fish-npc-brain-form-squad = Собираемся в отряд.
+fish-npc-brain-hunt = Вижу цель, выдвигаюсь.
+fish-npc-brain-take-cover = Ухожу в укрытие.
+fish-npc-brain-suppress = Подавляю огнём.
+fish-npc-brain-blind-suppress = Огонь с направления! В укрытие, подавляю сектор.
+fish-npc-brain-cqb = Ближний огневой контакт, давлю.
+fish-npc-brain-cqc = Перехожу в ближний бой.
+fish-npc-brain-retreat = Я ранен, отхожу на восстановление. Держите проход.
+fish-npc-brain-hold = Держу проход, прикрываю своих.
+fish-npc-brain-messenger = В отряде потери. Иду к другим группам.
+fish-npc-brain-report = Докладываю: отряд под огнём, нужна поддержка.
+fish-npc-brain-warned = Принял доклад. Занимаю позицию.
+fish-npc-brain-reinforce = Выдвигаюсь на помощь.
+fish-npc-brain-continue-relay = Иду дальше, предупреждаю остальные группы.
+fish-npc-brain-return = Связь передана, возвращаюсь к отряду.
+fish-npc-brain-search = Ищу противника по последней позиции.

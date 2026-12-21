@@ -4,6 +4,10 @@
   id: MobRogueSiliconAISimpleMelee
   abstract: true
   components:
+  # Fish-start: новый мозг отряда, старый HTN оставляем на сущности
+  - type: FishNpcBrain
+    doctrine: Assault
+  # Fish-end
   - type: HTN
     rootTask:
        task: SimpleHostileCompound
@@ -23,6 +27,10 @@
   id: MobRogueSiliconAISimpleRanged
   abstract: true
   components:
+  # Fish-start: новый мозг отряда, старый HTN оставляем на сущности
+  - type: FishNpcBrain
+    doctrine: Defense
+  # Fish-end
   - type: HTN
     rootTask:
        task: SimpleRangedHostileCompound

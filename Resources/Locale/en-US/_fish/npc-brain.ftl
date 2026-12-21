@@ -1,0 +1,17 @@
+fish-npc-brain-idle = Holding position.
+fish-npc-brain-form-squad = Forming up.
+fish-npc-brain-hunt = Target spotted, moving in.
+fish-npc-brain-take-cover = Moving to cover.
+fish-npc-brain-suppress = Suppressing fire.
+fish-npc-brain-blind-suppress = Incoming fire! Cover, suppressing that direction.
+fish-npc-brain-cqb = Close quarters, pushing.
+fish-npc-brain-cqc = Closing to melee.
+fish-npc-brain-retreat = I'm hit, falling back to recover. Hold the passage.
+fish-npc-brain-hold = Holding the passage, covering the squad.
+fish-npc-brain-messenger = Squad taking losses. Moving to warn the others.
+fish-npc-brain-report = Reporting: squad under fire, need support.
+fish-npc-brain-warned = Report received. Taking position.
+fish-npc-brain-reinforce = Moving to assist.
+fish-npc-brain-continue-relay = Moving on to warn the other groups.
+fish-npc-brain-return = Message delivered, returning to squad.
+fish-npc-brain-search = Searching the last known position.
