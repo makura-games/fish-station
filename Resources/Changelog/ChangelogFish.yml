@@ -2527,3 +2527,10 @@
     message: Точки спавна офицера СК на Refinery и Packed перенесены в кабинет детектива.
   id: 256
   url: https://github.com/makura-games/fish-station/pull/773
+- author: NekutGit
+  time: '2026-12-22T11:11:52.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Исправлено отображение киборгов Mk2 версий в роботехнической консоли, теперь кнопки отключения/уничтожения видны и для них.
+  id: 257
+  url: https://github.com/makura-games/fish-station/pull/774
