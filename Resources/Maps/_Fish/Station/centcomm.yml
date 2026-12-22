@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/12/2026 23:16:09
-  entityCount: 15109
+  entityCount: 15112
 maps:
 - 1
 grids:
@@ -75671,6 +75671,17 @@ entities:
       proto: FishRandomHumanoidSpawnerCBURNLeader
       keysIn:
       - trigger
+  - uid: 15112
+    components:
+    - type: MetaData
+      name: Киборг РХБЗЗ
+    - type: Transform
+      parent: 2
+      pos: 22.5,-43.5
+    - type: SpawnOnTrigger
+      proto: PlayerBorgChassisERTBattery
+      keysIn:
+      - trigger
 - proto: SpawnPointCentcommBartender
   entities:
   - uid: 3818
@@ -75921,7 +75932,7 @@ entities:
       parent: 2
       pos: 15.5,-73.5
     - type: SpawnOnTrigger
-      proto: RandomHumanoidSpawnerERTChaplainEVA
+      proto: FishRandomHumanoidSpawnerERTChaplainRed
       keysIn:
       - trigger
   - uid: 12511
@@ -75979,7 +75990,7 @@ entities:
       parent: 2
       pos: 15.5,-71.5
     - type: SpawnOnTrigger
-      proto: RandomHumanoidSpawnerERTEngineerGamma
+      proto: FishRandomHumanoidSpawnerERTEngineerRed
       keysIn:
       - trigger
 - proto: SpawnPointERTLeader
@@ -76029,6 +76040,28 @@ entities:
       proto: RandomHumanoidSpawnerERTLeaderRed
       keysIn:
       - trigger
+  - uid: 15110
+    components:
+    - type: MetaData
+      name: Киборг ОБР Гамма
+    - type: Transform
+      parent: 2
+      pos: 7.5,-72.5
+    - type: SpawnOnTrigger
+      proto: PlayerBorgChassisERTBattery
+      keysIn:
+      - trigger
+  - uid: 15111
+    components:
+    - type: MetaData
+      name: Киборг ОБР Красный
+    - type: Transform
+      parent: 2
+      pos: 15.5,-68.5
+    - type: SpawnOnTrigger
+      proto: PlayerBorgChassisERTBattery
+      keysIn:
+      - trigger
 - proto: SpawnPointERTMedical
   entities:
   - uid: 8599
@@ -76073,7 +76106,7 @@ entities:
       parent: 2
       pos: 15.5,-72.5
     - type: SpawnOnTrigger
-      proto: RandomHumanoidSpawnerERTMedicalGamma
+      proto: FishRandomHumanoidSpawnerERTMedicalRed
       keysIn:
       - trigger
 - proto: SpawnPointERTSecurity
@@ -76166,7 +76199,7 @@ entities:
       range: 200
     - type: TriggerOnSignal
     - type: SpawnOnTrigger
-      proto: RandomHumanoidSpawnerERTSecurityRed
+      proto: RandomHumanoidSpawnerERTSecurityGamma
       keysIn:
       - trigger
   - uid: 10361
@@ -76188,7 +76221,7 @@ entities:
       range: 200
     - type: TriggerOnSignal
     - type: SpawnOnTrigger
-      proto: RandomHumanoidSpawnerERTSecurityRed
+      proto: RandomHumanoidSpawnerERTSecurityGamma
       keysIn:
       - trigger
   - uid: 12489
@@ -76198,6 +76231,10 @@ entities:
     - type: Transform
       parent: 2
       pos: 9.5,-75.5
+    - type: SpawnOnTrigger
+      proto: RandomHumanoidSpawnerERTSecurityAmber
+      keysIn:
+      - trigger
   - uid: 12490
     components:
     - type: MetaData
@@ -76205,6 +76242,10 @@ entities:
     - type: Transform
       parent: 2
       pos: 9.5,-76.5
+    - type: SpawnOnTrigger
+      proto: RandomHumanoidSpawnerERTSecurityAmber
+      keysIn:
+      - trigger
   - uid: 12491
     components:
     - type: MetaData
@@ -76212,6 +76253,10 @@ entities:
     - type: Transform
       parent: 2
       pos: 9.5,-77.5
+    - type: SpawnOnTrigger
+      proto: RandomHumanoidSpawnerERTSecurityAmber
+      keysIn:
+      - trigger
   - uid: 12492
     components:
     - type: MetaData
@@ -76219,6 +76264,10 @@ entities:
     - type: Transform
       parent: 2
       pos: 9.5,-78.5
+    - type: SpawnOnTrigger
+      proto: RandomHumanoidSpawnerERTSecurityAmber
+      keysIn:
+      - trigger
   - uid: 12493
     components:
     - type: MetaData
@@ -76226,6 +76275,10 @@ entities:
     - type: Transform
       parent: 2
       pos: 9.5,-79.5
+    - type: SpawnOnTrigger
+      proto: RandomHumanoidSpawnerERTSecurityAmber
+      keysIn:
+      - trigger
   - uid: 12494
     components:
     - type: MetaData

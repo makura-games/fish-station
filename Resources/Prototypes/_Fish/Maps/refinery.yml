@@ -101,6 +101,7 @@
           SecurityCadet: [ 6, 6 ]
           Brigmedic: [ 2, 2 ]
           Detective: [ 2, 2 ]
+          FishInvestigativeOfficer: [ 1, 1 ]
           SecurityPilot: [ 2, 2 ]
             #supply
           Quartermaster: [ 1, 1 ]

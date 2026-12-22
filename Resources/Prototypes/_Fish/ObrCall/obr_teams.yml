@@ -56,6 +56,8 @@
     roleKey: Security
   - spawner: RandomHumanoidSpawnerERTSecurityRed
     roleKey: Security
+  - spawner: PlayerBorgChassisERTBattery
+    roleKey: Borg
 
 - type: obrTeam
   id: ObrGamma
@@ -82,6 +84,8 @@
     roleKey: Security
   - spawner: RandomHumanoidSpawnerERTSecurityGamma
     roleKey: Security
+  - spawner: PlayerBorgChassisERTBattery
+    roleKey: Borg
 
 - type: obrTeam
   id: ObrCburn
@@ -94,8 +98,10 @@
   account: Cargo
   priorityTag: DockFishCBURN
   sortOrder: 40
-  # 11 точек РХБЗЗ на centcomm.yml (кнопка вызова РХБЗЗ).
+  # 12 точек РХБЗЗ на centcomm.yml (1 лидер + 10 оперативников + 1 борг).
   cryoRoleSpawners:
+  - spawner: FishRandomHumanoidSpawnerCBURNLeader
+    roleKey: CBURNLeader
   - spawner: RandomHumanoidSpawnerCBURNUnit
     roleKey: CBURN
   - spawner: RandomHumanoidSpawnerCBURNUnit
@@ -116,5 +122,5 @@
     roleKey: CBURN
   - spawner: RandomHumanoidSpawnerCBURNUnit
     roleKey: CBURN
-  - spawner: RandomHumanoidSpawnerCBURNUnit
-    roleKey: CBURN
+  - spawner: PlayerBorgChassisERTBattery
+    roleKey: Borg

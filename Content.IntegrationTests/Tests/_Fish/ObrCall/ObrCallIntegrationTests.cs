@@ -1,5 +1,15 @@
+using System.Linq;
+using Content.IntegrationTests.Pair;
 using Content.Server._Fish.ObrCall;
+using Content.Server.Shuttles.Components;
+using Content.Server.Station.Systems;
 using Content.Shared._Fish.ObrCall;
+using Content.Shared._Sunrise.Shuttles;
+using Robust.Server.GameObjects;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Fish.ObrCall;
@@ -51,10 +61,89 @@ public sealed class ObrCallIntegrationTests
             Assert.That(proto.Index(CburnId).StationCost, Is.EqualTo(200000));
 
             Assert.That(proto.Index(AmberId).CryoRoleSpawners, Has.Count.EqualTo(7));
-            Assert.That(proto.Index(RedId).CryoRoleSpawners, Has.Count.EqualTo(7));
-            Assert.That(proto.Index(GammaId).CryoRoleSpawners, Has.Count.EqualTo(7));
-            Assert.That(proto.Index(CburnId).CryoRoleSpawners, Has.Count.EqualTo(11));
+            var redSpawners = proto.Index(RedId).CryoRoleSpawners;
+            Assert.That(redSpawners, Has.Count.EqualTo(8));
+            Assert.That(redSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
+
+            var gammaSpawners = proto.Index(GammaId).CryoRoleSpawners;
+            Assert.That(gammaSpawners, Has.Count.EqualTo(8));
+            Assert.That(gammaSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
+
+            var cburnSpawners = proto.Index(CburnId).CryoRoleSpawners;
+            Assert.That(cburnSpawners, Has.Count.EqualTo(12));
+            Assert.That(cburnSpawners.Count(s => s.Spawner == "FishRandomHumanoidSpawnerCBURNLeader"), Is.EqualTo(1));
+            Assert.That(cburnSpawners.Count(s => s.Spawner == "RandomHumanoidSpawnerCBURNUnit"), Is.EqualTo(10));
+            Assert.That(cburnSpawners.Count(s => s.Spawner == "PlayerBorgChassisERTBattery"), Is.EqualTo(1));
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TryGetCentCommGrid_StandaloneCentCommPrefersNonShuttleGrid()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var mapSys = server.System<MapSystem>();
+        var stationSys = server.System<StationSystem>();
+        var obrSys = server.System<ObrCallSystem>();
+
+        var mapId = MapId.Nullspace;
+        var shuttleGridUid = EntityUid.Invalid;
+        var mainGridUid = EntityUid.Invalid;
+        var station = EntityUid.Invalid;
+
+        try
+        {
+            await server.WaitPost(() =>
+            {
+                mapSys.CreateMap(out mapId);
+
+                // Задаём шаттлу заведомо большую площадь (связный 4x4, чтобы не сработал grid-split),
+                // чтобы проверить приоритет отсутствия CentCommShuttleComponent над LocalAABB.
+                var shuttleGrid = mapSys.CreateGridEntity(mapId);
+                for (var x = 0; x < 4; x++)
+                {
+                    for (var y = 0; y < 4; y++)
+                    {
+                        mapSys.SetTile(shuttleGrid, new Vector2i(x, y), new Tile(1));
+                    }
+                }
+                entMan.EnsureComponent<ShuttleComponent>(shuttleGrid);
+                entMan.EnsureComponent<CentCommShuttleComponent>(shuttleGrid);
+                shuttleGridUid = shuttleGrid.Owner;
+
+                var mainGrid = mapSys.CreateGridEntity(mapId);
+                mapSys.SetTile(mainGrid, Vector2i.Zero, new Tile(1));
+                mainGridUid = mainGrid.Owner;
+
+                station = entMan.Spawn("NanotrasenCentralCommand");
+                stationSys.AddGridToStation(station, shuttleGrid);
+                stationSys.AddGridToStation(station, mainGrid);
+            });
+
+            await server.WaitAssertion(() =>
+            {
+                var shuttleAabb = entMan.GetComponent<MapGridComponent>(shuttleGridUid).LocalAABB;
+                var mainAabb = entMan.GetComponent<MapGridComponent>(mainGridUid).LocalAABB;
+                Assert.That(shuttleAabb.Width * shuttleAabb.Height, Is.GreaterThan(mainAabb.Width * mainAabb.Height));
+
+                Assert.That(obrSys.TryGetCentCommGrid(out var resolvedGrid), Is.True);
+                Assert.That(resolvedGrid, Is.EqualTo(mainGridUid));
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() =>
+            {
+                if (station.Valid && entMan.EntityExists(station))
+                    entMan.DeleteEntity(station);
+
+                if (mapId != MapId.Nullspace && mapSys.MapExists(mapId))
+                    mapSys.DeleteMap(mapId);
+            });
+        }
 
         await pair.CleanReturnAsync();
     }

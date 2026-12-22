@@ -13,6 +13,7 @@ using Content.Server.Station.Systems;
 using Content.Server._Sunrise.StationCentComm;
 using Content.Server._Sunrise.Storyteller.Components;
 using Content.Shared._Fish.ObrCall;
+using Content.Shared._Sunrise.Shuttles;
 using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Access.Systems;
 using Content.Shared.Cargo.Components;
@@ -26,6 +27,7 @@ using Content.Shared.Roles;
 using Content.Shared.Station.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -245,19 +247,18 @@ public sealed partial class ObrCallSystem : EntitySystem
             return;
         }
 
-        if (!TryGetTargetStation(console, purchaseMode, out var station))
+        var station = EntityUid.Invalid;
+        if (purchaseMode || !spawnInCryo)
         {
-            Fail(console, actor, Loc.GetString("obr-call-error-no-station"), purchaseMode);
-            return;
+            if (!TryGetTargetStation(console, purchaseMode, out station) ||
+                !TryComp<StationDataComponent>(station, out _))
+            {
+                Fail(console, actor, Loc.GetString("obr-call-error-no-station"), purchaseMode);
+                return;
+            }
         }
 
-        if (!TryComp<StationDataComponent>(station, out var stationData))
-        {
-            Fail(console, actor, Loc.GetString("obr-call-error-no-station"), purchaseMode);
-            return;
-        }
-
-        if (!TryGetCentCommGrid(out var centcommGrid))
+        if (!TryGetCentCommGrid(out var centcommGrid, console))
         {
             Fail(console, actor, Loc.GetString("obr-call-error-no-centcomm"), purchaseMode);
             return;
@@ -453,9 +454,17 @@ public sealed partial class ObrCallSystem : EntitySystem
     /// </summary>
     public bool TryGetCentCommGrid(out EntityUid centcommGrid)
     {
+        return TryGetCentCommGrid(out centcommGrid, null);
+    }
+
+    /// <summary>
+    /// Находит основную сетку сектора Центрального Командования, включая сценарий запуска напрямую на карте ЦК.
+    /// </summary>
+    public bool TryGetCentCommGrid(out EntityUid centcommGrid, EntityUid? console)
+    {
         centcommGrid = EntityUid.Invalid;
         var query = EntityQueryEnumerator<StationCentCommComponent>();
-        while (query.MoveNext(out var uid, out var centcommComp))
+        while (query.MoveNext(out _, out var centcommComp))
         {
             if (centcommComp.Entity.Valid && !Deleted(centcommComp.Entity))
             {
@@ -463,20 +472,104 @@ public sealed partial class ObrCallSystem : EntitySystem
                 return true;
             }
 
-            if (centcommComp.MapId != MapId.Nullspace && _mapSystem.MapExists(centcommComp.MapId))
+            if (centcommComp.MapId != MapId.Nullspace &&
+                _mapSystem.MapExists(centcommComp.MapId) &&
+                TryPickBestCentCommGrid(_mapSystem.GetAllGrids(centcommComp.MapId), out centcommGrid))
             {
-                foreach (var grid in _mapSystem.GetAllGrids(centcommComp.MapId))
-                {
-                    if (grid.Owner.Valid && !Deleted(grid.Owner))
-                    {
-                        centcommGrid = grid.Owner;
-                        return true;
-                    }
-                }
+                return true;
+            }
+        }
+
+        // Если карта ЦК запущена самостоятельно (без MainStation + StationCentCommComponent), ищем станцию ЦК напрямую.
+        var stationQuery = EntityQueryEnumerator<StationDataComponent, MetaDataComponent>();
+        while (stationQuery.MoveNext(out _, out var stationData, out var meta))
+        {
+            if (meta.EntityPrototype?.ID != "NanotrasenCentralCommand")
+                continue;
+
+            if (TryPickBestCentCommGrid(stationData.Grids, out centcommGrid))
+                return true;
+        }
+
+        // Последний фолбэк для консоли ЦК на карте без инициализированных станционных компонентов.
+        if (console is { Valid: true } consoleUid &&
+            HasComp<ObrCentCommConsoleComponent>(consoleUid) &&
+            TryComp(consoleUid, out TransformComponent? consoleXform))
+        {
+            if (consoleXform.MapID != MapId.Nullspace &&
+                _mapSystem.MapExists(consoleXform.MapID) &&
+                TryPickBestCentCommGrid(_mapSystem.GetAllGrids(consoleXform.MapID), out centcommGrid))
+            {
+                return true;
+            }
+
+            if (consoleXform.GridUid is { Valid: true } consoleGrid && !Deleted(consoleGrid))
+            {
+                centcommGrid = consoleGrid;
+                return true;
             }
         }
 
         return false;
+    }
+
+    private bool TryPickBestCentCommGrid(IEnumerable<Entity<MapGridComponent>> grids, out EntityUid bestGrid)
+    {
+        bestGrid = EntityUid.Invalid;
+        var bestNonShuttle = false;
+        var bestArea = -1f;
+
+        foreach (var grid in grids)
+        {
+            EvaluateCentCommGridCandidate(grid.Owner, grid.Comp, ref bestGrid, ref bestNonShuttle, ref bestArea);
+        }
+
+        return bestGrid.Valid;
+    }
+
+    private bool TryPickBestCentCommGrid(IEnumerable<EntityUid> candidateUids, out EntityUid bestGrid)
+    {
+        bestGrid = EntityUid.Invalid;
+        var bestNonShuttle = false;
+        var bestArea = -1f;
+
+        foreach (var uid in candidateUids)
+        {
+            if (!TryComp<MapGridComponent>(uid, out var gridComp))
+                continue;
+
+            EvaluateCentCommGridCandidate(uid, gridComp, ref bestGrid, ref bestNonShuttle, ref bestArea);
+        }
+
+        return bestGrid.Valid;
+    }
+
+    private void EvaluateCentCommGridCandidate(
+        EntityUid uid,
+        MapGridComponent gridComp,
+        ref EntityUid bestGrid,
+        ref bool bestNonShuttle,
+        ref float bestArea)
+    {
+        if (!uid.Valid || Deleted(uid))
+            return;
+
+        // ShuttleSystem.OnGridInit вешает ShuttleComponent на все гриды по умолчанию, поэтому исключаем только явные шаттлы.
+        var nonShuttle = !HasComp<CentCommShuttleComponent>(uid) &&
+                         !HasComp<ObrCalledShuttleComponent>(uid);
+
+        var aabb = gridComp.LocalAABB;
+        var area = aabb.Width * aabb.Height;
+
+        // Не берём пристыкованный шаттл или мелкий обломок вместо основной базы ЦК.
+        if (!bestGrid.Valid ||
+            (nonShuttle && !bestNonShuttle) ||
+            (nonShuttle == bestNonShuttle && area > bestArea))
+        {
+            bestGrid = uid;
+            bestNonShuttle = nonShuttle;
+            bestArea = area;
+        }
     }
 
     /// <summary>
