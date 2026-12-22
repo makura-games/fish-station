@@ -2534,3 +2534,21 @@
     message: Исправлено отображение киборгов Mk2 версий в роботехнической консоли, теперь кнопки отключения/уничтожения видны и для них.
   id: 257
   url: https://github.com/makura-games/fish-station/pull/774
+- author: Pifagor
+  time: '2026-12-22T23:21:29.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Обновлены спрайты формы, фуражки и плаща офицера СК.
+  id: 258
+  url: https://github.com/makura-games/fish-station/pull/770
+- author: TiFeRi
+  time: '2026-12-22T23:22:36.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Возвращена, пропавшая из некоторых типов магазинов, категория лутбоксы.
+  - type: Fix
+    message: Возвращен лутбокс ящик суперприпасов нюкерам.
+  - type: Fix
+    message: Возвращен лутбокс ящик припасов агентам.
+  id: 259
+  url: https://github.com/makura-games/fish-station/pull/775
