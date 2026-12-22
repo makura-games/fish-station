@@ -54,6 +54,10 @@
     equippedPrefix: ""
   - type: Item
     heldPrefix: null
+  # FoldableClothing с первого родителя уже содержит open-префиксы, второй родитель их не перезапишет.
+  - type: FoldableClothing
+    foldedEquippedPrefix: ""
+    foldedHeldPrefix: null
   - type: Tag
     tags:
     - Vest
