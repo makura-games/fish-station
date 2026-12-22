@@ -8,7 +8,14 @@
     <LangVersion Condition="'$(LangVersion)' == ''">14</LangVersion>
     <IsPackable Condition="'$(IsPackable)' == ''">false</IsPackable>
     <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
+    <!-- Fish-edit - патч RobustToolbox до сборки ссылок проекта -->
+    <BuildDependsOn>ApplyFishEnginePatches;$(BuildDependsOn)</BuildDependsOn>
   </PropertyGroup>
+
+  <Target Name="ApplyFishEnginePatches">
+    <Exec Command="python3 &quot;$(MSBuildThisFileDirectory)..\Tools\_Fish\apply_engine_patches.py&quot;" Condition="'$(OS)' != 'Windows_NT'" />
+    <Exec Command="python &quot;$(MSBuildThisFileDirectory)..\Tools\_Fish\apply_engine_patches.py&quot;" Condition="'$(OS)' == 'Windows_NT'" />
+  </Target>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
