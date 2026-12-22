@@ -2500,3 +2500,37 @@
     description: Screenshot 2026-11-23 210429
   - url: https://github.com/user-attachments/assets/c332e6c1-ee58-4a7f-b081-7fd3bda7c058
     description: Screenshot 2026-11-23 210210
+- author: Kaiten
+  time: '2026-12-21T20:36:54.0000000+00:00'
+  changes:
+  - type: Add
+    message: Апстрим Санрайз (21.12.2026)
+  id: 254
+  url: https://github.com/makura-games/fish-station/pull/771
+- author: NekutGit
+  time: '2026-12-21T20:54:24.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлено 240мм осадное орудие "Шариданг", аналог орудия "Левиафан" для НаноТрейзен.
+  id: 255
+  url: https://github.com/makura-games/fish-station/pull/767
+- author: Pifagor
+  time: '2026-12-21T22:31:58.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Офицер СК больше не спавнится на ЦК из‑за отсутствия точки спавна на станции.
+  - type: Fix
+    message: Роли без Job/LateJoin маркера падают на крио/точки своей станции, а не на чужую карту.
+  - type: Fix
+    message: Cryo-fallback больше не использует ядро ИИ как точку для обычных ролей.
+  - type: Fix
+    message: Точки спавна офицера СК на Refinery и Packed перенесены в кабинет детектива.
+  id: 256
+  url: https://github.com/makura-games/fish-station/pull/773
+- author: NekutGit
+  time: '2026-12-22T11:11:52.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Исправлено отображение киборгов Mk2 версий в роботехнической консоли, теперь кнопки отключения/уничтожения видны и для них.
+  id: 257
+  url: https://github.com/makura-games/fish-station/pull/774
