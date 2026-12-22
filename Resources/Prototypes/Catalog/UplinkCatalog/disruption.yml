@@ -212,6 +212,13 @@
     whitelist:
       tags:
       - SyndieAgentUplink
+      # Fish-start возвращаем лутбоксы
+      - AssaultOpsUplink
+    blacklist:
+      tags:
+      - NukeOpsUplink
+      - LoneOpsUplink
+      # Fish-end
   - !type:BuyerWhitelistCondition
     blacklist:
       components:
