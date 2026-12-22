@@ -1226,3 +1226,11 @@
       - PowerCage
   - type: StaticPrice
     price: 28000
+
+- type: entity
+  id: FishShuttleGunLeviathanNanotrasen
+  parent: ShuttleGunLeviathan
+  suffix: Fish, Nanotrasen
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Weapons/Guns/Shuttleguns/Leviathan.rsi

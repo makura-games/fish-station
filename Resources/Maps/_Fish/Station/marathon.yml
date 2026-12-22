@@ -5,7 +5,7 @@ meta:
   forkId: fish_station
   forkVersion: 646628154ed6f6715919cc36cd2c588133307b3d
   time: 12/19/2026 15:18:04
-  entityCount: 29608
+  entityCount: 29609
 maps:
 - 1
 grids:
@@ -181855,6 +181855,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -42.5,32.5
+- proto: FishSpawnPointInvestigativeOfficer
+  entities:
+  - uid: 34817
+    components:
+    - type: Transform
+      parent: 2
+      pos: -42.5,31.5
 - proto: SpawnPointEngineerBorg
   entities:
   - uid: 21812
