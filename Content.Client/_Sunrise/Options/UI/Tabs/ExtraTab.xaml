@@ -2,7 +2,8 @@
                  xmlns:ui="clr-namespace:Content.Client.Options.UI"
                  xmlns:tabs1="clr-namespace:Content.Client._Sunrise.Options.UI.Tabs">
     <BoxContainer Orientation="Vertical">
-        <ScrollContainer VerticalExpand="True">
+        <!-- Fish-edit - горизонтальное растяжение как у остальных вкладок настроек -->
+        <ScrollContainer VerticalExpand="True" HorizontalExpand="True">
             <BoxContainer Orientation="Vertical" Margin="8 8 8 8">
 
                 <!-- Lobby -->

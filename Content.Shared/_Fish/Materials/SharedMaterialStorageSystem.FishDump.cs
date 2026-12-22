@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared._Fish.Qol;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Popups;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Stacks;
 using Content.Shared.Storage.Components;
 
@@ -14,6 +15,7 @@ public abstract partial class SharedMaterialStorageSystem
 {
     [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedPopupSystem _fishDumpPopup = default!;
+    [Dependency] private SharedPowerReceiverSystem _fishDumpPower = default!;
     [Dependency] private SharedStackSystem _fishDumpStack = default!;
 
     [SubscribeLocalEvent]
@@ -131,17 +133,35 @@ public abstract partial class SharedMaterialStorageSystem
             TryChangeMaterialAmount(machine, mat, vol * fit, machine.Comp);
 
         BeginMaterialInsertVisual(machine, composition);
+        if (TryComp<MaterialComponent>(toInsert, out var material))
+        {
+            var ev = new MaterialEntityInsertedEvent(material);
+            RaiseLocalEvent(machine, ref ev);
+        }
+
+        NotifyPartialMaterialInsert(user, toInsert, machine, fit);
         unitsMoved = fit;
         blockedByCapacity = true;
         return true;
     }
 
     /// <summary>
-    /// Сервер дополнительно проверяет питание. Клиент оставляет проверку серверу, как и одиночная вставка.
+    /// Сервер пишет звук и лог частичной вставки. Клиент этот шаг не выполняет.
+    /// </summary>
+    protected virtual void NotifyPartialMaterialInsert(
+        EntityUid user,
+        EntityUid toInsert,
+        Entity<MaterialStorageComponent> machine,
+        int unitsMoved)
+    {
+    }
+
+    /// <summary>
+    /// Питание проверяется и на клиенте, чтобы попап выгрузки не расходился с сервером.
     /// </summary>
     protected virtual bool HasMaterialInsertPower(EntityUid receiver)
     {
-        return true;
+        return _fishDumpPower.IsPowered(receiver);
     }
 
     private bool CanInsertMaterialUnits(Entity<MaterialStorageComponent> machine, PhysicalCompositionComponent composition, int units)

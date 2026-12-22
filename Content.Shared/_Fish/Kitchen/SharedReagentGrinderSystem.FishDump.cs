@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared._Fish.Qol;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Kitchen.Components;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
@@ -42,11 +43,19 @@ public abstract partial class SharedReagentGrinderSystem
         args.Handled = true;
         args.PlaySound = true;
 
+        if (IsActive(ent.AsNullable()))
+        {
+            _popupSystem.PopupEntity(Loc.GetString("fish-dump-grinder-nothing"), ent, args.User);
+            return;
+        }
+
         var moved = 0;
         var leftover = 0;
         foreach (var item in args.DumpQueue.ToArray())
         {
-            if (TerminatingOrDeleted(item) || !HasComp<ExtractableComponent>(item))
+            if (TerminatingOrDeleted(item)
+                || !HasComp<ExtractableComponent>(item)
+                || HasComp<UnremoveableComponent>(item))
             {
                 leftover++;
                 continue;

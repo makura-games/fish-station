@@ -1,5 +1,6 @@
 using Content.Server.Power.Components;
 using Content.Shared._Fish.Qol;
+using Content.Shared.Database;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Materials;
@@ -18,6 +19,18 @@ public sealed partial class MaterialStorageSystem
     protected override bool HasMaterialInsertPower(EntityUid receiver)
     {
         return !TryComp<ApcPowerReceiverComponent>(receiver, out var power) || power.Powered;
+    }
+
+    protected override void NotifyPartialMaterialInsert(
+        EntityUid user,
+        EntityUid toInsert,
+        Entity<MaterialStorageComponent> machine,
+        int unitsMoved)
+    {
+        _audio.PlayPvs(machine.Comp.InsertingSound, machine);
+        _adminLogger.Add(LogType.Action,
+            LogImpact.Low,
+            $"{ToPrettyString(user):player} inserted {unitsMoved} {ToPrettyString(toInsert):inserted} into {ToPrettyString(machine.Owner):receiver}");
     }
 
     /// <summary>

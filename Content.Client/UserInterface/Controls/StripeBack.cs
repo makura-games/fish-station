@@ -75,15 +75,18 @@ namespace Content.Client.UserInterface.Controls
 
             var padSize = HasMargins ? PadSize : 0;
 
-            if (HasTopEdge)
+            // Fish-start - слишком низкая полоса не должна давать Top > Bottom и ронять клиент
+            var topInset = HasTopEdge ? padSize + EdgeSize : 0;
+            var bottomInset = HasBottomEdge ? padSize + EdgeSize : 0;
+            if (finalSize.Y >= topInset + bottomInset)
             {
-                box += (0, padSize + EdgeSize, 0, 0);
-            }
+                if (HasTopEdge)
+                    box += (0, topInset, 0, 0);
 
-            if (HasBottomEdge)
-            {
-                box += (0, 0, 0, -(padSize + EdgeSize));
+                if (HasBottomEdge)
+                    box += (0, 0, 0, -bottomInset);
             }
+            // Fish-end
 
             foreach (var child in Children)
             {

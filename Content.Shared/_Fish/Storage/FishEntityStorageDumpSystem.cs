@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Shared._Fish.Qol;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Placeable;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
@@ -73,6 +74,9 @@ public sealed partial class FishEntityStorageDumpSystem : EntitySystem
     /// </summary>
     private bool CanDumpIntoOpenEntityStorage(EntityUid item, Entity<EntityStorageComponent> storage)
     {
+        if (HasComp<UnremoveableComponent>(item))
+            return false;
+
         var aabb = _lookup.GetAABBNoContainer(item, Vector2.Zero, 0);
         if (storage.Comp.MaxSize < aabb.Size.X || storage.Comp.MaxSize < aabb.Size.Y)
             return false;

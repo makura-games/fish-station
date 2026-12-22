@@ -3,6 +3,7 @@ using Content.Shared._Fish.Qol;
 using Content.Shared.Botany.Components;
 using Content.Shared.Botany.Items.Components;
 using Content.Shared.Botany.Traits.Components;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Storage.Components;
@@ -43,14 +44,18 @@ public sealed partial class SeedExtractorSystem
 
         foreach (var item in args.DumpQueue.ToArray())
         {
-            if (TerminatingOrDeleted(item) || !_produceQuery.TryComp(item, out var produce) || produce.PlantProtoId == null)
+            if (TerminatingOrDeleted(item)
+                || HasComp<UnremoveableComponent>(item)
+                || !_produceQuery.TryComp(item, out var produce)
+                || produce.PlantProtoId == null)
             {
                 leftover++;
                 continue;
             }
 
             EntityUid? snapshot = produce.PlantData;
-            if (_botany.TryGetPlantComponent<PlantTraitSeedlessComponent>(snapshot, produce.PlantProtoId, out _))
+            if (_botany.TryGetPlantComponent<PlantTraitSeedlessComponent>(snapshot, produce.PlantProtoId, out _)
+                || !_botany.TryGetPlantComponent<PlantDataComponent>(snapshot, produce.PlantProtoId, out var plantData))
             {
                 leftover++;
                 continue;
@@ -59,13 +64,11 @@ public sealed partial class SeedExtractorSystem
             PredictedQueueDel(item);
             moved++;
 
-            var random = SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(ent));
+            // Сид от плода, иначе все предметы в одной выгрузке получают одно и то же число семян.
+            var random = SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(item));
             var amount = ent.Comp.BaseSeeds.NextFloat(random);
             for (var i = 0; i < amount; i++)
-            {
-                if (_botany.TryGetPlantComponent<PlantDataComponent>(snapshot, produce.PlantProtoId, out var plantData))
-                    _botany.SpawnSeedPacket(plantData, produce.PlantProtoId.Value, snapshot, coords, args.User);
-            }
+                _botany.SpawnSeedPacket(plantData, produce.PlantProtoId.Value, snapshot, coords, args.User);
         }
 
         if (moved > 0)

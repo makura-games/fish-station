@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared._Fish.Qol;
 using Content.Server.Kitchen.Components;
 using Content.Server.Power.Components;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Item;
 using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
@@ -40,7 +41,9 @@ public sealed partial class MicrowaveSystem
         args.Handled = true;
         args.PlaySound = true;
 
-        if (!(TryComp<ApcPowerReceiverComponent>(ent, out var apc) && apc.Powered) || ent.Comp.Broken)
+        if (!(TryComp<ApcPowerReceiverComponent>(ent, out var apc) && apc.Powered)
+            || ent.Comp.Broken
+            || HasComp<ActiveMicrowaveComponent>(ent))
         {
             _popupSystem.PopupEntity(Loc.GetString("fish-dump-microwave-nothing"), ent, args.User);
             return;
@@ -50,7 +53,10 @@ public sealed partial class MicrowaveSystem
         var leftover = 0;
         foreach (var item in args.DumpQueue.ToArray())
         {
-            if (TerminatingOrDeleted(item) || !TryComp<ItemComponent>(item, out var itemComp))
+            if (TerminatingOrDeleted(item)
+                || !TryComp<ItemComponent>(item, out var itemComp)
+                || HasComp<UnremoveableComponent>(item)
+                || HasComp<StorageComponent>(item))
             {
                 leftover++;
                 continue;

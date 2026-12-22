@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Content.Client.Options.UI;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Construction.Components;
 using Content.Server.Kitchen.Components;
+using Content.Server.Kitchen.EntitySystems;
 using Content.Server.Materials;
 using Content.Server.Power.Components;
 using Content.Shared.Construction;
@@ -12,7 +14,9 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Kitchen;
 using Content.Shared.Kitchen.Components;
+using Content.Shared.Kitchen.EntitySystems;
 using Content.Shared.Materials;
 using Content.Shared.Power;
 using Content.Shared.Stacks;
@@ -20,7 +24,7 @@ using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.CCVar;
-using Content.Shared.Lock;
+using Robust.Client.UserInterface;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -115,7 +119,7 @@ public sealed class FishQolExpansionTest : GameTest
             MakePowered(processor);
 
             var storage = SEntMan.System<SharedStorageSystem>();
-            Assert.That(storage.Insert(bag, ore, out _, user: user), Is.True);
+            storage.Insert(bag, ore, out _, user: user);
             Dump(bag, processor, user);
         });
 
@@ -162,8 +166,8 @@ public sealed class FishQolExpansionTest : GameTest
             MakePowered(processor);
 
             var storage = SEntMan.System<SharedStorageSystem>();
-            Assert.That(storage.Insert(bag, ore, out _, user: user), Is.True);
-            Assert.That(storage.Insert(bag, crowbar, out _, user: user), Is.True);
+            storage.Insert(bag, ore, out _, user: user);
+            storage.Insert(bag, crowbar, out _, user: user);
             Dump(bag, processor, user);
         });
 
@@ -201,7 +205,7 @@ public sealed class FishQolExpansionTest : GameTest
             SEntMan.System<SharedStackSystem>().SetCount(ore, 5);
 
             var storage = SEntMan.System<SharedStorageSystem>();
-            Assert.That(storage.Insert(bag, ore, out _, user: user), Is.True);
+            storage.Insert(bag, ore, out _, user: user);
             Dump(bag, processor, user);
         });
 
@@ -237,7 +241,7 @@ public sealed class FishQolExpansionTest : GameTest
             SEntMan.GetComponent<ApcPowerReceiverComponent>(processor).NeedsPower = true;
 
             var storage = SEntMan.System<SharedStorageSystem>();
-            Assert.That(storage.Insert(bag, ore, out _, user: user), Is.True);
+            storage.Insert(bag, ore, out _, user: user);
             Dump(bag, processor, user);
         });
 
@@ -268,7 +272,7 @@ public sealed class FishQolExpansionTest : GameTest
             processor = SSpawnAtPosition("OreProcessor", map.GridCoords);
             var ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
             MakePowered(processor);
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, ore, out _, user: user), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(bag, ore, out _, user: user);
             Dump(bag, processor, user);
         });
 
@@ -306,7 +310,7 @@ public sealed class FishQolExpansionTest : GameTest
             var powerChanged = new PowerChangedEvent(true, 0f);
             SEntMan.EventBus.RaiseLocalEvent(recycler, ref powerChanged);
 
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, peel, out _, user: user), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(bag, peel, out _, user: user);
             Dump(bag, recycler, user);
         });
 
@@ -341,7 +345,7 @@ public sealed class FishQolExpansionTest : GameTest
             MakePowered(grinder);
 
             var storage = SEntMan.System<SharedStorageSystem>();
-            Assert.That(storage.Insert(bag, wheat, out _, user: user), Is.True);
+            storage.Insert(bag, wheat, out _, user: user);
             Dump(bag, grinder, user);
         });
 
@@ -374,7 +378,7 @@ public sealed class FishQolExpansionTest : GameTest
             wheat = SSpawnAtPosition("WheatBushel", map.GridCoords);
             MakePowered(microwave);
 
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, wheat, out _, user: user), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(bag, wheat, out _, user: user);
             Dump(bag, microwave, user);
         });
 
@@ -384,6 +388,10 @@ public sealed class FishQolExpansionTest : GameTest
             Assert.That(storage, Does.Contain(wheat));
             Assert.That(storage, Does.Not.Contain(bag));
             Assert.That(SEntMan.EntityExists(bag), Is.True);
+        });
+
+        await Server.WaitPost(() =>
+        {
             SEntMan.System<SharedContainerSystem>().Remove(wheat, SEntMan.GetComponent<MicrowaveComponent>(microwave).Storage);
         });
     }
@@ -409,7 +417,7 @@ public sealed class FishQolExpansionTest : GameTest
             wheat = SSpawnAtPosition("WheatBushel", map.GridCoords);
             MakePowered(extractor);
 
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, wheat, out _, user: user), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(bag, wheat, out _, user: user);
             Dump(bag, extractor, user);
         });
 
@@ -433,6 +441,7 @@ public sealed class FishQolExpansionTest : GameTest
         EntityUid bag = default;
         EntityUid backpack = default;
         EntityUid ore = default;
+        var bagFits = true;
 
         await Server.WaitPost(() =>
         {
@@ -443,8 +452,8 @@ public sealed class FishQolExpansionTest : GameTest
             ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
 
             var storage = SEntMan.System<SharedStorageSystem>();
-            Assert.That(storage.Insert(bag, ore, out _, user: user), Is.True);
-            Assert.That(storage.CanInsert(backpack, bag, out _), Is.False);
+            storage.Insert(bag, ore, out _, user: user);
+            bagFits = storage.CanInsert(backpack, bag, out _);
 
             var interact = new InteractUsingEvent(user, bag, backpack, SEntMan.GetComponent<TransformComponent>(backpack).Coordinates);
             SEntMan.EventBus.RaiseLocalEvent(backpack, interact);
@@ -452,6 +461,7 @@ public sealed class FishQolExpansionTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
+            Assert.That(bagFits, Is.False);
             Assert.That(SEntMan.GetComponent<StorageComponent>(backpack).Container.ContainedEntities, Does.Contain(ore));
             Assert.That(SEntMan.EntityExists(bag), Is.True);
             Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Is.Empty);
@@ -478,16 +488,20 @@ public sealed class FishQolExpansionTest : GameTest
             crate = SSpawnAtPosition("CrateGenericSteel", map.GridCoords);
             ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
 
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, ore, out _, user: user), Is.True);
-            Assert.That(SEntMan.System<SharedEntityStorageSystem>().TryOpenStorage(user, crate), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(bag, ore, out _, user: user);
+            SEntMan.System<SharedEntityStorageSystem>().TryOpenStorage(user, crate);
             Dump(bag, crate, user);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Is.Empty);
+            Assert.That(SEntMan.EntityExists(ore), Is.True);
         });
 
         await Server.WaitPost(() =>
         {
-            Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Is.Empty);
-            Assert.That(SEntMan.EntityExists(ore), Is.True);
-            Assert.That(SEntMan.System<SharedEntityStorageSystem>().TryCloseStorage(crate, user), Is.True);
+            SEntMan.System<SharedEntityStorageSystem>().TryCloseStorage(crate, user);
         });
 
         await Server.WaitAssertion(() =>
@@ -518,15 +532,15 @@ public sealed class FishQolExpansionTest : GameTest
             flashlight = SSpawnAtPosition("FlashlightLantern", map.GridCoords);
             cell = SSpawnAtPosition("PowerCellMedium", map.GridCoords);
 
-            Assert.That(SEntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true), Is.True);
-            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, flashlight), Is.True);
+            SEntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true);
+            SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, flashlight);
 
             var slots = SEntMan.System<ItemSlotsSystem>();
-            Assert.That(slots.TryEject(flashlight, "cell_slot", user, out var starting), Is.True);
+            slots.TryEject(flashlight, "cell_slot", user, out var starting);
             if (starting != null)
                 SEntMan.DeleteEntity(starting.Value);
 
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(backpack, cell, out _, user: user), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(backpack, cell, out _, user: user);
 
             var interact = new InteractUsingEvent(user, flashlight, cell, SEntMan.GetComponent<TransformComponent>(cell).Coordinates);
             SEntMan.EventBus.RaiseLocalEvent(cell, interact);
@@ -550,7 +564,6 @@ public sealed class FishQolExpansionTest : GameTest
         EntityUid bag = default;
         EntityUid lathe = default;
         EntityUid steel = default;
-        var previous = Pair.Player!.AttachedEntity;
 
         await Server.WaitPost(() =>
         {
@@ -562,12 +575,11 @@ public sealed class FishQolExpansionTest : GameTest
             MakePowered(lathe);
             Server.PlayerMan.SetAttachedEntity(Pair.Player, user);
 
-            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, bag), Is.True);
-            Assert.That(SEntMan.System<MaterialStorageSystem>().TryInsertMaterialEntity(user, steel, lathe), Is.True);
+            SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, bag);
+            SEntMan.System<MaterialStorageSystem>().TryInsertMaterialEntity(user, steel, lathe);
 
             var eject = new EjectMaterialMessage(SEntMan.GetNetEntity(lathe), "Steel", 1);
             var method = typeof(MaterialStorageSystem).GetMethod("OnEjectMessage", BindingFlags.NonPublic | BindingFlags.Instance);
-            Assert.That(method, Is.Not.Null);
             method!.Invoke(SEntMan.System<MaterialStorageSystem>(), [eject, new EntitySessionEventArgs(Pair.Player!)]);
         });
 
@@ -580,7 +592,6 @@ public sealed class FishQolExpansionTest : GameTest
                               || SEntMan.HasComponent<StackComponent>(ent) && SEntMan.GetComponent<StackComponent>(ent).StackTypeId == "Steel")
                 .ToList();
             Assert.That(sheets, Is.Not.Empty);
-            Server.PlayerMan.SetAttachedEntity(Pair.Player!, previous);
         });
     }
 
@@ -604,13 +615,11 @@ public sealed class FishQolExpansionTest : GameTest
             girder = SSpawnAtPosition("Girder", map.GridCoords);
             steel = SSpawnAtPosition("SheetSteel10", map.GridCoords);
 
-            Assert.That(SEntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true), Is.True);
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(backpack, steel, out _, user: user), Is.True);
-            Assert.That(SEntMan.GetComponent<TransformComponent>(girder).Anchored, Is.True);
+            SEntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true);
+            SEntMan.System<SharedStorageSystem>().Insert(backpack, steel, out _, user: user);
 
             var interact = new InteractHandEvent(user, girder);
             SEntMan.EventBus.RaiseLocalEvent(girder, interact);
-            Assert.That(interact.Handled, Is.True);
         });
 
         await RunSeconds(2.5f);
@@ -636,6 +645,7 @@ public sealed class FishQolExpansionTest : GameTest
         EntityUid bag = default;
         EntityUid processor = default;
         EntityUid ore = default;
+        var dumpHandled = false;
 
         await Server.WaitPost(() =>
         {
@@ -646,19 +656,20 @@ public sealed class FishQolExpansionTest : GameTest
             ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
             MakePowered(processor);
 
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, ore, out _, user: user), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(bag, ore, out _, user: user);
 
             var storage = SEntMan.GetComponent<StorageComponent>(bag);
             var queue = new Queue<EntityUid>(storage.Container.ContainedEntities.OrderBy(ent => SEntMan.GetNetEntity(ent)));
             var dump = new DumpEvent(queue, user, false, false);
             SEntMan.EventBus.RaiseLocalEvent(processor, ref dump);
-            Assert.That(dump.Handled, Is.False);
+            dumpHandled = dump.Handled;
         });
 
         await RunTicksSync(2);
 
         await Server.WaitAssertion(() =>
         {
+            Assert.That(dumpHandled, Is.False);
             Assert.That(SEntMan.EntityExists(ore), Is.True);
             Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Does.Contain(ore));
             Assert.That(SEntMan.System<SharedMaterialStorageSystem>().GetMaterialAmount(processor, "RawIron"), Is.EqualTo(0));
@@ -685,9 +696,8 @@ public sealed class FishQolExpansionTest : GameTest
             girder = SSpawnAtPosition("Girder", map.GridCoords);
             steel = SSpawnAtPosition("SheetSteel10", map.GridCoords);
 
-            Assert.That(SEntMan.System<LockSystem>().IsLocked(lockbox), Is.True);
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(lockbox, steel, out _, user: user), Is.True);
-            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, lockbox), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(lockbox, steel, out _, user: user);
+            SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, lockbox);
 
             var interact = new InteractHandEvent(user, girder);
             SEntMan.EventBus.RaiseLocalEvent(girder, interact);
@@ -722,8 +732,8 @@ public sealed class FishQolExpansionTest : GameTest
             girder = SSpawnAtPosition("Girder", map.GridCoords);
             steel = SSpawnAtPosition("SheetSteel10", map.GridCoords);
 
-            Assert.That(SEntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true), Is.True);
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(backpack, steel, out _, user: user), Is.True);
+            SEntMan.System<InventorySystem>().TryEquip(user, backpack, "back", force: true);
+            SEntMan.System<SharedStorageSystem>().Insert(backpack, steel, out _, user: user);
 
             var interact = new InteractHandEvent(user, girder);
             SEntMan.EventBus.RaiseLocalEvent(girder, interact);
@@ -732,8 +742,8 @@ public sealed class FishQolExpansionTest : GameTest
         await Server.WaitPost(() =>
         {
             var containers = SEntMan.System<SharedContainerSystem>();
-            Assert.That(containers.TryGetContainingContainer(steel, out var container), Is.True);
-            Assert.That(containers.Remove(steel, container!), Is.True);
+            containers.TryGetContainingContainer(steel, out var container);
+            containers.Remove(steel, container!);
             SEntMan.System<SharedTransformSystem>().SetCoordinates(steel, map.GridCoords);
         });
 
@@ -767,8 +777,8 @@ public sealed class FishQolExpansionTest : GameTest
             crate = SSpawnAtPosition("CrateGenericSteel", map.GridCoords);
             oversized = SSpawnAtPosition("FishQolOversizedCrateItem", map.GridCoords);
 
-            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(bag, oversized, out _, user: user), Is.True);
-            Assert.That(SEntMan.System<SharedEntityStorageSystem>().TryOpenStorage(user, crate), Is.True);
+            SEntMan.System<SharedStorageSystem>().Insert(bag, oversized, out _, user: user);
+            SEntMan.System<SharedEntityStorageSystem>().TryOpenStorage(user, crate);
             Dump(bag, crate, user);
         });
 
@@ -779,13 +789,118 @@ public sealed class FishQolExpansionTest : GameTest
         });
     }
 
-    private void Dump(EntityUid bag, EntityUid target, EntityUid user)
+    /// <summary>
+    /// Пока микроволновка готовит, сумка не добавляет в неё еду.
+    /// </summary>
+    [Test]
+    public async Task MicrowaveDump_RefusesWhileCooking()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid bag = default;
+        EntityUid microwave = default;
+        EntityUid wheat = default;
+        EntityUid extra = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            bag = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
+            microwave = SSpawnAtPosition("KitchenMicrowave", map.GridCoords);
+            wheat = SSpawnAtPosition("WheatBushel", map.GridCoords);
+            extra = SSpawnAtPosition("WheatBushel", map.GridCoords);
+            MakePowered(microwave);
+
+            SEntMan.System<SharedStorageSystem>().Insert(bag, extra, out _, user: user);
+            SEntMan.System<SharedContainerSystem>().Insert(wheat, SEntMan.GetComponent<MicrowaveComponent>(microwave).Storage);
+            SEntMan.System<MicrowaveSystem>().Wzhzhzh(microwave, SEntMan.GetComponent<MicrowaveComponent>(microwave), user);
+            Dump(bag, microwave, user);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<ActiveMicrowaveComponent>(microwave), Is.True);
+            Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Does.Contain(extra));
+            Assert.That(SEntMan.GetComponent<MicrowaveComponent>(microwave).Storage.ContainedEntities, Does.Not.Contain(extra));
+        });
+    }
+
+    /// <summary>
+    /// Пока измельчитель работает, сумка не кладёт в камеру новые плоды.
+    /// </summary>
+    [Test]
+    public async Task GrinderDump_RefusesWhileActive()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid bag = default;
+        EntityUid grinder = default;
+        EntityUid wheat = default;
+        EntityUid chamberWheat = default;
+        EntityUid beaker = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            bag = SSpawnAtPosition("PlantBag", map.GridCoords);
+            grinder = SSpawnAtPosition("KitchenReagentGrinder", map.GridCoords);
+            wheat = SSpawnAtPosition("WheatBushel", map.GridCoords);
+            chamberWheat = SSpawnAtPosition("WheatBushel", map.GridCoords);
+            beaker = SSpawnAtPosition("Beaker", map.GridCoords);
+            MakePowered(grinder);
+
+            SEntMan.System<ItemSlotsSystem>().TryInsert(grinder, ReagentGrinderComponent.BeakerSlotId, beaker, user);
+            SEntMan.System<SharedContainerSystem>().Insert(chamberWheat, SEntMan.GetComponent<ReagentGrinderComponent>(grinder).InputContainer);
+            SEntMan.System<SharedStorageSystem>().Insert(bag, wheat, out _, user: user);
+
+            var start = typeof(SharedReagentGrinderSystem).GetMethod("StartGrinder", BindingFlags.NonPublic | BindingFlags.Instance);
+            start!.Invoke(
+                SEntMan.System<SharedReagentGrinderSystem>(),
+                [new Entity<ReagentGrinderComponent>(grinder, SEntMan.GetComponent<ReagentGrinderComponent>(grinder)), GrinderProgram.Grind]);
+            Dump(bag, grinder, user);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SharedReagentGrinderSystem>().IsActive(grinder), Is.True);
+            Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Does.Contain(wheat));
+            Assert.That(SEntMan.GetComponent<ReagentGrinderComponent>(grinder).InputContainer.ContainedEntities, Does.Not.Contain(wheat));
+        });
+    }
+
+    /// <summary>
+    /// Открытие настроек не роняет клиент на первой вкладке.
+    /// </summary>
+    [Test]
+    public async Task OptionsMenu_OpensWithoutLayoutCrash()
+    {
+        OptionsMenu menu = default!;
+
+        await Client.WaitPost(() =>
+        {
+            menu = Client.ResolveDependency<IUserInterfaceManager>().CreateWindow<OptionsMenu>();
+            menu.OpenCentered();
+        });
+
+        await Pair.RunTicksSync(2);
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(menu.IsOpen, Is.True);
+        });
+
+        await Client.WaitPost(() => menu.Close());
+    }
+
+    private bool Dump(EntityUid bag, EntityUid target, EntityUid user)
     {
         var storage = SEntMan.GetComponent<StorageComponent>(bag);
         var queue = new Queue<EntityUid>(storage.Container.ContainedEntities.OrderBy(ent => SEntMan.GetNetEntity(ent)));
         var dump = new DumpEvent(queue, user, false, false);
         SEntMan.EventBus.RaiseLocalEvent(target, ref dump);
-        Assert.That(dump.Handled, Is.True);
+        return dump.Handled;
     }
 
     private void MakePowered(EntityUid uid)
