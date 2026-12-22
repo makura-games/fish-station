@@ -1,21 +1,32 @@
+using System.Numerics;
 using Content.Client._Starlight;
+using Content.Client.Eye;
+using Content.Client.SurveillanceCamera;
 using Content.Shared._Fish.ObrNadzor;
+using Content.Shared.DeviceNetwork;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using static Content.Shared.Pinpointer.SharedNavMapSystem;
+using Robust.Client.UserInterface.CustomControls;
+using Robust.Shared.Prototypes;
 
 namespace Content.Client._Fish.ObrNadzor;
 
 [UsedImplicitly]
 public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
 {
+    private readonly ObrNadzorCameraEyeSystem _cameraEyeSystem;
+    private readonly SurveillanceCameraMonitorSystem _cameraMonitorSystem;
+
     private ObrNadzorWindow? _window;
-    private ObrNadzorConfirmWindow? _confirm;
-    private int? _station;
+    private DefaultWindow? _confirm;
+    private int? _selectedStationId;
+    private EntityUid? _currentCamera;
 
     public ObrNadzorBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
+        _cameraEyeSystem = EntMan.System<ObrNadzorCameraEyeSystem>();
+        _cameraMonitorSystem = EntMan.System<SurveillanceCameraMonitorSystem>();
     }
 
     protected override void Open()
@@ -33,14 +44,32 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
     private void Update(ObrNadzorBuiState state)
     {
         TryInitWindow();
-        RefreshUI(state);
+        if (_window == null)
+            return;
 
-        if (state.Observing || state.SessionActive)
-            View(ViewType.Control, state);
-        else if (_station != null)
-            View(ViewType.Beacons, state);
+        _window.SetupPanel.Visible = !state.SessionActive;
+        _window.SessionPanel.Visible = state.SessionActive;
+
+        if (!state.SessionActive)
+        {
+            ClearActiveCamera();
+            _window.SetTargetGrid(null);
+            _window.Title = Loc.GetString("obr-nadzor-window-title");
+            RefreshStationList(state);
+            return;
+        }
+
+        _window.Title = Loc.GetString("obr-nadzor-window-station", ("station", state.TargetStationName));
+        _window.SessionStationLabel.Text = Loc.GetString("obr-nadzor-window-station", ("station", state.TargetStationName));
+
+        var targetGrid = state.TargetGrid != null ? EntMan.GetEntity(state.TargetGrid) : (EntityUid?) null;
+        if (targetGrid != null && EntMan.EntityExists(targetGrid.Value))
+            _window.SetTargetGrid(targetGrid.Value);
         else
-            View(ViewType.Stations, state);
+            _window.SetTargetGrid(null);
+
+        UpdateCameraFeed(state);
+        _window.UpdateCrewState(state.CrewSensors, state.HasCrewServer);
     }
 
     private void TryInitWindow()
@@ -51,131 +80,187 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
         _window = this.CreateWindow<ObrNadzorWindow>();
         _window.Title = Loc.GetString("obr-nadzor-window-title");
 
-        _window.StationsButton.OnPressed += _ =>
-        {
-            _station = null;
-            if (State is ObrNadzorBuiState state)
-                View(ViewType.Stations, state);
-        };
-
-        _window.BeaconsButton.OnPressed += _ =>
-        {
-            if (State is ObrNadzorBuiState state)
-                View(ViewType.Beacons, state);
-        };
-
-        _window.ControlButton.OnPressed += _ =>
-        {
-            if (State is ObrNadzorBuiState state)
-                View(ViewType.Control, state);
-        };
-
         _window.TakeoverButton.OnPressed += _ => OpenConfirm();
-        _window.StopObserveButton.OnPressed += _ => SendMessage(new ObrNadzorStopObserveBuiMsg());
         _window.ReleaseButton.OnPressed += _ => SendMessage(new ObrNadzorReleaseSessionBuiMsg());
+
+        _window.CameraSelected += OnCameraSelected;
+        _window.SubnetOpened += OnSubnetOpened;
+        _window.CameraRefresh += OnRefresh;
+        _window.SubnetRefresh += OnRefresh;
+        _window.CameraSwitchTimer += OnCameraSwitchTimer;
+        _window.CameraDisconnect += OnCameraDisconnect;
     }
 
-    private void OpenConfirm()
-    {
-        _confirm?.Close();
-        _confirm = new ObrNadzorConfirmWindow();
-        _confirm.ConfirmText.SetMessage(Loc.GetString("obr-nadzor-confirm-text"));
-        _confirm.CancelButton.OnPressed += _ => _confirm.Close();
-        _confirm.ConfirmButton.OnPressed += _ =>
-        {
-            SendMessage(new ObrNadzorTakeoverBuiMsg());
-            _confirm.Close();
-        };
-        _confirm.OpenCentered();
-    }
-
-    private void OnStationPressed(int station, List<NavMapBeacon> beacons)
-    {
-        if (_window == null)
-            return;
-
-        _window.Beacons.RemoveAllChildren();
-        _station = station;
-
-        foreach (var beacon in beacons)
-        {
-            var beaconButton = new ChoiceControl();
-            beaconButton.Set(beacon.Text ?? Loc.GetString("obr-nadzor-ui-unnamed-beacon"), null);
-            beaconButton.Button.Modulate = beacon.Color;
-            beaconButton.Button.OnPressed += _ =>
-            {
-                SendMessage(new ObrNadzorBeaconChosenBuiMsg
-                {
-                    Beacon = beacon,
-                    StationId = station,
-                });
-            };
-            _window.Beacons.AddChild(beaconButton);
-        }
-
-        if (State is ObrNadzorBuiState state)
-            View(ViewType.Beacons, state);
-    }
-
-    private void RefreshUI(ObrNadzorBuiState state)
+    private void RefreshStationList(ObrNadzorBuiState state)
     {
         if (_window == null)
             return;
 
         _window.Stations.RemoveAllChildren();
 
-        // Станция пропала из whitelist/стейта — сбрасываем маяки, иначе останется мусор в UI.
-        if (_station != null && !state.Stations.ContainsKey(_station.Value))
+        if (_selectedStationId != null && !state.Stations.ContainsKey(_selectedStationId.Value))
+            _selectedStationId = null;
+
+        if (_selectedStationId == null && state.Stations.Count == 1)
         {
-            _station = null;
-            _window.Beacons.RemoveAllChildren();
+            foreach (var key in state.Stations.Keys)
+            {
+                _selectedStationId = key;
+                break;
+            }
         }
 
-        foreach (var station in state.Stations)
+        foreach (var (stationId, stationInfo) in state.Stations)
         {
             var stationButton = new ChoiceControl();
-            stationButton.Set(station.Value.Name, null);
-            stationButton.Button.OnPressed += _ => OnStationPressed(station.Key, station.Value.Beacons);
+            stationButton.Set(stationInfo.Name, null);
+            stationButton.Button.Pressed = _selectedStationId == stationId;
+            stationButton.Button.OnPressed += _ =>
+            {
+                _selectedStationId = stationId;
+                if (State is ObrNadzorBuiState current)
+                    RefreshStationList(current);
+            };
             _window.Stations.AddChild(stationButton);
-
-            if (station.Key == _station)
-                OnStationPressed(station.Key, station.Value.Beacons);
         }
 
-        _window.TakeoverButton.Disabled = !state.Observing || state.SessionActive;
-        _window.StopObserveButton.Disabled = !state.Observing;
-        _window.ReleaseButton.Disabled = !state.SessionActive;
-        _window.ControlStatus.Text = state.SessionActive
-            ? Loc.GetString("obr-nadzor-status-session")
-            : state.Observing
-                ? Loc.GetString("obr-nadzor-status-observing")
-                : Loc.GetString("obr-nadzor-status-idle");
+        _window.TakeoverButton.Disabled = _selectedStationId == null;
+        _window.SetupStatus.Text = _selectedStationId != null && state.Stations.TryGetValue(_selectedStationId.Value, out var selected)
+            ? Loc.GetString("obr-nadzor-status-station-selected", ("station", selected.Name))
+            : Loc.GetString("obr-nadzor-status-idle");
     }
 
-    private void View(ViewType type, ObrNadzorBuiState state)
+    private void UpdateCameraFeed(ObrNadzorBuiState state)
     {
         if (_window == null)
             return;
 
-        _window.Stations.Visible = type == ViewType.Stations;
-        _window.Beacons.Visible = type == ViewType.Beacons;
-        _window.ControlPanel.Visible = type == ViewType.Control;
-
-        _window.BeaconsButton.Disabled = _station == null && !state.Observing;
-        _window.Title = type switch
+        var active = state.ActiveCamera != null ? EntMan.GetEntity(state.ActiveCamera) : (EntityUid?) null;
+        if (active == null || !EntMan.EntityExists(active.Value))
         {
-            ViewType.Beacons when _station != null && state.Stations.TryGetValue(_station.Value, out var station)
-                => Loc.GetString("obr-nadzor-window-station", ("station", station.Name)),
-            ViewType.Control => Loc.GetString("obr-nadzor-window-control"),
-            _ => Loc.GetString("obr-nadzor-window-title"),
-        };
+            ClearActiveCamera();
+            _window.UpdateCameraState(null, state.Subnets, state.ActiveCameraAddress, state.ActiveSubnet, state.Cameras);
+            return;
+        }
+
+        if (_currentCamera == null)
+        {
+            _cameraEyeSystem.AcquireCameraEye(Owner, active.Value);
+            _currentCamera = active;
+        }
+        else if (_currentCamera != active)
+        {
+            _cameraEyeSystem.ReleaseCameraEye(Owner, _currentCamera.Value);
+            _cameraEyeSystem.AcquireCameraEye(Owner, active.Value);
+            _currentCamera = active;
+        }
+
+        if (EntMan.TryGetComponent<EyeComponent>(active.Value, out var eye))
+            _window.UpdateCameraState(eye.Eye, state.Subnets, state.ActiveCameraAddress, state.ActiveSubnet, state.Cameras);
+        else
+            _window.UpdateCameraState(null, state.Subnets, state.ActiveCameraAddress, state.ActiveSubnet, state.Cameras);
     }
 
-    private enum ViewType : byte
+    private void ClearActiveCamera()
     {
-        Stations,
-        Beacons,
-        Control,
+        if (_currentCamera == null)
+            return;
+
+        _cameraMonitorSystem.RemoveTimer(Owner);
+        _cameraEyeSystem.ReleaseCameraEye(Owner, _currentCamera.Value);
+        _currentCamera = null;
+    }
+
+    private void OpenConfirm()
+    {
+        if (_selectedStationId is not { } stationId)
+            return;
+
+        _confirm?.Close();
+
+        var confirmText = new RichTextLabel
+        {
+            HorizontalExpand = true,
+            VerticalExpand = true,
+        };
+        confirmText.SetMessage(Loc.GetString("obr-nadzor-confirm-text"));
+
+        var cancelButton = new Button
+        {
+            Text = Loc.GetString("obr-nadzor-confirm-cancel"),
+            HorizontalExpand = true,
+            StyleClasses = { "OpenRight" },
+        };
+
+        var confirmButton = new Button
+        {
+            Text = Loc.GetString("obr-nadzor-confirm-ok"),
+            HorizontalExpand = true,
+            StyleClasses = { "Caution", "OpenLeft" },
+        };
+
+        var confirm = new DefaultWindow
+        {
+            Title = Loc.GetString("obr-nadzor-confirm-title"),
+            MinSize = new Vector2(400, 180),
+            SetWidth = 460,
+            MaxWidth = 520,
+        };
+
+        confirm.Contents.AddChild(new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            Margin = new Thickness(12),
+            Children =
+            {
+                confirmText,
+                new BoxContainer
+                {
+                    Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                    HorizontalExpand = true,
+                    Margin = new Thickness(0, 16, 0, 0),
+                    Children = { cancelButton, confirmButton },
+                },
+            },
+        });
+
+        cancelButton.OnPressed += _ => confirm.Close();
+        confirmButton.OnPressed += _ =>
+        {
+            SendMessage(new ObrNadzorTakeoverBuiMsg(stationId));
+            confirm.Close();
+        };
+
+        _confirm = confirm;
+        confirm.OpenCentered();
+    }
+
+    private void OnCameraSelected(string address, ProtoId<DeviceFrequencyPrototype>? subnet)
+    {
+        SendMessage(new ObrNadzorSwitchCameraBuiMsg(address, subnet));
+    }
+
+    private void OnSubnetOpened(ProtoId<DeviceFrequencyPrototype> subnet)
+    {
+        SendMessage(new ObrNadzorSelectSubnetBuiMsg(subnet));
+    }
+
+    private void OnCameraSwitchTimer()
+    {
+        if (_window != null)
+            _cameraMonitorSystem.AddTimer(Owner, _window.OnSwitchTimerComplete);
+    }
+
+    private void OnRefresh()
+    {
+        SendMessage(new ObrNadzorRefreshBuiMsg());
+    }
+
+    private void OnCameraDisconnect()
+    {
+        SendMessage(new ObrNadzorDisconnectCameraBuiMsg());
     }
 
     protected override void Dispose(bool disposing)
@@ -185,7 +270,64 @@ public sealed class ObrNadzorBoundUserInterface : BoundUserInterface
         if (!disposing)
             return;
 
+        ClearActiveCamera();
         _confirm?.Close();
         _window = null;
+    }
+}
+
+/// <summary>
+/// Учёт открытых окон консоли надзора для одной камеры, чтобы закрытие одного окна
+/// не снимало клиентскую интерполяцию глаза, пока камеру показывает другое окно.
+/// </summary>
+public sealed partial class ObrNadzorCameraEyeSystem : EntitySystem
+{
+    [Dependency] private EyeLerpingSystem _eyeLerping = default!;
+
+    private readonly Dictionary<EntityUid, HashSet<EntityUid>> _cameraLeases = new();
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _cameraLeases.Clear();
+    }
+
+    public void AcquireCameraEye(EntityUid consoleOwner, EntityUid camera)
+    {
+        if (!Exists(camera))
+            return;
+
+        if (!_cameraLeases.TryGetValue(camera, out var owners))
+        {
+            owners = new HashSet<EntityUid>();
+            _cameraLeases[camera] = owners;
+        }
+        else
+        {
+            owners.RemoveWhere(id => !Exists(id) || Terminating(id));
+        }
+
+        var hadOwners = owners.Count > 0;
+        owners.Add(consoleOwner);
+
+        if (!hadOwners || !HasComp<LerpingEyeComponent>(camera))
+            _eyeLerping.AddEye(camera);
+    }
+
+    public void ReleaseCameraEye(EntityUid consoleOwner, EntityUid camera)
+    {
+        if (!_cameraLeases.TryGetValue(camera, out var owners))
+            return;
+
+        owners.Remove(consoleOwner);
+        owners.RemoveWhere(id => !Exists(id) || Terminating(id));
+
+        if (owners.Count > 0)
+            return;
+
+        _cameraLeases.Remove(camera);
+
+        if (Exists(camera))
+            _eyeLerping.RemoveEye(camera);
     }
 }

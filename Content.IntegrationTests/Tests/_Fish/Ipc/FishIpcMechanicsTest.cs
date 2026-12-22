@@ -83,7 +83,8 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
             charged = CellCharge(ipc);
         });
 
-        await RunSeconds(2);
+        // UpdateInterval = 1s в FishIpcPowerSystem; 3s гарантируют ≥2 списания при любой фазе _accumulator из пула.
+        await RunSeconds(3);
 
         await Server.WaitAssertion(() =>
         {
@@ -92,7 +93,7 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
         });
 
         await Server.WaitPost(() => SetCellCharge(ipc, 0f));
-        await RunSeconds(0.5f);
+        await RunSeconds(1.1f);
 
         await Server.WaitAssertion(() =>
         {
@@ -101,7 +102,7 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
         });
 
         await Server.WaitPost(() => SetCellCharge(ipc, 720f));
-        await RunSeconds(0.5f);
+        await RunSeconds(1.1f);
 
         await Server.WaitAssertion(() =>
         {

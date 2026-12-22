@@ -8,7 +8,7 @@ public sealed partial class ObrNadzorSystem
 {
     private void OnTakeoverMsg(Entity<ObrNadzorConsoleComponent> ent, ref ObrNadzorTakeoverBuiMsg args)
     {
-        TryStartTakeover(ent, args.Actor);
+        TryStartTakeover(ent, args.Actor, args.StationId);
     }
 
     private void OnReleaseMsg(Entity<ObrNadzorConsoleComponent> ent, ref ObrNadzorReleaseSessionBuiMsg args)
@@ -64,24 +64,9 @@ public sealed partial class ObrNadzorSystem
         EndSession((ent.Comp.Console, console));
     }
 
-    private void OnEyeTerminating(Entity<ObrNadzorEyeComponent> ent, ref EntityTerminatingEvent args)
-    {
-        if (!_consoleQuery.TryComp(ent.Comp.Console, out var console))
-            return;
-
-        if (console.RemoteEntity == null || !TryGetEntity(console.RemoteEntity, out var eye) || eye != ent.Owner)
-            return;
-
-        // Глаз уже удаляется — EndSession не должен QueueDel его повторно.
-        console.RemoteEntity = null;
-        Dirty(ent.Comp.Console, console);
-
-        EndSession((ent.Comp.Console, console));
-    }
-
     public bool CanReleaseSession(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
     {
-        if (ent.Comp.RemoteEntity == null)
+        if (!ent.Comp.SessionActive)
             return false;
 
         // Снять контроль: сам оператор, либо другой с доступом ЦК (без записи в журнал доступа на этапе проверки).
@@ -100,23 +85,20 @@ public sealed partial class ObrNadzorSystem
             _access.LogAccess((ent.Owner, reader), actor);
         }
 
-        EndSession(ent);
+        EndSession(ent, clearOversightLevel: true);
         return true;
     }
 
     public bool CanStartTakeover(
         Entity<ObrNadzorConsoleComponent> ent,
         EntityUid actor,
-        out EntityUid beacon,
+        int stationId,
         [NotNullWhen(true)] out EntityUid? station,
-        out bool invalidBeacon,
         bool quiet = false)
     {
-        beacon = default;
         station = null;
-        invalidBeacon = false;
 
-        if (ent.Comp.RemoteEntity != null)
+        if (ent.Comp.SessionActive)
         {
             if (!quiet)
                 _popup.PopupEntity(Loc.GetString("obr-nadzor-session-active"), actor, actor);
@@ -133,16 +115,6 @@ public sealed partial class ObrNadzorSystem
             return false;
         }
 
-        // Не затираем чужой relay, overlay ИИ или активную цель глаза у оператора.
-        if (_relayQuery.HasComp(actor)
-            || _stationAiOverlayQuery.HasComp(actor)
-            || (_eyeQuery.TryComp(actor, out var eyeComp) && eyeComp.Target != null))
-        {
-            if (!quiet)
-                _popup.PopupEntity(Loc.GetString("obr-nadzor-operator-busy"), actor, actor);
-            return false;
-        }
-
         if (!HasConsoleAccess(ent, actor))
         {
             if (!quiet)
@@ -150,45 +122,20 @@ public sealed partial class ObrNadzorSystem
             return false;
         }
 
-        if (ent.Comp.Opener != actor || ent.Comp.TargetBeacon is not { } targetBeacon)
-        {
-            if (!quiet)
-                _popup.PopupEntity(Loc.GetString("obr-nadzor-need-observe"), actor, actor);
-            return false;
-        }
-
-        beacon = targetBeacon;
-        if (!TryValidateBeacon(ent, beacon, out station))
+        if (!TryResolveWhitelistedStation(ent, stationId, out station))
         {
             if (!quiet)
                 _popup.PopupEntity(Loc.GetString("obr-nadzor-no-station"), actor, actor);
-            invalidBeacon = true;
-            return false;
-        }
-
-        if (ent.Comp.TargetStation == null || station != ent.Comp.TargetStation)
-        {
-            if (!quiet)
-                _popup.PopupEntity(Loc.GetString("obr-nadzor-beacon-station-changed"), actor, actor);
-            invalidBeacon = true;
             return false;
         }
 
         return true;
     }
 
-    public bool TryStartTakeover(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor)
+    public bool TryStartTakeover(Entity<ObrNadzorConsoleComponent> ent, EntityUid actor, int stationId)
     {
-        if (!CanStartTakeover(ent, actor, out var beacon, out var station, out var invalidBeacon))
-        {
-            if (invalidBeacon)
-            {
-                ClearTargeting(ent);
-                RefreshUiState(ent);
-            }
-
+        if (!CanStartTakeover(ent, actor, stationId, out var station))
             return false;
-        }
 
         // Если код "Надзор" ещё не введён — сразу проигрываем nadzor.ogg и запускаем блэкаут, а сам код "Надзор" введётся с задержкой после окончания блэкаута.
         if (!_alertLevel.IsLevelActive(station.Value, ent.Comp.OversightAlertLevel))
@@ -203,13 +150,6 @@ public sealed partial class ObrNadzorSystem
                 ent.Comp.OversightDelay);
         }
 
-        var eye = SpawnAtPosition(ent.Comp.RemoteEntityProto, Transform(beacon).Coordinates);
-        ent.Comp.RemoteEntity = GetNetEntity(eye);
-
-        var marker = EnsureComp<ObrNadzorEyeComponent>(eye);
-        marker.Console = ent.Owner;
-        Dirty(eye, marker);
-
         var session = EnsureComp<ObrNadzorSessionComponent>(actor);
         session.Console = ent.Owner;
         session.Ending = false;
@@ -218,33 +158,43 @@ public sealed partial class ObrNadzorSystem
         session.ReleaseAction = actionUid;
         Dirty(actor, session);
 
-        AddVirtualItems(actor, ent.Owner);
-        SetEye(actor, eye, ent);
+        GrantRadioInterception(actor, station.Value, ent);
 
+        ent.Comp.SessionActive = true;
         ent.Comp.OperatorBody = actor;
-        ent.Comp.Opener = null;
         ent.Comp.TargetStation = station;
+        ent.Comp.ActiveSubnet = null;
+        ent.Comp.ActiveCamera = null;
+        ent.Comp.ActiveCameraAddress = string.Empty;
         Dirty(ent);
+
+        SyncOpenUiViewers(ent);
         RefreshUiState(ent);
         return true;
     }
 
-    private void EndSession(Entity<ObrNadzorConsoleComponent> ent, bool fromSession = false)
+    private void EndSession(
+        Entity<ObrNadzorConsoleComponent> ent,
+        bool fromSession = false,
+        bool clearOversightLevel = false)
     {
         var body = ent.Comp.OperatorBody;
-        var remote = ent.Comp.RemoteEntity;
+        var targetStation = ent.Comp.TargetStation;
+        var oversightLevel = ent.Comp.OversightAlertLevel;
 
-        // Идемпотентность: повторный вызов (eye terminate / session shutdown) — no-op.
-        if (body == null && remote == null && ent.Comp.Opener == null && ent.Comp.TargetBeacon == null)
+        // Идемпотентность: повторный вызов — no-op.
+        if (!ent.Comp.SessionActive && body == null && targetStation == null && ent.Comp.ActiveViewers.Count == 0)
             return;
 
         if (body != null && Exists(body.Value) && _sessionQuery.TryComp(body.Value, out var session))
             session.Ending = true;
 
+        DisconnectCamera(ent, refreshUi: false);
+        ClearAllViewers(ent);
+
         if (body != null && Exists(body.Value))
         {
-            RemoveEye(body.Value);
-            _virtualItem.DeleteInHandsMatching(body.Value, ent.Owner);
+            RevokeRadioInterception(body.Value);
 
             if (_sessionQuery.TryComp(body.Value, out var sessionComp))
             {
@@ -259,15 +209,20 @@ public sealed partial class ObrNadzorSystem
             }
         }
 
-        ent.Comp.RemoteEntity = null;
+        ent.Comp.SessionActive = false;
         ent.Comp.OperatorBody = null;
-        ent.Comp.Opener = null;
-        ent.Comp.TargetBeacon = null;
         ent.Comp.TargetStation = null;
+        ent.Comp.ActiveSubnet = null;
+        ent.Comp.ActiveCamera = null;
+        ent.Comp.ActiveCameraAddress = string.Empty;
         Dirty(ent);
 
-        if (remote != null && TryGetEntity(remote, out var eye) && Exists(eye.Value))
-            QueueDel(eye.Value);
+        if (clearOversightLevel
+            && targetStation != null
+            && !HasOtherActiveConsoleOnStation(ent.Owner, targetStation.Value))
+        {
+            ReleaseStationOversight(targetStation.Value, oversightLevel);
+        }
 
         if (body != null && Exists(body.Value) && !TerminatingOrDeleted(body.Value))
             _ui.CloseUserUis(body.Value);
