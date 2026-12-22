@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Created for Fish Station",
+  "copyright": "Sprites by Froggy (discord), edited by zima_85 (discord) for Fish Station",
   "size": {
     "x": 32,
     "y": 32
@@ -18,20 +18,12 @@
       "directions": 4
     },
     {
-      "name": "open-equipped-OUTERCLOTHING",
+      "name": "inhand-left",
       "directions": 4
     },
     {
-      "name": "inhand-left"
-    },
-    {
-      "name": "inhand-right"
-    },
-    {
-      "name": "open-inhand-left"
-    },
-    {
-      "name": "open-inhand-right"
+      "name": "inhand-right",
+      "directions": 4
     }
   ]
 }
