@@ -136,6 +136,13 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         _steering.Unregister(ent.Owner);
         ForgetHeardShots(ent.Owner);
 
+        // Поднятый щит якорит NPC, поэтому его нужно опустить до возврата HTN.
+        if (!TerminatingOrDeleted(ent.Owner))
+        {
+            LowerShields(ent.Owner, spendVirtualCharge: false);
+            StowAllVirtualGear(ent.Owner);
+        }
+
         // Снятие мозга возвращает старый планировщик, если именно мозг его выключил.
         if (ent.Comp.RestoreHtn && !TerminatingOrDeleted(ent.Owner) && TryComp<HTNComponent>(ent, out var htn))
             _htn.SetHTNEnabled((ent.Owner, htn), true);
@@ -163,7 +170,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             return;
 
         var attacker = ResolveAttacker(origin);
-        ent.Comp.LastAttacker = attacker;
+        RememberAttacker(ent.Comp, attacker, _timing.CurTime);
         if (_xformQuery.TryComp(attacker, out var attackerXform))
             ent.Comp.ThreatCoordinates = AnchorPoint(ent.Owner, _transform.GetMapCoordinates(attackerXform));
 
@@ -532,6 +539,13 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
     private static void ExpireThreatMemory(FishNpcBrainComponent brain, TimeSpan curTime)
     {
+        // Скрытый атакующий не должен оставаться исключением без LOS после срока памяти.
+        if (brain.LastAttacker != null &&
+            curTime - brain.LastAttackerAt > TimeSpan.FromSeconds(brain.ThreatMemorySeconds))
+        {
+            brain.LastAttacker = null;
+        }
+
         if (brain.Target != null || HasThreatMemory(brain, curTime))
             return;
 

@@ -483,7 +483,9 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
             return false;
 
         _hands.TryDrop(uid, item, checkActionBlocker: false);
-        _throwing.TryThrow(item, new EntityCoordinates(target, Vector2.Zero), baseThrowSpeed: 8f, user: uid);
+        // Нулевой вектор броска TryThrow отвергает: заряд и реплику тратим только после успешного броска.
+        if (!_throwing.TryThrow(item, new EntityCoordinates(target, Vector2.Zero), baseThrowSpeed: 8f, user: uid))
+            return false;
 
         if (_virtualItemQuery.TryComp(item, out var marker))
             marker.DeleteAt = _timing.CurTime + TimeSpan.FromSeconds(ThrownLifetimeSeconds);

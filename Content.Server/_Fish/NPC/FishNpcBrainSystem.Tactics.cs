@@ -74,10 +74,10 @@ public sealed partial class FishNpcBrainSystem
             if (!Exists(target))
                 return;
 
-            var targetXform = Transform(target);
-            var userXform = Transform(uid);
-            var distance = Math.Abs(targetXform.Coordinates.X - userXform.Coordinates.X) +
-                           Math.Abs(targetXform.Coordinates.Y - userXform.Coordinates.Y);
+            // Дистанцию считаем в общих координатах: локальные X/Y расходятся, если цели на разных сетках.
+            if (GetDistance(uid, target, Transform(uid)) is not { } distance)
+                continue;
+
             if (actionWhenTargetInRange.MaxRange != 0f && distance > actionWhenTargetInRange.MaxRange ||
                 actionWhenTargetInRange.MinRange != 0f && distance < actionWhenTargetInRange.MinRange)
                 continue;
@@ -246,7 +246,10 @@ public sealed partial class FishNpcBrainSystem
             dist > 1.5f)
             return;
 
-        _pulling.TryStartPull(uid, patient);
+        // Без успешного захвата к укрытию не идём: иначе NPC бросает пациента и говорит о переноске.
+        if (!_pulling.TryStartPull(uid, patient))
+            return;
+
         if (brain.ThreatCoordinates is { } threat && TryFindCover(uid, xform, threat, out var cover))
             SteerTo(uid, cover);
 
@@ -289,7 +292,9 @@ public sealed partial class FishNpcBrainSystem
             EnsureHeld(uid, bola))
         {
             _hands.TryDrop((uid, null), bola, checkActionBlocker: false);
-            _throwing.TryThrow(bola, new EntityCoordinates(target, Vector2.Zero), baseThrowSpeed: 8f, user: uid);
+            if (!_throwing.TryThrow(bola, new EntityCoordinates(target, Vector2.Zero), baseThrowSpeed: 8f, user: uid))
+                return;
+
             Speak(uid, brain, "fish-npc-brain-bola");
             return;
         }
@@ -359,7 +364,7 @@ public sealed partial class FishNpcBrainSystem
             _blocking.RaiseShield((shield, blocking), uid);
     }
 
-    private void LowerShields(EntityUid uid)
+    private void LowerShields(EntityUid uid, bool spendVirtualCharge = true)
     {
         foreach (var item in EnumerateGear(uid))
         {
@@ -367,11 +372,17 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             // LowerShield сбрасывает IsRaised, поэтому расход виртуального щита фиксируем до опускания.
-            if (HasComp<FishNpcVirtualItemComponent>(item))
+            if (spendVirtualCharge && HasComp<FishNpcVirtualItemComponent>(item))
                 _virtualStorage.TrySpend(uid, FishNpcVirtualItemKind.Shield);
 
             _blocking.LowerShield((item, blocking), uid);
         }
+    }
+
+    private void StowAllVirtualGear(EntityUid uid)
+    {
+        foreach (FishNpcVirtualItemKind kind in Enum.GetValues<FishNpcVirtualItemKind>())
+            _virtualStorage.StowItem(uid, kind);
     }
 
     private void StowUnusedVirtualGear(EntityUid uid, FishNpcBrainComponent brain)

@@ -72,10 +72,12 @@ public sealed partial class FishNpcBrainSystem
             if (!_xformQuery.TryComp(other, out var otherXform))
                 continue;
 
-            brain.LastAttacker ??= ResolveCombatBody(other);
+            var attacker = ResolveCombatBody(other);
+            if (brain.LastAttacker == null || brain.LastAttacker == attacker)
+                RememberAttacker(brain, attacker, curTime);
             brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(otherXform));
             RememberThreat(brain, curTime);
-            ShareThreat(brain, ResolveCombatBody(other));
+            ShareThreat(brain, attacker);
             return;
         }
     }
@@ -132,10 +134,12 @@ public sealed partial class FishNpcBrainSystem
             if (wake)
                 WakeIfNeeded(uid);
 
-            brain.LastAttacker ??= ResolveCombatBody(source);
+            var attacker = ResolveCombatBody(source);
+            if (brain.LastAttacker == null || brain.LastAttacker == attacker)
+                RememberAttacker(brain, attacker, _timing.CurTime);
             brain.ThreatCoordinates = AnchorPoint(uid, threatMap);
             RememberThreat(brain, _timing.CurTime);
-            ShareThreat(brain, ResolveCombatBody(source));
+            ShareThreat(brain, attacker);
         }
     }
 

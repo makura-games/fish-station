@@ -48,8 +48,8 @@ public sealed partial class FishNpcBrainSystem
         EntityUid? best = null;
         foreach (var candidate in _targetCandidates)
         {
-            // Недавний атакующий остаётся целью даже без прямой видимости.
-            if (candidate.Uid == brain.LastAttacker)
+            // Недавний атакующий остаётся целью даже без прямой видимости, пока жива память угрозы.
+            if (IsRecentAttacker(brain, candidate.Uid))
             {
                 best = candidate.Uid;
                 break;
@@ -67,7 +67,7 @@ public sealed partial class FishNpcBrainSystem
             best = previous;
         }
 
-        if (best == null && brain.LastAttacker is { } attacker && Exists(attacker))
+        if (best == null && brain.LastAttacker is { } attacker && Exists(attacker) && IsRecentAttacker(brain, ResolveCombatBody(attacker)))
         {
             var body = ResolveCombatBody(attacker);
             if (IsValidTarget(uid, body, brain, xform))
@@ -98,7 +98,7 @@ public sealed partial class FishNpcBrainSystem
                 break;
 
             var candidate = _targetCandidates[(start + i) % count];
-            if (candidate.Uid == brain.LastAttacker)
+            if (IsRecentAttacker(brain, candidate.Uid))
                 continue;
 
             losChecks++;
@@ -130,7 +130,7 @@ public sealed partial class FishNpcBrainSystem
     private float ScoreTarget(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, EntityUid target)
     {
         var score = 0f;
-        if (target == brain.LastAttacker)
+        if (IsRecentAttacker(brain, target))
             score += 120f;
 
         if (_gun.TryGetGun(target, out _))
@@ -159,11 +159,23 @@ public sealed partial class FishNpcBrainSystem
         if (!IsPotentialTarget(uid, target, brain, xform))
             return false;
 
-        // Недавний атакующий остаётся целью и без прямой видимости.
-        if (target == brain.LastAttacker)
+        // Недавний атакующий остаётся целью и без прямой видимости, пока не истекла память угрозы.
+        if (IsRecentAttacker(brain, target))
             return true;
 
         return HasLos(uid, target);
+    }
+
+    private bool IsRecentAttacker(FishNpcBrainComponent brain, EntityUid target)
+    {
+        return brain.LastAttacker == target &&
+               _timing.CurTime - brain.LastAttackerAt <= TimeSpan.FromSeconds(brain.ThreatMemorySeconds);
+    }
+
+    private static void RememberAttacker(FishNpcBrainComponent brain, EntityUid attacker, TimeSpan curTime)
+    {
+        brain.LastAttacker = attacker;
+        brain.LastAttackerAt = curTime;
     }
 
     private bool IsPotentialTarget(EntityUid uid, EntityUid target, FishNpcBrainComponent brain, TransformComponent xform)

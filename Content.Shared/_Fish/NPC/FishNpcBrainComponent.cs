@@ -54,6 +54,12 @@ public sealed partial class FishNpcBrainComponent : Component
     public EntityUid? LastAttacker;
 
     /// <summary>
+    /// Когда <see cref="LastAttacker"/> был подтверждён уроном или слухом. Исключение без LOS действует только в пределах памяти угрозы.
+    /// </summary>
+    [ViewVariables]
+    public TimeSpan LastAttackerAt;
+
+    /// <summary>
     /// Выбранная точка укрытия.
     /// </summary>
     [ViewVariables]

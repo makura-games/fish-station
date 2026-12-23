@@ -408,6 +408,7 @@ public sealed class FishNpcBrainTests : GameTest
 
             brain.ThreatCoordinates = entMan.GetComponent<TransformComponent>(enemy).Coordinates;
             brain.LastAttacker = enemy;
+            brain.LastAttackerAt = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime;
         });
 
         await server.WaitRunTicks(15);
