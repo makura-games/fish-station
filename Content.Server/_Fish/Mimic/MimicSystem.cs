@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server.Construction.Components;
+using Content.Server.NameIdentifier;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Server.Power.Components;
@@ -8,6 +9,7 @@ using Content.Shared._Fish.Mimic;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Burial.Components;
+using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Doors.Components;
@@ -20,6 +22,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Morgue.Components;
+using Content.Shared.NameIdentifier;
 using Content.Shared.Popups;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
@@ -73,7 +76,7 @@ public sealed partial class MimicSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<MimicComponent, MapInitEvent>(OnMapInit, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
+        SubscribeLocalEvent<MimicComponent, MapInitEvent>(OnMapInit, after: new[] { typeof(NPCSystem), typeof(HTNSystem), typeof(NameIdentifierSystem) });
         SubscribeLocalEvent<MimicComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<MimicComponent, PlayerDetachedEvent>(OnPlayerDetached, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
         SubscribeLocalEvent<MimicComponent, MobStateChangedEvent>(OnMobStateChanged, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
@@ -82,6 +85,7 @@ public sealed partial class MimicSystem : EntitySystem
         SubscribeLocalEvent<MimicComponent, ActivateInWorldEvent>(OnActivateInWorld);
         SubscribeLocalEvent<MimicComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<MimicComponent, AttackedEvent>(OnAttacked);
+        SubscribeLocalEvent<MimicComponent, DamageChangedEvent>(OnDamageChanged);
 
         SubscribeLocalEvent<MimicComponent, MimicJumpActionEvent>(OnJump);
         SubscribeLocalEvent<MimicComponent, MimicDisguiseActionEvent>(OnDisguise);
@@ -178,6 +182,17 @@ public sealed partial class MimicSystem : EntitySystem
             return;
 
         TriggerAmbush(ent, args.User);
+    }
+
+    private void OnDamageChanged(Entity<MimicComponent> ent, ref DamageChangedEvent args)
+    {
+        if (!ent.Comp.IsDormant || !args.DamageIncreased || _mobState.IsIncapacitated(ent))
+            return;
+
+        if (args.Origin is not { } origin || origin == ent.Owner)
+            return;
+
+        TriggerAmbush(ent, origin);
     }
 
     private void OnJump(Entity<MimicComponent> ent, ref MimicJumpActionEvent args)
@@ -509,6 +524,9 @@ public sealed partial class MimicSystem : EntitySystem
     /// </summary>
     public void ApplyDisguise(Entity<MimicComponent> mimic, EntProtoId protoId, string? name = null, string? description = null)
     {
+        // Снимаем NameIdentifier до смены имени, чтобы суффикс (GN-...) не раскрывал замаскированного мимика.
+        RemComp<NameIdentifierComponent>(mimic);
+
         mimic.Comp.DisguiseProto = protoId;
         Dirty(mimic);
 

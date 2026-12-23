@@ -10,7 +10,7 @@ ghost-role-information-mimic-prime-description = An apex mimic! Disguise yoursel
 mimic-disguise-invalid-target = You cannot copy the appearance of that object!
 mimic-disguise-success = You disguise yourself as { $target }.
 mimic-reproduce-limit-reached = You cannot create any more mimics!
-mimic-reproduce-no-targets = There are no suitable structures or storages nearby to convert.
+mimic-reproduce-no-targets = There are no suitable storages or vending machines nearby to convert.
 mimic-reproduce-success = You convert { $target } into a mimic!
 
 ent-FishMobMimicFish = mimic
@@ -34,9 +34,9 @@ ent-FishActionMimicJumpWeakFish = weak pounce
     .suffix = Fish
 
 ent-FishActionMimicDisguiseFish = copy appearance
-    .desc = Disguise yourself as a nearby structure, storage, or vending machine.
+    .desc = Disguise yourself as a nearby storage or vending machine.
     .suffix = Fish
 
 ent-FishActionMimicReproduceFish = reproduce
-    .desc = Convert a random nearby structure or storage into a lesser mimic.
+    .desc = Convert a random nearby storage or vending machine into a lesser mimic.
     .suffix = Fish

@@ -3,6 +3,7 @@ using Content.Shared._Fish.ObrNadzor; // Fish-edit: оператор надзо�
 using Content.Shared._Sunrise.TTS;
 using Content.Shared.Implants.Components;
 using Content.Shared.Clothing;
+using Content.Shared.Inventory;
 using Content.Shared.VoiceMask;
 using Content.Shared.Silicons.StationAi;
 
@@ -11,6 +12,8 @@ namespace Content.Server.VoiceMask;
 
 public partial class VoiceMaskSystem
 {
+    [Dependency] private InventorySystem _inventory = default!; // Fish-edit - проверка активности надетой маски голоса
+
     private void InitializeSunriseVoiceMask()
     {
         SubscribeLocalEvent<TTSComponent, TransformSpeakerVoiceEvent>(OnSpeakerVoiceTransform);
@@ -42,13 +45,13 @@ public partial class VoiceMaskSystem
 
     private void OnSpeakerVoiceTransform(EntityUid uid, TTSComponent component, TransformSpeakerVoiceEvent args)
     {
-        // Fish-start: поддержка смены TTS-голоса для врождённой маски голоса
+        // Fish-start - поддержка смены TTS-голоса для врождённой маски и учёт активности надетой маски
         if (TryComp<VoiceMaskComponent>(uid, out var innateMask) && innateMask.IsInnate && innateMask.Active)
             args.VoiceId = innateMask.VoiceId;
-        // Fish-end
 
-        if (TryComp<VoiceMaskerComponent>(uid, out var maskerComponent))
+        if (TryComp<VoiceMaskerComponent>(uid, out var maskerComponent) && IsWornVoiceMaskActive(uid))
             args.VoiceId = maskerComponent.VoiceId;
+        // Fish-end
 
         // Голосовой имплант находится в отдельном контейнере и не получает TTS-событие через общий implant relay.
         if (!_container.TryGetContainer(uid, ImplanterComponent.ImplantSlotId, out var implantContainer))
@@ -87,4 +90,25 @@ public partial class VoiceMaskSystem
 
         UpdateUI((uid, component));
     }
+
+    // Fish-start - проверяем, активна ли надетая маска голоса, чтобы выключенная маска не перекрывала врождённый голос
+    private bool IsWornVoiceMaskActive(EntityUid uid)
+    {
+        if (!_inventory.TryGetContainerSlotEnumerator(uid, out var enumerator))
+            return true;
+
+        var hasWornMask = false;
+        while (enumerator.NextItem(out var item))
+        {
+            if (!TryComp<VoiceMaskComponent>(item, out var wornMask))
+                continue;
+
+            hasWornMask = true;
+            if (wornMask.Active)
+                return true;
+        }
+
+        return !hasWornMask;
+    }
+    // Fish-end
 }

@@ -31,7 +31,7 @@
   parent: BaseAction
   id: FishActionMimicDisguiseFish
   name: copy appearance
-  description: Disguise yourself as a nearby structure, storage, or vending machine.
+  description: Disguise yourself as a nearby storage or vending machine.
   suffix: Fish
   categories: [ HideSpawnMenu ]
   components:
@@ -52,7 +52,7 @@
   parent: BaseAction
   id: FishActionMimicReproduceFish
   name: reproduce
-  description: Convert a random nearby structure or storage into a lesser mimic.
+  description: Convert a random nearby storage or vending machine into a lesser mimic.
   suffix: Fish
   categories: [ HideSpawnMenu ]
   components:

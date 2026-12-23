@@ -10,7 +10,7 @@ ghost-role-information-mimic-prime-description = Верховный мимик! 
 mimic-disguise-invalid-target = Вы не можете скопировать внешность этого объекта!
 mimic-disguise-success = Вы замаскировались под: { $target }.
 mimic-reproduce-limit-reached = Вы больше не можете создавать новых мимиков!
-mimic-reproduce-no-targets = Рядом нет подходящих структур или хранилищ для превращения.
+mimic-reproduce-no-targets = Рядом нет подходящих хранилищ или торговых автоматов для превращения.
 mimic-reproduce-success = Вы превратили «{ $target }» в мимика!
 
 ent-FishMobMimicFish = мимик
@@ -34,9 +34,9 @@ ent-FishActionMimicJumpWeakFish = слабый прыжок
     .suffix = Fish
 
 ent-FishActionMimicDisguiseFish = скопировать внешность
-    .desc = Замаскироваться под ближайшую структуру, хранилище или торговый автомат.
+    .desc = Замаскироваться под ближайшее хранилище или торговый автомат.
     .suffix = Fish
 
 ent-FishActionMimicReproduceFish = размножение
-    .desc = Превратить случайную ближайшую структуру или хранилище в обычного мимика.
+    .desc = Превратить случайное ближайшее хранилище или торговый автомат в обычного мимика.
     .suffix = Fish

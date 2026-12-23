@@ -7,8 +7,13 @@ using Content.Shared._Fish.Mimic;
 using Content.Shared._Sunrise.TTS;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions.Components;
+using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Devour;
 using Content.Shared.Devour.Components;
+using Content.Shared.DoAfter;
+using Content.Shared.NameIdentifier;
 using Content.Shared.IdentityManagement.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
@@ -165,6 +170,8 @@ public sealed class MimicReworkTest
                 Assert.That(primeMimic.DisguiseProto?.Id, Is.EqualTo("CrateGenericSteel"));
                 Assert.That(primeMimic.IsDormant, Is.True);
                 Assert.That(entMan.HasComponent<ActiveNPCComponent>(prime), Is.False);
+                Assert.That(entMan.HasComponent<NameIdentifierComponent>(prime), Is.False);
+                Assert.That(entMan.GetComponent<MetaDataComponent>(prime).EntityName, Is.EqualTo(entMan.GetComponent<MetaDataComponent>(crate).EntityName));
 
                 // Маскировка под слишком далёкий объект должна отклоняться даже при прямом вызове API
                 var farCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(10, 10, mapId));
@@ -391,6 +398,66 @@ public sealed class MimicReworkTest
                     Assert.That(isParalyzedAfterUnarmedThrow, Is.False);
                     Assert.That(hitConsumedAfterStopThrow, Is.True);
                     Assert.That(incapacitatedInteract.Handled, Is.False);
+                });
+            });
+        }
+        finally
+        {
+            await pair.CleanReturnAsync();
+        }
+    }
+
+    [Test]
+    public async Task Mimic_RangedDamageWakesAmbush_AndDevourRequiresDeadTarget()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+
+        bool dormantAfterRangedHit = true;
+        bool activeNpcAfterRangedHit = false;
+        bool hasDoAfterOnCrit = true;
+        bool hasDoAfterOnDead = false;
+
+        try
+        {
+            await server.WaitPost(() =>
+            {
+                var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
+                var damageable = entMan.System<DamageableSystem>();
+                var mobStateSys = entMan.System<MobStateSystem>();
+
+                mapSys.CreateMap(out var mapId);
+                var mimic = entMan.SpawnEntity("FishMobMimicFish", new MapCoordinates(0, 0, mapId));
+                var shooter = entMan.SpawnEntity("MobHuman", new MapCoordinates(3, 0, mapId));
+
+                // Урон извне (например, от выстрела) должен пробуждать спящего мимика
+                var dmg = new DamageSpecifier { DamageDict = { ["Piercing"] = 5 } };
+                damageable.TryChangeDamage(mimic, dmg, origin: shooter);
+                dormantAfterRangedHit = entMan.GetComponent<MimicComponent>(mimic).IsDormant;
+                activeNpcAfterRangedHit = entMan.HasComponent<ActiveNPCComponent>(mimic);
+
+                // Пожирание не должно запускаться на цели в Critical, но должно работать на Dead
+                var victim = entMan.SpawnEntity("MobHuman", new MapCoordinates(0.5f, 0, mapId));
+                mobStateSys.ChangeMobState(victim, MobState.Critical);
+                var devourCritEv = new DevourActionEvent { Performer = mimic, Target = victim };
+                entMan.EventBus.RaiseLocalEvent(mimic, devourCritEv);
+                hasDoAfterOnCrit = entMan.TryGetComponent<DoAfterComponent>(mimic, out var doAfterComp) && doAfterComp.DoAfters.Count > 0;
+
+                mobStateSys.ChangeMobState(victim, MobState.Dead);
+                var devourDeadEv = new DevourActionEvent { Performer = mimic, Target = victim };
+                entMan.EventBus.RaiseLocalEvent(mimic, devourDeadEv);
+                hasDoAfterOnDead = entMan.TryGetComponent<DoAfterComponent>(mimic, out doAfterComp) && doAfterComp.DoAfters.Count > 0;
+            });
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That(dormantAfterRangedHit, Is.False);
+                    Assert.That(activeNpcAfterRangedHit, Is.True);
+                    Assert.That(hasDoAfterOnCrit, Is.False);
+                    Assert.That(hasDoAfterOnDead, Is.True);
                 });
             });
         }
