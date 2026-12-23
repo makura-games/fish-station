@@ -2552,3 +2552,10 @@
     message: Возвращен лутбокс ящик припасов агентам.
   id: 259
   url: https://github.com/makura-games/fish-station/pull/775
+- author: Kaiten
+  time: '2026-12-23T23:34:26.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Эксплойты музыкальных инструментов.
+  id: 260
+  url: https://github.com/makura-games/fish-station/pull/778
