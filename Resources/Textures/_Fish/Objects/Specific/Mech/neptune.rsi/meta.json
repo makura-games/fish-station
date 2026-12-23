@@ -1,0 +1,22 @@
+{
+  "copyright" : "Made by Funneskitty (discord)",
+  "license" : "CC-BY-SA-3.0",
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "neptune",
+      "directions": 4
+    },
+    {
+      "name": "neptune-open"
+    },
+    {
+      "name": "neptune-broken"
+    }
+  ]
+}
+

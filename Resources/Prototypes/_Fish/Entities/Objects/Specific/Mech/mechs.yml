@@ -1,0 +1,36 @@
+- type: entity
+  id: FishMechMarauderImproved
+  parent: MechMarauder
+  name: neptune
+  description: A frigate mech created specifically for the classified special operations of the MARSOC unit. It features high speed and advanced weaponry.
+  suffix: Battery, Filled
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    sprite: _Fish/Objects/Specific/Mech/neptune.rsi
+    scale: 1.15, 1.15
+    layers:
+    - map: [ "enum.MechVisualLayers.Base" ]
+      state: neptune
+  - type: ContainerFill
+    containers:
+      mech-battery-slot:
+      - PowerCageERT
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 0.9
+    baseSprintSpeed: 3.33
+  - type: FootstepModifier
+    footstepSoundCollection:
+      path: /Audio/Mecha/sound_mecha_powerloader_step.ogg
+      params:
+        pitch: 0.75
+  - type: Mech
+    baseState: neptune
+    openState: neptune-open
+    brokenState: neptune-broken
+    startingEquipment:
+      - WeaponMechCombatMG
+      - WeaponMechCombatPulseRifle
+      - WeaponMechCombatHeavyRifle
+      - WeaponMechCombatMissileRack8

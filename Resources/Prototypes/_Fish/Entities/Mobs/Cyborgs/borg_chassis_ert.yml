@@ -1,0 +1,201 @@
+- type: entity
+  id: FishBorgChassisErtHeavy
+  parent: BorgChassisERT
+  name: ERT heavy combat cyborg
+  description: An NT heavy robot designed to support the ERT in combat missions.
+  suffix: Fish, Battery, Tools
+  components:
+  - type: Sprite
+    sprite: _Fish/Mobs/Silicon/heavy_ert_borg.rsi
+    layers:
+    - state: heavy
+    - state: heavy_e_r
+      map: ["enum.BorgVisualLayers.Light"]
+      shader: unshaded
+      visible: false
+    - state: heavy_l
+      shader: unshaded
+      map: ["light"]
+      visible: false
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepCyborgSpider
+      params:
+        volume: -5
+  - !Remove type: GhostRole
+  - !Remove type: GhostTakeoverAvailable
+  - type: BorgTransponder
+    disableProof: true
+    sprite:
+      sprite: _Fish/Mobs/Silicon/heavy_ert_borg.rsi
+      state: heavy
+    name: ERT heavy combat cyborg
+  - type: BorgChassis
+    hasMindState: heavy_e
+    noMindState: heavy_e_r
+  - type: AccessReader
+    access: [["CentralCommand"]]
+  - type: PointLight
+    color: "#5786ec"
+    radius: 12
+    energy: 8
+  - type: TTS
+    voice: Crysis2AICostume
+  - type: RandomMetadata
+    nameSegments: [NamesBorg]
+  - type: MovementSpeedModifier
+    baseWalkSpeed : 2
+    baseSprintSpeed : 3
+  - type: InnateItem
+    instantActions:
+    - PortableSurveillanceCameraMonitorUnpowered
+    - HandheldStationMapUnpowered
+    - HandheldEmergencyCrewMonitorBorg
+    - HandHeldMassScannerBorg
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      500: Critical
+      600: Dead
+  - type: ContainerFill
+    containers:
+      borg_brain:
+      - Boris
+      borg_module:
+      - BorgERTModuleStandard
+      - FishBorgHeavyCombatModuleERT
+      - BorgToolModuleERT
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellNanoTrasen
+  - type: StartingMindRole
+    mindRole: "MindRoleSiliconBrain"
+    silent: true
+
+- type: entity
+  id: FishBorgChassisMarsocReaper
+  parent: BorgChassisERT
+  name: MARSOC reaper cyborg
+  description: An NT heavy robot designed to support the ERT in combat missions.
+  suffix: Fish
+  components:
+  - type: MeleeWeapon
+    altDisarm: false
+    soundHit:
+      collection: MetalThud
+    angle: 30
+    animation: WeaponArcFist
+    wideAnimation: WeaponArcFist
+    attackRate: 1
+    damage:
+      types:
+        Blunt: 8
+        Structural: 5
+  - type: Sprite
+    sprite: _Fish/Mobs/Silicon/chassis_reaper_marsoc.rsi
+    layers:
+    - state: marsoc_reaper
+    - state: marsoc_reaper_e_r
+      map: ["enum.BorgVisualLayers.Light"]
+      shader: unshaded
+      visible: false
+    - state: marsoc_reaper_l
+      shader: unshaded
+      map: ["light"]
+      visible: false
+    - map: ["jumpsuit"]
+    - map: ["belt"]
+    - map: ["id"]
+    - map: ["outerClothing"]
+    - map: ["back"]
+    - map: ["neck"]
+    - map: ["suitstorage"]
+    - map: ["head"]
+    - map: ["pocket1"]
+    - map: ["pocket2"]
+  - type: BorgChassis
+    maxModules: 4
+    moduleWhitelist:
+      tags:
+      - BorgModuleERT
+      - BorgModuleSecurity
+    hasMindState: marsoc_reaper_e
+    noMindState: marsoc_reaper_e_r
+  - type: TTS
+    voice: Sentrybot
+  - type: MobState
+    allowedStates:
+    - Alive
+    - Critical
+    - Dead
+  - type: NameIdentifier
+    group: SyndieReaperRobot
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: marsoc_reaper
+      Critical:
+        Base: marsoc_reaper_critical
+      Dead:
+        Base: marsoc_reaper_dead
+  - type: AccessReader
+    access: [["CentralCommand"]]
+  - type: PointLight
+    color: "#9857ec"
+    radius: 12
+    energy: 8
+  - type: Inventory
+    templateId: FishReaper
+  - type: InventorySlots
+  - type: Body
+  - type: Hands
+    startingHands:
+      hand_right:
+        location: Right
+      hand_left:
+        location: Left
+    showInHands: true
+    disableExplosionRecursion: true
+    canBeStripped: true
+  - type: Loadout
+    prototypes: [FishMarsocReaperGear]
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: Footstep2CyborgLegs
+      params:
+        volume: -3
+  - type: RandomMetadata
+    nameSegments: [NamesBorg]
+  - type: Pierceable
+    level: Metal
+  - type: Damageable
+    damageModifierSet: FishBorgReaper
+  - type: ContainerFill
+    containers:
+      borg_brain:
+      - Boris
+      borg_module:
+      - BorgERTModuleStandard
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellNanoTrasen
+  - type: StartingMindRole
+    mindRole: "MindRoleSiliconBrain"
+    silent: true
+
+- type: startingGear
+  id: FishMarsocReaperGear
+  equipment:
+    back: PortableRecharger
+    outerClothing: FishClothingOuterArmorMarsocHeavy
+    id: FishMarsocPDA
+    pocket1: WeaponPistolVP78
+    pocket2: PouchAmmoFilledPistol40
+    belt: ClothingBeltSecurityFilledERT
+    neck: HandheldCamera
+    suitstorage: WeaponSniperPulseCarbine
+
