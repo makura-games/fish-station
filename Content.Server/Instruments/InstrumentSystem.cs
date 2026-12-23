@@ -122,10 +122,20 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiStart(InstrumentStartMidiEvent msg, EntitySessionEventArgs args)
     {
+        // Fish-start: ограничение частоты Start (1 сек) и логирование спама до валидации и raycast
+        if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.Start))
+            return;
+        // Fish-end
+
         // Sunrise edit start - валидируем использование инструмента на сервере
         if (!TryValidateInstrumentRequest(msg.Uid, args, out var uid, out _, out var instrument, requireActiveInstrument: true))
             return;
         // Sunrise edit end
+
+        // Fish-start: не помечаем инструмент dirty повторно, если он уже играет
+        if (instrument.Playing)
+            return;
+        // Fish-end
 
         instrument.Playing = true;
         Dirty(uid, instrument);
@@ -133,10 +143,20 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiStop(InstrumentStopMidiEvent msg, EntitySessionEventArgs args)
     {
+        // Fish-start: ограничение частоты Stop (1 сек) и логирование спама до валидации и raycast
+        if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.Stop))
+            return;
+        // Fish-end
+
         // Sunrise edit start - валидируем использование инструмента на сервере
         if (!TryValidateInstrumentRequest(msg.Uid, args, out var uid, out _, out var instrument, requireActiveInstrument: true))
             return;
         // Sunrise edit end
+
+        // Fish-start: не вызываем Clean/Dirty повторно, если инструмент уже остановлен и не в группе
+        if (!instrument.Playing && instrument.Master == null)
+            return;
+        // Fish-end
 
         Clean(uid, instrument);
     }
@@ -193,6 +213,11 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiSetMaster(InstrumentSetMasterEvent msg, EntitySessionEventArgs args)
     {
+        // Fish-start: ограничение частоты SetMaster (1 сек) и логирование спама до raycast
+        if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.SetMaster))
+            return;
+        // Fish-end
+
         var master = GetEntity(msg.Master);
 
         // Sunrise edit start - валидируем использование инструмента на сервере
@@ -202,6 +227,11 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         if (master != null)
         {
+            // Fish-start: не перепривязываем к тому же мастеру повторно
+            if (instrument.Master == master && instrument.Playing)
+                return;
+            // Fish-end
+
             // Sunrise edit start
             if (!TryComp<InstrumentComponent>(master, out var masterInstrument)
                 || !CanJoinInstrumentBand(uid, user, master.Value, masterInstrument))
@@ -224,6 +254,11 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiSetFilteredChannel(InstrumentSetFilteredChannelEvent msg, EntitySessionEventArgs args)
     {
+        // Fish-start: ограничение частоты SetFilteredChannel (1 сек) и логирование спама до raycast
+        if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.SetFilteredChannel))
+            return;
+        // Fish-end
+
         // Sunrise edit start - валидируем использование инструмента на сервере
         if (!TryValidateInstrumentRequest(msg.Uid, args, out var uid, out var user, out var instrument, requireActiveInstrument: true))
             return;
@@ -235,9 +270,17 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         if (msg.Channel == RobustMidiEvent.PercussionChannel && !instrument.AllowPercussion)
             return;
 
+        // Fish-start: игнорируем повторную отправку того же состояния канала
+        if (instrument.FilteredChannels[msg.Channel] == msg.Value)
+            return;
+        // Fish-end
+
         instrument.FilteredChannels[msg.Channel] = msg.Value;
 
-        if (msg.Value)
+        // Fish-start: рассылаем AllNotesOff в PVS только если инструмент действительно играет
+        // if (msg.Value)
+        if (msg.Value && instrument.Playing)
+        // Fish-end
         {
             // Prevent stuck notes when turning off a channel... Shrimple.
             // Sunrise edit start - ограничиваем all-notes-off ближайшими слушателями
