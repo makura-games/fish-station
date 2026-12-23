@@ -79,7 +79,7 @@ fish-netrunner-shop-visor-owned = Visor delivered
 fish-netrunner-shop-visor-hint = The visor divides cooldowns by 1.5 and shows mindshields. Body heat per activation doubles. One order per implant; delivery goes to a hand or the floor nearby.
 fish-netrunner-shop-upgrades = Implant expansions
 fish-netrunner-shop-programs = Scripts
-fish-netrunner-shop-earning = Starting credit: 5 links; Port breach is available for free in the shop. Each newly breached restricted console grants 1 link. The chair compiles 1 link per quiet minute at up to 30% trace, capped at 20 per implant. Purchases remain in the implant.
+fish-netrunner-shop-earning = Starting credit: 5 links and the roundstart Port breach action. Breaching a mindshield wearer, cyborg, or IPC grants 1 link once per target per netrunner. Stripping access from consoles, cyborgs, and IPCs lasts 60 s; consoles award no links. The chair compiles 1 link per quiet minute at up to 30% trace, capped at 20 per implant.
 fish-netrunner-shop-memory = +{ $gain } RAM · { $price } links
 fish-netrunner-shop-speed = Acceleration { $gain }% · { $price } links
 fish-netrunner-shop-hardware = Memory: { $ram } RAM · Expansions: { $memory }/{ $maxMemory }
@@ -93,7 +93,7 @@ fish-netrunner-combat-warning = Your electronics have been subjected to network 
 fish-netrunner-weapon-jammed = The weapon's electronic controller is temporarily locked.
 fish-netrunner-uplink-name = Netrunner kit
     .suffix = Fish
-fish-netrunner-uplink-description = An implant with 5 initial neural links and a free Port breach action, a chair board, a jacket and a Cybersun quick guide. Scripts, memory expansions, accelerators and the visor are purchased in a separate shop. The chair provides a mobile station camera view, faster memory recovery and link compilation. Interference leaves a trace and heats the body.
+fish-netrunner-uplink-description = An implant with 5 initial neural links and the roundstart Port breach action, a chair board, a jacket and a Cybersun quick guide. Scripts, memory expansions, accelerators and the visor are purchased in a separate shop. The chair provides a mobile station camera view, faster memory recovery and link compilation. Interference leaves a trace and heats the body.
 
 ent-FishNetrunnerImplant = netrunner implant
     .desc = A compact neural interface with a miniature cooling assembly.
@@ -223,7 +223,7 @@ ent-FishActionNetrunnerEraseTrace = buffer purge
     .suffix = Fish
 
 ent-FishActionNetrunnerPortBreach = port breach
-    .desc = Local breach of a restricted-access console. Temporarily strips access restrictions for 60 seconds with sparks like an access breaker and awards 1 neural link per unique console. Local only.
+    .desc = Local breach: strips access restrictions from restricted consoles for 60 s (no links), or breaches mindshield wearers, cyborgs and IPCs once per target per netrunner for 1 neural link (also strips cyborg/IPC access). Local only.
     .suffix = Fish
 
 ent-FishActionNetrunnerRemoteConsole = remote console access
@@ -244,8 +244,8 @@ fish-netrunner-manual-content =
     Short reference for the [bold]Cybersun Neural Terminal[/bold].
 
     { "[head=2]" }1. Getting started & neural links[/head]
-    - Inject the implant and open the terminal UI. You start with [bold]5 links[/bold], and the manual [bold]Port breach[/bold] action is free in the shop.
-    - Use [bold]Port breach[/bold] up close on restricted-access consoles: it strips access restrictions (like an emag) and grants [bold]+1 link[/bold] per unique console.
+    - Inject the implant and open the terminal UI. You start with [bold]5 links[/bold] and the roundstart manual [bold]Port breach[/bold] action.
+    - Use [bold]Port breach[/bold] locally: it grants [bold]+1 link[/bold] once per mindshield wearer, cyborg, or IPC (tracked per netrunner), and temporarily strips access from consoles, cyborgs, and IPCs for 60 s (consoles grant no links).
     - A powered chair also compiles [bold]1 link per minute[/bold] at up to 30% trace (up to 20 per implant).
     - Buy scripts, memory (+2 RAM, up to 18), activation accelerators ([bold]+15%[/bold] per level, up to 45%) and the [bold]Visor[/bold] (26 links: 1.5x faster cooldowns and highlights borgs/IPCs/mindshields, but doubles heating) in the shop.
 

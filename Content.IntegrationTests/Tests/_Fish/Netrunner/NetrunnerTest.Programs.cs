@@ -39,28 +39,50 @@ public sealed partial class NetrunnerTest
     {
         var map = await Pair.CreateTestMap();
         EntityUid user = default;
+        EntityUid secondUser = default;
         EntityUid implant = default;
+        EntityUid secondImplant = default;
         EntityUid console = default;
         EntityUid secondConsole = default;
-        bool firstStarted = false;
-        bool repeatAllowed = true;
+        EntityUid mindshieldMob = default;
+        EntityUid borgMob = default;
+        bool roundstartUnlocked = false;
+        bool consoleBreached = false;
+        bool consoleRepeatAllowed = true;
+        bool mindshieldBreached = false;
+        bool mindshieldRepeatAllowed = true;
+        bool borgBreached = false;
+        bool secondNetrunnerBreachedSameMob = false;
         bool remoteAllowed = true;
-        float traceAfterBreach = 0f;
+        float traceAfterConsoleBreach = 0f;
 
         await Server.WaitPost(() =>
         {
             var station = SEntMan.SpawnEntity(null, MapCoordinates.Nullspace);
             SEntMan.EnsureComponent<StationMemberComponent>(map.Grid).Station = station;
-            SEntMan.System<SharedMapSystem>().SetTile(map.Grid, map.Grid.Comp,
-                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitX), map.Tile.Tile);
-            SEntMan.System<SharedMapSystem>().SetTile(map.Grid, map.Grid.Comp,
-                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitX * 2), map.Tile.Tile);
+            var mapSys = SEntMan.System<SharedMapSystem>();
+            for (var i = 1; i <= 3; i++)
+                mapSys.SetTile(map.Grid, map.Grid.Comp,
+                    new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitX * i), map.Tile.Tile);
+            mapSys.SetTile(map.Grid, map.Grid.Comp,
+                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitY), map.Tile.Tile);
+            mapSys.SetTile(map.Grid, map.Grid.Comp,
+                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position - Vector2.UnitY), map.Tile.Tile);
+
+            mapSys.SetTile(map.Grid, map.Grid.Comp,
+                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position - Vector2.UnitX), map.Tile.Tile);
 
             user = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
             SEntMan.RemoveComponent<RespiratorComponent>(user);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, user);
             implant = SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(user, "FishNetrunnerImplant")!.Value;
             SEntMan.System<TagSystem>().AddTag(user, InstantDoAftersTag);
+
+            secondUser = SEntMan.SpawnEntity("MobHuman",
+                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position - Vector2.UnitX));
+            SEntMan.RemoveComponent<RespiratorComponent>(secondUser);
+            secondImplant = SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(secondUser, "FishNetrunnerImplant")!.Value;
+            SEntMan.System<TagSystem>().AddTag(secondUser, InstantDoAftersTag);
 
             console = SEntMan.SpawnEntity("ComputerResearchAndDevelopment",
                 new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitX));
@@ -70,14 +92,47 @@ public sealed partial class NetrunnerTest
                 new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitX * 2));
             SetPowered(secondConsole);
 
+            mindshieldMob = SEntMan.SpawnEntity("MobHuman",
+                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitY));
+            SEntMan.RemoveComponent<RespiratorComponent>(mindshieldMob);
+            SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(mindshieldMob, "MindShieldImplant");
+
+            borgMob = SEntMan.SpawnEntity("PlayerBorgBattery",
+                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position - Vector2.UnitY));
+        });
+
+        await Pair.RunTicksSync(2);
+
+        await Server.WaitPost(() =>
+        {
             var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
+            var secondResources = SEntMan.GetComponent<NetrunnerImplantComponent>(secondImplant);
             var system = SEntMan.System<NetrunnerSystem>();
-            Assert.That(system.TryBuyProgram((implant, resources), user, PortBreachAbility), Is.True,
-                "PortBreach must be purchasable for free in the shop.");
-            Assert.That(resources.NeuralLinks, Is.EqualTo(5));
-            firstStarted = system.TryStartHack((implant, resources), user, console, PortBreachAbility);
-            traceAfterBreach = resources.Trace;
-            repeatAllowed = system.TryStartHack((implant, resources), user, console, PortBreachAbility);
+
+            roundstartUnlocked = resources.UnlockedAbilities.Contains(PortBreachAbility);
+            consoleBreached = system.TryStartHack((implant, resources), user, console, PortBreachAbility);
+            traceAfterConsoleBreach = resources.Trace;
+            consoleRepeatAllowed = system.TryStartHack((implant, resources), user, console, PortBreachAbility);
+
+            resources.ReadyAt = TimeSpan.Zero;
+            resources.Cooldowns.Clear();
+            resources.Ram = resources.MaxRam;
+            mindshieldBreached = system.TryStartHack((implant, resources), user, mindshieldMob, PortBreachAbility);
+
+            resources.ReadyAt = TimeSpan.Zero;
+            resources.Cooldowns.Clear();
+            resources.Ram = resources.MaxRam;
+            mindshieldRepeatAllowed = system.TryStartHack((implant, resources), user, mindshieldMob, PortBreachAbility);
+
+            resources.ReadyAt = TimeSpan.Zero;
+            resources.Cooldowns.Clear();
+            resources.Ram = resources.MaxRam;
+            borgBreached = system.TryStartHack((implant, resources), user, borgMob, PortBreachAbility);
+
+            // Другой нетраннер должен иметь возможность разово взломать ту же самую цель и получить связь.
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, secondUser);
+            secondNetrunnerBreachedSameMob = system.TryStartHack((secondImplant, secondResources), secondUser, mindshieldMob, PortBreachAbility);
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, user);
 
             var camera = SEntMan.SpawnEntity("SurveillanceCameraEngineering",
                 new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitX * 2));
@@ -85,18 +140,34 @@ public sealed partial class NetrunnerTest
             var chair = SEntMan.SpawnEntity("FishNetrunnerChair", map.GridCoords);
             SetPowered(chair);
             SEntMan.System<SharedBuckleSystem>().TryBuckle(user, user, chair);
+            resources.ReadyAt = TimeSpan.Zero;
+            resources.Cooldowns.Clear();
+            resources.Ram = resources.MaxRam;
             remoteAllowed = system.TryStartHack((implant, resources), user, secondConsole, PortBreachAbility);
         });
 
         await Server.WaitAssertion(() =>
         {
             var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
-            var access = SEntMan.GetComponent<AccessReaderComponent>(console);
-            Assert.That(firstStarted, Is.True);
-            Assert.That(access.AccessLists, Is.Empty, "PortBreach must clear console access restrictions.");
-            Assert.That(resources.NeuralLinks, Is.EqualTo(6), "PortBreach must grant +1 neural link per unique console.");
-            Assert.That(traceAfterBreach, Is.EqualTo(5f).Within(0.5f), "PortBreach must add 5% trace.");
-            Assert.That(repeatAllowed, Is.False, "Already breached console must not be breachable again.");
+            var secondResources = SEntMan.GetComponent<NetrunnerImplantComponent>(secondImplant);
+            var consoleAccess = SEntMan.GetComponent<AccessReaderComponent>(console);
+            var borgAccess = SEntMan.GetComponent<AccessReaderComponent>(borgMob);
+
+            Assert.That(roundstartUnlocked, Is.True, "PortBreach must be unlocked at roundstart on implant install.");
+            Assert.That(consoleBreached, Is.True);
+            Assert.That(consoleAccess.AccessLists, Is.Empty, "PortBreach must clear console access restrictions.");
+            Assert.That(traceAfterConsoleBreach, Is.EqualTo(5f).Within(0.5f), "PortBreach must add 5% trace.");
+            Assert.That(consoleRepeatAllowed, Is.False, "Already breached console must not be breachable again while empty.");
+
+            Assert.That(mindshieldBreached, Is.True);
+            Assert.That(mindshieldRepeatAllowed, Is.False, "Same netrunner must not breach the same mindshield mob twice.");
+            Assert.That(borgBreached, Is.True);
+            Assert.That(borgAccess.AccessLists, Is.Empty, "PortBreach must clear borg access restrictions.");
+            Assert.That(resources.NeuralLinks, Is.EqualTo(7), "Consoles give 0 links; mindshield + borg give +1 each (5 + 2 = 7).");
+
+            Assert.That(secondNetrunnerBreachedSameMob, Is.True, "Another netrunner must be able to breach the same mob once.");
+            Assert.That(secondResources.NeuralLinks, Is.EqualTo(6));
+
             Assert.That(remoteAllowed, Is.False, "PortBreach must be rejected while in the netrunner chair.");
         });
     }

@@ -58,6 +58,8 @@ public sealed partial class NetrunnerImplantComponent : Component
     public readonly HashSet<ProtoId<NetrunnerAbilityPrototype>> UnlockedAbilities = new();
     /// <summary>Devices already used to earn a research credit.</summary>
     public readonly HashSet<EntityUid> ResearchedDevices = new();
+    /// <summary>Mobs (mindshield wearers, cyborgs, IPCs) already breached by this implant with PortBreach.</summary>
+    public readonly HashSet<EntityUid> PortBreachedEntities = new();
     /// <summary>Current available RAM.</summary>
     [ViewVariables] public float Ram;
     /// <summary>Current network trace percentage (0 to 100).</summary>
