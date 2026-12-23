@@ -1,7 +1,10 @@
+using Content.Server.Administration.Managers;
 using Content.Shared.Database;
 using Content.Shared.Instruments;
+using Robust.Shared.Maths;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Utility;
 
 // ReSharper disable once CheckNamespace
 namespace Content.Server.Instruments;
@@ -12,6 +15,8 @@ namespace Content.Server.Instruments;
 /// </summary>
 public sealed partial class InstrumentSystem
 {
+    [Dependency] private readonly IAdminManager _adminManager = default!;
+
     /// <summary>
     /// Минимальный интервал между повторными управляющими командами инструмента от одной сессии.
     /// </summary>
@@ -94,6 +99,8 @@ public sealed partial class InstrumentSystem
         int attempts)
     {
         var actionName = action.ToString();
+        var actionRu = GetFishControlActionRussianName(action);
+        var cooldownSeconds = $"{FishInstrumentControlCooldown.TotalSeconds:0.#}";
         var hasValidTarget = TryGetEntity(targetNetUid, out var targetUid) && targetUid.Value.Valid;
 
         if (session.AttachedEntity is { Valid: true } actor)
@@ -101,34 +108,80 @@ public sealed partial class InstrumentSystem
             if (hasValidTarget)
             {
                 Log.Warning(
-                    $"Instrument control spam blocked: {session.Name} ({session.UserId}, {ToPrettyString(actor)}) spammed {actionName} on {ToPrettyString(targetUid!.Value)} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
+                    $"Instrument control spam blocked: {session.Name} ({session.UserId}, {ToPrettyString(actor)}) spammed {actionName} on {ToPrettyString(targetUid!.Value)} (blocked {attempts} attempts within {cooldownSeconds}s cooldown)");
+
+                SendFishInstrumentSpamToAdminConsoles(
+                    $"Игрок {session.Name} ({ToPrettyString(actor)}) спамит действием «{actionRu}» на инструменте {ToPrettyString(targetUid.Value)} — заблокировано попыток: {attempts} (лимит {cooldownSeconds}с)");
 
                 _adminLogSystem.Add(
                     LogType.Instrument,
                     LogImpact.Medium,
-                    $"{ToPrettyString(actor):player} ({session.Name}) attempted to spam instrument {actionName} on {ToPrettyString(targetUid.Value):subject} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
+                    $"{ToPrettyString(actor):player} ({session.Name}) спамит действием «{actionRu}» на инструменте {ToPrettyString(targetUid.Value):subject} (заблокировано попыток: {attempts}, лимит {cooldownSeconds}с)");
             }
             else
             {
                 Log.Warning(
-                    $"Instrument control spam blocked: {session.Name} ({session.UserId}, {ToPrettyString(actor)}) spammed {actionName} on invalid entity {targetNetUid} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
+                    $"Instrument control spam blocked: {session.Name} ({session.UserId}, {ToPrettyString(actor)}) spammed {actionName} on invalid entity {targetNetUid} (blocked {attempts} attempts within {cooldownSeconds}s cooldown)");
+
+                SendFishInstrumentSpamToAdminConsoles(
+                    $"Игрок {session.Name} ({ToPrettyString(actor)}) спамит действием «{actionRu}» на несуществующей сущности {targetNetUid} — заблокировано попыток: {attempts} (лимит {cooldownSeconds}с)");
 
                 _adminLogSystem.Add(
                     LogType.Instrument,
                     LogImpact.Medium,
-                    $"{ToPrettyString(actor):player} ({session.Name}) attempted to spam instrument {actionName} on invalid entity {targetNetUid} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
+                    $"{ToPrettyString(actor):player} ({session.Name}) спамит действием «{actionRu}» на несуществующей сущности {targetNetUid} (заблокировано попыток: {attempts}, лимит {cooldownSeconds}с)");
             }
 
             return;
         }
 
         Log.Warning(
-            $"Instrument control spam blocked: session {session.Name} ({session.UserId}) spammed {actionName} on {targetNetUid} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
+            $"Instrument control spam blocked: session {session.Name} ({session.UserId}) spammed {actionName} on {targetNetUid} (blocked {attempts} attempts within {cooldownSeconds}s cooldown)");
+
+        SendFishInstrumentSpamToAdminConsoles(
+            $"Сессия {session.Name} ({session.UserId}) спамит действием «{actionRu}» на сущности {targetNetUid} — заблокировано попыток: {attempts} (лимит {cooldownSeconds}с)");
 
         _adminLogSystem.Add(
             LogType.Instrument,
             LogImpact.Medium,
-            $"Session {session.Name} ({session.UserId}) attempted to spam instrument {actionName} on {targetNetUid} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
+            $"Сессия {session.Name} ({session.UserId}) спамит действием «{actionRu}» на сущности {targetNetUid} (заблокировано попыток: {attempts}, лимит {cooldownSeconds}с)");
+    }
+
+    private static string GetFishControlActionRussianName(FishInstrumentControlAction action)
+    {
+        return action switch
+        {
+            FishInstrumentControlAction.Start => "запуск (Start)",
+            FishInstrumentControlAction.Stop => "остановка (Stop)",
+            FishInstrumentControlAction.SetFilteredChannel => "переключение канала (SetFilteredChannel)",
+            FishInstrumentControlAction.SetMaster => "привязка к группе (SetMaster)",
+            _ => action.ToString(),
+        };
+    }
+
+    /// <summary>
+    /// Отправляет предупреждение о спаме напрямую в консоль активных админов (unicast MsgConCmdAck только на каналы админов).
+    /// Обычные игроки пакет не получают и не могут его перехватить.
+    /// </summary>
+    private void SendFishInstrumentSpamToAdminConsoles(string message)
+    {
+        FormattedMessage? formatted = null;
+
+        foreach (var admin in _adminManager.ActiveAdmins)
+        {
+            if (!admin.Channel.IsConnected || !_adminManager.IsAdmin(admin))
+                continue;
+
+            if (formatted == null)
+            {
+                formatted = new FormattedMessage();
+                formatted.PushColor(Color.Orange);
+                formatted.AddText($"[MIDI СПАМ] {message}");
+                formatted.Pop();
+            }
+
+            _conHost.WriteLine(admin, formatted);
+        }
     }
 
     internal enum FishInstrumentControlAction : byte
