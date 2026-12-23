@@ -11,7 +11,7 @@ namespace Content.Server.Instruments;
 
 /// <summary>
 /// Fish: защита от спама управляющими сетевыми событиями музыкальных инструментов
-/// (Start/Stop, SetFilteredChannel, SetMaster) с ограничением 1 секунда и логированием попыток спама.
+/// (Start/Stop, SetFilteredChannel, SetMaster/ClearMaster) с ограничением 1 секунда и логированием попыток спама.
 /// </summary>
 public sealed partial class InstrumentSystem
 {
@@ -23,15 +23,28 @@ public sealed partial class InstrumentSystem
     internal static readonly TimeSpan FishInstrumentControlCooldown = TimeSpan.FromSeconds(1);
 
     /// <summary>
+    /// Максимум переключений разных каналов в секунду для одной сессии (burst для настройки нескольких дорожек в UI).
+    /// </summary>
+    internal const int FishMaxFilteredChannelChangesPerSecond = 4;
+
+    /// <summary>
     /// Минимальный интервал между повторными записями в лог при непрерывном спаме, чтобы сам логгер не стал вектором DoS.
     /// </summary>
     private static readonly TimeSpan FishInstrumentSpamLogInterval = TimeSpan.FromSeconds(5);
 
     private readonly Dictionary<(NetUserId UserId, FishInstrumentControlAction Action), FishControlRateLimitState> _fishControlRateLimits = [];
+    private readonly Dictionary<(NetUserId UserId, int Channel), FishControlRateLimitState> _fishChannelRateLimits = [];
+    private readonly Dictionary<NetUserId, FishChannelBurstState> _fishChannelBursts = [];
+    private readonly Dictionary<NetUserId, FishPendingInstrumentStart> _fishPendingStarts = [];
+    private readonly List<NetUserId> _fishReadyPendingStarts = [];
 
     internal void ClearFishInstrumentControlRateLimits()
     {
         _fishControlRateLimits.Clear();
+        _fishChannelRateLimits.Clear();
+        _fishChannelBursts.Clear();
+        _fishPendingStarts.Clear();
+        _fishReadyPendingStarts.Clear();
     }
 
     internal void HandleFishStart(InstrumentStartMidiEvent msg, EntitySessionEventArgs args) => OnMidiStart(msg, args);
@@ -92,6 +105,149 @@ public sealed partial class InstrumentSystem
         return false;
     }
 
+    /// <summary>
+    /// Проверяет и расходует бюджет для переключения фильтруемых каналов:
+    /// - 1-секундный кулдаун на повторное переключение одного и того же канала (невалидные каналы сведены в общий бакет -1);
+    /// - общий burst-бюджет до <see cref="FishMaxFilteredChannelChangesPerSecond"/> переключений разных каналов в секунду.
+    /// </summary>
+    internal bool TryConsumeFishFilteredChannelControl(
+        EntitySessionEventArgs args,
+        NetEntity targetNetUid,
+        int channel)
+    {
+        var now = _timing.RealTime;
+        var userId = args.SenderSession.UserId;
+        var bucketChannel = InstrumentMidiValidation.IsValidChannel(channel) ? channel : -1;
+        var channelKey = (userId, bucketChannel);
+
+        // 1. Повторное переключение одного и того же канала чаще 1 секунды блокируется.
+        if (_fishChannelRateLimits.TryGetValue(channelKey, out var channelState) && now < channelState.NextAllowedTime)
+        {
+            channelState.SuppressedCount++;
+            if (now >= channelState.NextLogTime)
+            {
+                var attempts = channelState.SuppressedCount;
+                channelState.SuppressedCount = 0;
+                channelState.NextLogTime = now + FishInstrumentSpamLogInterval;
+                LogFishInstrumentControlSpam(args.SenderSession, targetNetUid, FishInstrumentControlAction.SetFilteredChannel, attempts);
+            }
+
+            _fishChannelRateLimits[channelKey] = channelState;
+            return false;
+        }
+
+        // 2. Общий burst-бюджет на сессию (защита от перебора всех 16 каналов за тик).
+        if (!_fishChannelBursts.TryGetValue(userId, out var burstState) || now >= burstState.WindowEnd)
+        {
+            if (now >= burstState.NextLogTime)
+                burstState.SuppressedCount = 0;
+
+            burstState.WindowEnd = now + FishInstrumentControlCooldown;
+            burstState.Count = 0;
+        }
+
+        if (burstState.Count >= FishMaxFilteredChannelChangesPerSecond)
+        {
+            burstState.SuppressedCount++;
+            if (now >= burstState.NextLogTime)
+            {
+                var attempts = burstState.SuppressedCount;
+                burstState.SuppressedCount = 0;
+                burstState.NextLogTime = now + FishInstrumentSpamLogInterval;
+                LogFishInstrumentControlSpam(args.SenderSession, targetNetUid, FishInstrumentControlAction.SetFilteredChannel, attempts);
+            }
+
+            _fishChannelBursts[userId] = burstState;
+            return false;
+        }
+
+        burstState.Count++;
+        _fishChannelBursts[userId] = burstState;
+
+        if (now >= channelState.NextLogTime)
+            channelState.SuppressedCount = 0;
+
+        channelState.NextAllowedTime = now + FishInstrumentControlCooldown;
+        _fishChannelRateLimits[channelKey] = channelState;
+        return true;
+    }
+
+    /// <summary>
+    /// Сохраняет последний отложенный запрос Start для сессии до истечения 1-секундного окна,
+    /// чтобы легитимный быстрый перезапуск или переключение инструмента не оставались без Playing=true.
+    /// </summary>
+    private void QueuePendingFishInstrumentStart(EntitySessionEventArgs args, NetEntity targetNetUid)
+    {
+        var userId = args.SenderSession.UserId;
+        var applyAt = _fishControlRateLimits.TryGetValue((userId, FishInstrumentControlAction.Start), out var state)
+            ? state.NextAllowedTime
+            : _timing.RealTime + FishInstrumentControlCooldown;
+
+        _fishPendingStarts[userId] = new FishPendingInstrumentStart(args.SenderSession, targetNetUid, applyAt);
+    }
+
+    private void CancelPendingFishInstrumentStart(NetUserId userId, NetEntity targetNetUid)
+    {
+        if (_fishPendingStarts.TryGetValue(userId, out var pending) && pending.TargetNetUid == targetNetUid)
+            _fishPendingStarts.Remove(userId);
+    }
+
+    /// <summary>
+    /// Применяет отложенные запросы Start после окончания кулдауна с полной повторной валидацией.
+    /// </summary>
+    private void ProcessPendingFishInstrumentStarts()
+    {
+        if (_fishPendingStarts.Count == 0)
+            return;
+
+        var now = _timing.RealTime;
+        _fishReadyPendingStarts.Clear();
+
+        foreach (var (userId, pending) in _fishPendingStarts)
+        {
+            if (now >= pending.ApplyAt)
+                _fishReadyPendingStarts.Add(userId);
+        }
+
+        if (_fishReadyPendingStarts.Count == 0)
+            return;
+
+        foreach (var userId in _fishReadyPendingStarts)
+        {
+            if (!_fishPendingStarts.Remove(userId, out var pending))
+                continue;
+
+            if (!pending.Session.Channel.IsConnected)
+                continue;
+
+            var sessionArgs = new EntitySessionEventArgs(pending.Session);
+            if (!TryValidateInstrumentRequest(
+                    pending.TargetNetUid,
+                    sessionArgs,
+                    out var uid,
+                    out _,
+                    out var instrument,
+                    requireActiveInstrument: true))
+            {
+                continue;
+            }
+
+            if (instrument.Playing)
+                continue;
+
+            // Обновляем окно кулдауна Start на момент фактического применения.
+            var key = (userId, FishInstrumentControlAction.Start);
+            _fishControlRateLimits.TryGetValue(key, out var state);
+            state.NextAllowedTime = now + FishInstrumentControlCooldown;
+            _fishControlRateLimits[key] = state;
+
+            instrument.Playing = true;
+            Dirty(uid, instrument);
+        }
+
+        _fishReadyPendingStarts.Clear();
+    }
+
     private void LogFishInstrumentControlSpam(
         ICommonSession session,
         NetEntity targetNetUid,
@@ -99,64 +255,50 @@ public sealed partial class InstrumentSystem
         int attempts)
     {
         var actionName = action.ToString();
-        var actionRu = GetFishControlActionRussianName(action);
-        var cooldownSeconds = $"{FishInstrumentControlCooldown.TotalSeconds:0.#}";
         var hasValidTarget = TryGetEntity(targetNetUid, out var targetUid) && targetUid.Value.Valid;
 
         if (session.AttachedEntity is { Valid: true } actor)
         {
             if (hasValidTarget)
             {
-                Log.Warning(
-                    $"Instrument control spam blocked: {session.Name} ({session.UserId}, {ToPrettyString(actor)}) spammed {actionName} on {ToPrettyString(targetUid!.Value)} (blocked {attempts} attempts within {cooldownSeconds}s cooldown)");
+                var logMsg =
+                    $"Instrument control spam blocked: {session.Name} ({session.UserId}, {ToPrettyString(actor)}) spammed {actionName} on {ToPrettyString(targetUid!.Value)} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)";
 
-                SendFishInstrumentSpamToAdminConsoles(
-                    $"Игрок {session.Name} ({ToPrettyString(actor)}) спамит действием «{actionRu}» на инструменте {ToPrettyString(targetUid.Value)} — заблокировано попыток: {attempts} (лимит {cooldownSeconds}с)");
+                Log.Warning(logMsg);
+                SendFishInstrumentSpamToAdminConsoles(logMsg);
 
                 _adminLogSystem.Add(
                     LogType.Instrument,
                     LogImpact.Medium,
-                    $"{ToPrettyString(actor):player} ({session.Name}) спамит действием «{actionRu}» на инструменте {ToPrettyString(targetUid.Value):subject} (заблокировано попыток: {attempts}, лимит {cooldownSeconds}с)");
+                    $"{ToPrettyString(actor):player} ({session.Name}) attempted to spam instrument {actionName} on {ToPrettyString(targetUid.Value):subject} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
             }
             else
             {
-                Log.Warning(
-                    $"Instrument control spam blocked: {session.Name} ({session.UserId}, {ToPrettyString(actor)}) spammed {actionName} on invalid entity {targetNetUid} (blocked {attempts} attempts within {cooldownSeconds}s cooldown)");
+                var logMsg =
+                    $"Instrument control spam blocked: {session.Name} ({session.UserId}, {ToPrettyString(actor)}) spammed {actionName} on invalid entity {targetNetUid} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)";
 
-                SendFishInstrumentSpamToAdminConsoles(
-                    $"Игрок {session.Name} ({ToPrettyString(actor)}) спамит действием «{actionRu}» на несуществующей сущности {targetNetUid} — заблокировано попыток: {attempts} (лимит {cooldownSeconds}с)");
+                Log.Warning(logMsg);
+                SendFishInstrumentSpamToAdminConsoles(logMsg);
 
                 _adminLogSystem.Add(
                     LogType.Instrument,
                     LogImpact.Medium,
-                    $"{ToPrettyString(actor):player} ({session.Name}) спамит действием «{actionRu}» на несуществующей сущности {targetNetUid} (заблокировано попыток: {attempts}, лимит {cooldownSeconds}с)");
+                    $"{ToPrettyString(actor):player} ({session.Name}) attempted to spam instrument {actionName} on invalid entity {targetNetUid} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
             }
 
             return;
         }
 
-        Log.Warning(
-            $"Instrument control spam blocked: session {session.Name} ({session.UserId}) spammed {actionName} on {targetNetUid} (blocked {attempts} attempts within {cooldownSeconds}s cooldown)");
+        var sessionLogMsg =
+            $"Instrument control spam blocked: session {session.Name} ({session.UserId}) spammed {actionName} on {targetNetUid} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)";
 
-        SendFishInstrumentSpamToAdminConsoles(
-            $"Сессия {session.Name} ({session.UserId}) спамит действием «{actionRu}» на сущности {targetNetUid} — заблокировано попыток: {attempts} (лимит {cooldownSeconds}с)");
+        Log.Warning(sessionLogMsg);
+        SendFishInstrumentSpamToAdminConsoles(sessionLogMsg);
 
         _adminLogSystem.Add(
             LogType.Instrument,
             LogImpact.Medium,
-            $"Сессия {session.Name} ({session.UserId}) спамит действием «{actionRu}» на сущности {targetNetUid} (заблокировано попыток: {attempts}, лимит {cooldownSeconds}с)");
-    }
-
-    private static string GetFishControlActionRussianName(FishInstrumentControlAction action)
-    {
-        return action switch
-        {
-            FishInstrumentControlAction.Start => "запуск (Start)",
-            FishInstrumentControlAction.Stop => "остановка (Stop)",
-            FishInstrumentControlAction.SetFilteredChannel => "переключение канала (SetFilteredChannel)",
-            FishInstrumentControlAction.SetMaster => "привязка к группе (SetMaster)",
-            _ => action.ToString(),
-        };
+            $"Session {session.Name} ({session.UserId}) attempted to spam instrument {actionName} on {targetNetUid} (blocked {attempts} attempts within {FishInstrumentControlCooldown.TotalSeconds:0.#}s cooldown)");
     }
 
     /// <summary>
@@ -176,7 +318,7 @@ public sealed partial class InstrumentSystem
             {
                 formatted = new FormattedMessage();
                 formatted.PushColor(Color.Orange);
-                formatted.AddText($"[MIDI СПАМ] {message}");
+                formatted.AddText($"[MIDI SPAM] {message}");
                 formatted.Pop();
             }
 
@@ -190,6 +332,7 @@ public sealed partial class InstrumentSystem
         Stop,
         SetFilteredChannel,
         SetMaster,
+        ClearMaster,
     }
 
     private struct FishControlRateLimitState
@@ -198,4 +341,17 @@ public sealed partial class InstrumentSystem
         public TimeSpan NextLogTime;
         public int SuppressedCount;
     }
+
+    private struct FishChannelBurstState
+    {
+        public TimeSpan WindowEnd;
+        public TimeSpan NextLogTime;
+        public int Count;
+        public int SuppressedCount;
+    }
+
+    private readonly record struct FishPendingInstrumentStart(
+        ICommonSession Session,
+        NetEntity TargetNetUid,
+        TimeSpan ApplyAt);
 }

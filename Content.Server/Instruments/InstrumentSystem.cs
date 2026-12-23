@@ -122,9 +122,14 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiStart(InstrumentStartMidiEvent msg, EntitySessionEventArgs args)
     {
-        // Fish-start: ограничение частоты Start (1 сек) и логирование спама до валидации и raycast
+        // Fish-start: ограничение частоты Start (1 сек), отложенное применение последнего запроса и логирование спама до валидации и raycast
         if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.Start))
+        {
+            QueuePendingFishInstrumentStart(args, msg.Uid);
             return;
+        }
+
+        CancelPendingFishInstrumentStart(args.SenderSession.UserId, msg.Uid);
         // Fish-end
 
         // Sunrise edit start - валидируем использование инструмента на сервере
@@ -143,7 +148,9 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiStop(InstrumentStopMidiEvent msg, EntitySessionEventArgs args)
     {
-        // Fish-start: ограничение частоты Stop (1 сек) и логирование спама до валидации и raycast
+        // Fish-start: отменяем отложенный Start для этого инструмента, ограничиваем частоту Stop (1 сек) и логируем спам до валидации и raycast
+        CancelPendingFishInstrumentStart(args.SenderSession.UserId, msg.Uid);
+
         if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.Stop))
             return;
         // Fish-end
@@ -213,8 +220,12 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiSetMaster(InstrumentSetMasterEvent msg, EntitySessionEventArgs args)
     {
-        // Fish-start: ограничение частоты SetMaster (1 сек) и логирование спама до raycast
-        if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.SetMaster))
+        // Fish-start: раздельные 1-секундные кулдауны для SetMaster и ClearMaster (master == null), чтобы отключение мастера сразу после подключения не блокировалось
+        var masterAction = msg.Master == null
+            ? FishInstrumentControlAction.ClearMaster
+            : FishInstrumentControlAction.SetMaster;
+
+        if (!TryConsumeFishInstrumentControl(args, msg.Uid, masterAction))
             return;
         // Fish-end
 
@@ -254,8 +265,8 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiSetFilteredChannel(InstrumentSetFilteredChannelEvent msg, EntitySessionEventArgs args)
     {
-        // Fish-start: ограничение частоты SetFilteredChannel (1 сек) и логирование спама до raycast
-        if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.SetFilteredChannel))
+        // Fish-start: 1-секундный кулдаун на канал + общий burst-бюджет (4 канала/сек) и логирование спама до raycast
+        if (!TryConsumeFishFilteredChannelControl(args, msg.Uid, msg.Channel))
             return;
         // Fish-end
 
@@ -462,6 +473,10 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        // Fish-start: применяем отложенные запросы Start после истечения 1-секундного кулдауна
+        ProcessPendingFishInstrumentStarts();
+        // Fish-end
 
         if (_bandRequestQueue.Count > 0 && _bandRequestTimer < _timing.RealTime)
         {
