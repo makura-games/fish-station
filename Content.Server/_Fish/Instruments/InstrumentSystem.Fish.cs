@@ -15,7 +15,7 @@ namespace Content.Server.Instruments;
 /// </summary>
 public sealed partial class InstrumentSystem
 {
-    [Dependency] private readonly IAdminManager _adminManager = default!;
+    [Dependency] private IAdminManager _adminManager = default!;
 
     /// <summary>
     /// Минимальный интервал между повторными управляющими командами инструмента от одной сессии.
