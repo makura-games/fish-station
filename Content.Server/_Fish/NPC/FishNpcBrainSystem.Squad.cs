@@ -46,8 +46,15 @@ public sealed partial class FishNpcBrainSystem
             if (!_mobState.IsAlive(uid) || !seen.Add(uid))
                 continue;
 
-            if (brain.SquadId != 0 && _squads.TryGetValue(brain.SquadId, out var existing) && existing.Members.Contains(uid))
+            if (brain.SquadId != 0 &&
+                _squads.TryGetValue(brain.SquadId, out var existing) &&
+                existing.Members.Contains(uid) &&
+                existing.MapId == xform.MapID &&
+                existing.Faction == GetPrimaryFaction(faction))
                 continue;
+
+            if (brain.SquadId != 0)
+                LeaveSquad(uid, brain);
 
             if (brain.SquadId != 0)
                 brain.SquadId = 0;

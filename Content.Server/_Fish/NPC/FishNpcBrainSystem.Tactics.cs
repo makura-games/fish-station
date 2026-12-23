@@ -363,8 +363,14 @@ public sealed partial class FishNpcBrainSystem
     {
         foreach (var item in EnumerateGear(uid))
         {
-            if (TryComp<BlockingComponent>(item, out var blocking) && blocking.IsRaised)
-                _blocking.LowerShield((item, blocking), uid);
+            if (!TryComp<BlockingComponent>(item, out var blocking) || !blocking.IsRaised)
+                continue;
+
+            // LowerShield сбрасывает IsRaised, поэтому расход виртуального щита фиксируем до опускания.
+            if (HasComp<FishNpcVirtualItemComponent>(item))
+                _virtualStorage.TrySpend(uid, FishNpcVirtualItemKind.Shield);
+
+            _blocking.LowerShield((item, blocking), uid);
         }
     }
 
@@ -382,6 +388,7 @@ public sealed partial class FishNpcBrainSystem
             {
                 // Заряд тратим только если щит реально поднимали, а не просто держали.
                 _virtualStorage.TrySpend(uid, FishNpcVirtualItemKind.Shield);
+                _blocking.LowerShield((shield, blocking), uid);
             }
 
             _virtualStorage.StowItem(uid, FishNpcVirtualItemKind.Shield);

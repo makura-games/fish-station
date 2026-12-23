@@ -12,51 +12,6 @@ namespace Content.Server._Fish.NPC;
 
 public sealed partial class FishNpcBrainSystem
 {
-    /// <summary>
-    /// Направленный GunShotEvent уже занят достижениями, поэтому выстрел слышим по смене LastFire.
-    /// LastFire меняется только после реального выстрела, а NextFire двигают ещё смена режима и передёргивание.
-    /// </summary>
-    private void ListenForGunfire(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
-    {
-        _nearby.Clear();
-        _lookup.GetEntitiesInRange(xform.Coordinates, brain.HearingRadius, _nearby);
-        foreach (var other in _nearby)
-        {
-            if (other == uid || !IsAliveCombatant(other))
-                continue;
-
-            if (_faction.IsEntityFriendly(uid, other))
-                continue;
-
-            if (!_gun.TryGetGun(other, out var gun) || !TryHearShot(gun, curTime))
-                continue;
-
-            if (!_xformQuery.TryComp(other, out var otherXform))
-                continue;
-
-            brain.LastAttacker ??= ResolveCombatBody(other);
-            brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(otherXform));
-            RememberThreat(brain, curTime);
-            ShareThreat(brain, ResolveCombatBody(other));
-            return;
-        }
-    }
-
-    private bool TryHearShot(Entity<GunComponent> gun, TimeSpan curTime)
-    {
-        var lastFire = gun.Comp.LastFire;
-        if (lastFire == TimeSpan.Zero)
-            return false;
-
-        if (_heardLastFire.TryGetValue(gun.Owner, out var heard) && heard == lastFire)
-            return false;
-
-        _heardLastFire[gun.Owner] = lastFire;
-
-        // Первый раз видим ствол: старый выстрел не считаем свежим звуком.
-        return lastFire >= curTime - TimeSpan.FromSeconds(0.6);
-    }
-
     private void OnSpoke(EntitySpokeEvent args)
     {
         if (!Exists(args.Source) || !_xformQuery.TryComp(args.Source, out var xform))
@@ -88,6 +43,70 @@ public sealed partial class FishNpcBrainSystem
             RememberThreat(brain, _timing.CurTime);
             ShareThreat(brain, null);
         }
+    }
+
+    private void OnGunShutdown(Entity<GunComponent> ent, ref ComponentShutdown args)
+    {
+        ForgetHeardShots(ent.Owner);
+    }
+
+    /// <summary>
+    /// Направленный GunShotEvent уже занят достижениями, поэтому выстрел слышим по смене LastFire.
+    /// LastFire меняется только после реального выстрела, а NextFire двигают ещё смена режима и передёргивание.
+    /// </summary>
+    private void ListenForGunfire(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, TimeSpan curTime)
+    {
+        _nearby.Clear();
+        _lookup.GetEntitiesInRange(xform.Coordinates, brain.HearingRadius, _nearby);
+        foreach (var other in _nearby)
+        {
+            if (other == uid || !IsAliveCombatant(other))
+                continue;
+
+            if (_faction.IsEntityFriendly(uid, other))
+                continue;
+
+            if (!_gun.TryGetGun(other, out var gun) || !TryHearShot(uid, gun, curTime))
+                continue;
+
+            if (!_xformQuery.TryComp(other, out var otherXform))
+                continue;
+
+            brain.LastAttacker ??= ResolveCombatBody(other);
+            brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(otherXform));
+            RememberThreat(brain, curTime);
+            ShareThreat(brain, ResolveCombatBody(other));
+            return;
+        }
+    }
+
+    private bool TryHearShot(EntityUid listener, Entity<GunComponent> gun, TimeSpan curTime)
+    {
+        var lastFire = gun.Comp.LastFire;
+        if (lastFire == TimeSpan.Zero)
+            return false;
+
+        var key = (listener, gun.Owner);
+        if (_heardLastFire.TryGetValue(key, out var heard) && heard == lastFire)
+            return false;
+
+        _heardLastFire[key] = lastFire;
+
+        // Первый раз видим ствол: старый выстрел не считаем свежим звуком.
+        return lastFire >= curTime - TimeSpan.FromSeconds(0.6);
+    }
+
+    private void ForgetHeardShots(EntityUid uid)
+    {
+        _heardLastFireRemove.Clear();
+        foreach (var key in _heardLastFire.Keys)
+        {
+            if (key.Listener == uid || key.Gun == uid)
+                _heardLastFireRemove.Add(key);
+        }
+
+        foreach (var key in _heardLastFireRemove)
+            _heardLastFire.Remove(key);
     }
 
     private void HearHostile(EntityUid source, EntityCoordinates coords, MapId mapId, bool wake)

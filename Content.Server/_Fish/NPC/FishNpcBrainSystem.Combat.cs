@@ -164,7 +164,11 @@ public sealed partial class FishNpcBrainSystem
         if (_squads.TryGetValue(brain.SquadId, out var squad) && squad.HoldPoints.Count > 0)
         {
             var hold = squad.HoldPoints[Math.Abs(uid.Id) % squad.HoldPoints.Count];
-            SteerTo(uid, hold);
+            // На достигнутой точке снимаем steering, иначе щит так и не поднимается.
+            if (xform.Coordinates.TryDistance(EntityManager, hold, out var holdDist) && holdDist <= 1.2f)
+                _steering.Unregister(uid);
+            else
+                SteerTo(uid, hold);
         }
 
         if (brain.ThreatCoordinates is not { } threat)
@@ -340,7 +344,7 @@ public sealed partial class FishNpcBrainSystem
     private bool TryFindCover(EntityUid uid, TransformComponent xform, EntityCoordinates threat, out EntityCoordinates cover)
     {
         if (_brainQuery.TryComp(uid, out var brain) &&
-            brain.CachedCoverThreat == threat &&
+            brain.CachedCoverSearchThreat == threat &&
             _timing.CurTime < brain.NextCoverSearch)
         {
             cover = brain.CachedCoverFound ? brain.CachedCover : xform.Coordinates;
@@ -350,7 +354,7 @@ public sealed partial class FishNpcBrainSystem
         var found = FindCoverUncached(uid, xform, threat, out cover);
         if (brain != null)
         {
-            brain.CachedCoverThreat = threat;
+            brain.CachedCoverSearchThreat = threat;
             brain.CachedCoverFound = found;
             brain.CachedCover = cover;
             brain.NextCoverSearch = _timing.CurTime + TimeSpan.FromSeconds(ThinkInterval);
@@ -408,7 +412,7 @@ public sealed partial class FishNpcBrainSystem
     private bool IsInCover(EntityUid uid, TransformComponent xform, EntityCoordinates threat)
     {
         if (_brainQuery.TryComp(uid, out var brain) &&
-            brain.CachedCoverThreat == threat &&
+            brain.CachedCoverCheckThreat == threat &&
             _timing.CurTime < brain.NextCoverCheck)
         {
             return brain.CachedInCover;
@@ -419,7 +423,7 @@ public sealed partial class FishNpcBrainSystem
         var covered = !_interaction.InRangeUnobstructed(threatMap, self, range: 40f, collisionMask: CoverMask);
         if (brain != null)
         {
-            brain.CachedCoverThreat = threat;
+            brain.CachedCoverCheckThreat = threat;
             brain.CachedInCover = covered;
             brain.NextCoverCheck = _timing.CurTime + TimeSpan.FromSeconds(ThinkInterval);
         }

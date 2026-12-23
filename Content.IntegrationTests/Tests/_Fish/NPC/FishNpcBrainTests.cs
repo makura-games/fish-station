@@ -493,26 +493,46 @@ public sealed class FishNpcBrainTests : GameTest
 
         await server.WaitRunTicks(5);
 
+        var unequipped = false;
+        var pickedUp = false;
+        var medicalSlotFound = false;
+
         await server.WaitPost(() =>
         {
             // После смерти пират получает Strippable, и игрок может снять карман.
             player = entMan.SpawnEntity("MobHuman", testMap.GridCoords);
             patient = entMan.SpawnEntity("MobHuman", testMap.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
             var inventory = server.System<InventorySystem>();
-            Assert.That(inventory.TryUnequip(player, pirate, "pocket1", out var removed, silent: true), Is.True,
-                "Игрок должен суметь снять карманный бинт с мёртвого пирата");
-            gauze = removed!.Value;
-            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(player, gauze), Is.True);
+            unequipped = inventory.TryUnequip(player, pirate, "pocket1", out var removed, silent: true);
+            if (unequipped && removed != null)
+            {
+                gauze = removed.Value;
+                pickedUp = server.System<SharedHandsSystem>().TryPickupAnyHand(player, gauze);
+            }
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(unequipped, Is.True, "Игрок должен суметь снять карманный бинт с мёртвого пирата");
+            Assert.That(pickedUp, Is.True);
         });
 
         await server.WaitPost(() =>
         {
             var storage = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
             var medical = storage.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
-            Assert.That(medical, Is.Not.Null);
-            medical!.Charges = 0;
+            medicalSlotFound = medical != null;
+            if (medical == null)
+                return;
+
+            medical.Charges = 0;
             medical.RechargeSeconds = 0.2f;
             medical.NextRecharge = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime;
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(medicalSlotFound, Is.True);
         });
 
         await server.WaitRunTicks(20);
@@ -533,6 +553,7 @@ public sealed class FishNpcBrainTests : GameTest
             Assert.That(medical!.Charges, Is.GreaterThan(0), "Виртуальный медицинский запас должен восстанавливаться отдельно от кармана");
         });
 
+        var healStarted = false;
         await server.WaitPost(() =>
         {
             server.System<DamageableSystem>().TryChangeDamage(patient, new DamageSpecifier
@@ -540,14 +561,18 @@ public sealed class FishNpcBrainTests : GameTest
                 DamageDict = { ["Slash"] = FixedPoint2.New(20) },
             }, ignoreResistances: true, origin: player);
 
-            var started = server.System<SharedInteractionSystem>().InteractUsing(
+            healStarted = server.System<SharedInteractionSystem>().InteractUsing(
                 player,
                 gauze,
                 patient,
                 entMan.GetComponent<TransformComponent>(patient).Coordinates,
                 checkCanInteract: false,
                 checkCanUse: false);
-            Assert.That(started, Is.True, "Игрок должен начать перевязку снятым бинтом");
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(healStarted, Is.True, "Игрок должен начать перевязку снятым бинтом");
         });
 
         // Обычная перевязка бинтом занимает около трёх секунд.

@@ -90,7 +90,8 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     private readonly HashSet<EntityUid> _nearby = new();
     private readonly List<(EntityUid Uid, float Score)> _targetCandidates = new();
     private readonly HashSet<EntityUid> _targetSeen = new();
-    private readonly Dictionary<EntityUid, TimeSpan> _heardLastFire = new();
+    private readonly Dictionary<(EntityUid Listener, EntityUid Gun), TimeSpan> _heardLastFire = new();
+    private readonly List<(EntityUid Listener, EntityUid Gun)> _heardLastFireRemove = new();
     private readonly Dictionary<(MapId Map, string Faction), int> _factionCounts = new();
     private int _nextSquadId = 1;
     private TimeSpan _nextSquadTick;
@@ -108,6 +109,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         SubscribeLocalEvent<FishNpcBrainComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<FishNpcBrainComponent, DamageDealtEvent>(OnDamaged);
         SubscribeLocalEvent<FishNpcBrainComponent, MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<GunComponent, ComponentShutdown>(OnGunShutdown);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
         SubscribeLocalEvent<SunriseExplosionEvent>(OnExplosion);
     }
@@ -132,6 +134,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
         LeaveSquad(ent.Owner, ent.Comp);
         ClearCombat(ent.Owner);
         _steering.Unregister(ent.Owner);
+        ForgetHeardShots(ent.Owner);
 
         // Снятие мозга возвращает старый планировщик, если именно мозг его выключил.
         if (ent.Comp.RestoreHtn && !TerminatingOrDeleted(ent.Owner) && TryComp<HTNComponent>(ent, out var htn))

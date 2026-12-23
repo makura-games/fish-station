@@ -17,15 +17,27 @@ public sealed partial class FishNpcBrainComponent : Component
     [DataField, AutoNetworkedField]
     public FishNpcDoctrine Doctrine = FishNpcDoctrine.Assault;
 
+    /// <summary>
+    /// Текущий боевой режим мозга.
+    /// </summary>
     [ViewVariables, AutoNetworkedField]
     public FishNpcMode Mode = FishNpcMode.Idle;
 
+    /// <summary>
+    /// Роль бойца в отряде.
+    /// </summary>
     [ViewVariables, AutoNetworkedField]
     public FishNpcSquadRole Role = FishNpcSquadRole.Rifleman;
 
+    /// <summary>
+    /// Текущая боевая цель.
+    /// </summary>
     [ViewVariables]
     public EntityUid? Target;
 
+    /// <summary>
+    /// Идентификатор отряда. 0 означает, что NPC ещё не в группе.
+    /// </summary>
     [ViewVariables]
     public int SquadId;
 
@@ -35,21 +47,39 @@ public sealed partial class FishNpcBrainComponent : Component
     [ViewVariables]
     public EntityCoordinates? ThreatCoordinates;
 
+    /// <summary>
+    /// Последний, кто нанёс урон или чей выстрел был услышан.
+    /// </summary>
     [ViewVariables]
     public EntityUid? LastAttacker;
 
+    /// <summary>
+    /// Выбранная точка укрытия.
+    /// </summary>
     [ViewVariables]
     public EntityCoordinates? CoverCoordinates;
 
+    /// <summary>
+    /// Тактическая точка движения: фланг, сбор или приказ связного.
+    /// </summary>
     [ViewVariables]
     public EntityCoordinates? MoveTarget;
 
+    /// <summary>
+    /// Когда NPC последний раз получал урон.
+    /// </summary>
     [ViewVariables]
     public TimeSpan LastDamagedAt;
 
+    /// <summary>
+    /// До какого времени держится память об угрозе без новой цели.
+    /// </summary>
     [ViewVariables]
     public TimeSpan ThreatMemoryUntil;
 
+    /// <summary>
+    /// Когда мозг снова выбирает цель и режим.
+    /// </summary>
     [ViewVariables]
     public TimeSpan NextThink;
 
@@ -60,47 +90,98 @@ public sealed partial class FishNpcBrainComponent : Component
     public bool RestoreHtn;
 
     /// <summary>
-    /// Поиск укрытия дорогой, поэтому повторный луч не чаще шага мышления.
+    /// Срок кэша проверки «стою ли я в укрытии от текущей угрозы».
     /// </summary>
     [ViewVariables]
     public TimeSpan NextCoverCheck;
 
+    /// <summary>
+    /// Кэшированный результат проверки укрытия для <see cref="CachedCoverCheckThreat"/>.
+    /// </summary>
     [ViewVariables]
     public bool CachedInCover;
 
+    /// <summary>
+    /// Угроза, для которой посчитан <see cref="CachedInCover"/>. Отдельный ключ, чтобы поиск укрытия не подменял этот результат.
+    /// </summary>
     [ViewVariables]
-    public EntityCoordinates? CachedCoverThreat;
+    public EntityCoordinates? CachedCoverCheckThreat;
 
+    /// <summary>
+    /// Угроза, для которой искали точку укрытия. Не совпадает с ключом проверки текущего укрытия.
+    /// </summary>
+    [ViewVariables]
+    public EntityCoordinates? CachedCoverSearchThreat;
+
+    /// <summary>
+    /// Срок кэша поиска точки укрытия. Повторный дорогой поиск не чаще шага мышления.
+    /// </summary>
     [ViewVariables]
     public TimeSpan NextCoverSearch;
 
+    /// <summary>
+    /// Удалось ли найти пригодную точку укрытия для <see cref="CachedCoverSearchThreat"/>.
+    /// </summary>
     [ViewVariables]
     public bool CachedCoverFound;
 
+    /// <summary>
+    /// Кэшированная точка укрытия, если <see cref="CachedCoverFound"/> истинно.
+    /// </summary>
     [ViewVariables]
     public EntityCoordinates CachedCover;
 
+    /// <summary>
+    /// С какого кандидата продолжать проверку видимости, если бюджет LOS прошлого шага кончился.
+    /// </summary>
+    [ViewVariables]
+    public int TargetLosCursor;
+
+    /// <summary>
+    /// Когда NPC снова может произнести реплику.
+    /// </summary>
     [ViewVariables]
     public TimeSpan NextSpeak;
 
+    /// <summary>
+    /// Ключ последней сказанной реплики, чтобы не повторять одну и ту же фразу подряд.
+    /// </summary>
     [ViewVariables]
     public string LastSpokenKey = string.Empty;
 
+    /// <summary>
+    /// Когда можно сделать следующий выстрел очереди.
+    /// </summary>
     [ViewVariables]
     public TimeSpan NextShot;
 
+    /// <summary>
+    /// Когда можно снова бросить гранату или дым.
+    /// </summary>
     [ViewVariables]
     public TimeSpan NextGrenade;
 
+    /// <summary>
+    /// Когда медик может начать следующую перевязку.
+    /// </summary>
     [ViewVariables]
     public TimeSpan NextHeal;
 
+    /// <summary>
+    /// Сколько выстрелов осталось в текущей очереди.
+    /// </summary>
     [ViewVariables]
     public int BurstRemaining;
 
+    /// <summary>
+    /// Сторона обхода: 1 или -1.
+    /// </summary>
     [ViewVariables]
     public int FlankSide = 1;
 
+    /// <summary>
+    /// Союзник, которого медик лечит или тащит.
+    /// </summary>
     [ViewVariables]
     public EntityUid? HealTarget;
 
@@ -116,21 +197,39 @@ public sealed partial class FishNpcBrainComponent : Component
     [ViewVariables]
     public FishNpcMode? OrderedMode;
 
+    /// <summary>
+    /// До какого времени действует приказ связного.
+    /// </summary>
     [ViewVariables]
     public TimeSpan OrderUntil;
 
+    /// <summary>
+    /// Радиус обычного зрения.
+    /// </summary>
     [DataField]
     public float VisionRadius = 28f;
 
+    /// <summary>
+    /// Радиус поиска враждебных целей.
+    /// </summary>
     [DataField]
     public float AggroVisionRadius = 35f;
 
+    /// <summary>
+    /// Радиус слуха выстрелов, речи и движения.
+    /// </summary>
     [DataField]
     public float HearingRadius = 20f;
 
+    /// <summary>
+    /// Сколько секунд NPC помнит угрозу после последнего наблюдения.
+    /// </summary>
     [DataField]
     public float ThreatMemorySeconds = 18f;
 
+    /// <summary>
+    /// Радиус сбора бойцов в один отряд.
+    /// </summary>
     [DataField]
     public float SquadRadius = 14f;
 
@@ -140,18 +239,33 @@ public sealed partial class FishNpcBrainComponent : Component
     [DataField]
     public int SquadSize;
 
+    /// <summary>
+    /// Дистанция перехода в ближний огневой бой.
+    /// </summary>
     [DataField]
     public float CqbRange = 6f;
 
+    /// <summary>
+    /// Дистанция перехода в рукопашную.
+    /// </summary>
     [DataField]
     public float CqcRange = 1.6f;
 
+    /// <summary>
+    /// Доля здоровья, ниже которой боец отходит на восстановление.
+    /// </summary>
     [DataField]
     public float RetreatHealthFraction = 0.35f;
 
+    /// <summary>
+    /// Радиус поиска укрытия.
+    /// </summary>
     [DataField]
     public float CoverSearchRadius = 7f;
 
+    /// <summary>
+    /// Пауза между репликами NPC.
+    /// </summary>
     [DataField]
     public float SpeakCooldownSeconds = 3.5f;
 
@@ -161,18 +275,33 @@ public sealed partial class FishNpcBrainComponent : Component
     [DataField]
     public bool DisableHtn = true;
 
+    /// <summary>
+    /// Экспедиционный бонус зрения уже применён.
+    /// </summary>
     [ViewVariables]
     public bool ExpeditionVisionBoosted;
 
+    /// <summary>
+    /// NPC уже объявил сбор отряда.
+    /// </summary>
     [ViewVariables]
     public bool AnnouncedSquad;
 
+    /// <summary>
+    /// Тяжёлая доктрина уже определена по прототипу или компоненту.
+    /// </summary>
     [ViewVariables]
     public bool HeavyDoctrineResolved;
 
+    /// <summary>
+    /// Стиль поведения фракции: пираты, советы, синтетики или общий.
+    /// </summary>
     [ViewVariables]
     public FishNpcFactionStyle FactionStyle = FishNpcFactionStyle.Generic;
 
+    /// <summary>
+    /// Стиль фракции уже разобран.
+    /// </summary>
     [ViewVariables]
     public bool FactionStyleResolved;
 }

@@ -217,16 +217,37 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
     }
 
     /// <summary>
+    /// Можно ли сейчас бросить гранату или дым из действия моба либо из виртуального запаса.
+    /// </summary>
+    public bool CanThrowPayload(EntityUid uid, EntityCoordinates target, bool smoke)
+    {
+        if (HasPayloadAction(uid, smoke))
+            return CanUsePayloadAction(uid, target, smoke);
+
+        var kind = smoke ? FishNpcVirtualItemKind.Smoke : FishNpcVirtualItemKind.Grenade;
+        if (!TryGetSlot(uid, kind, out var slot) || slot.Charges <= 0 || slot.Projectile is null)
+            return false;
+
+        if (!_xformQuery.TryComp(uid, out var xform))
+            return false;
+
+        return _transform.GetMapCoordinates(xform).MapId == _transform.ToMapCoordinates(target).MapId;
+    }
+
+    /// <summary>
     /// Бросает гранату или дым: сначала готовое действие моба, затем виртуальный снаряд.
     /// </summary>
     public bool TryThrowPayload(EntityUid uid, FishNpcBrainComponent brain, EntityCoordinates target, bool smoke)
     {
+        if (!CanThrowPayload(uid, target, smoke))
+            return false;
+
         // Если действие уже выдано мобу, ждём его собственный откат и не дублируем бросок.
         if (HasPayloadAction(uid, smoke))
             return TryUsePayloadAction(uid, target, smoke);
 
         var kind = smoke ? FishNpcVirtualItemKind.Smoke : FishNpcVirtualItemKind.Grenade;
-        if (!TryGetSlot(uid, kind, out var slot) || slot.Charges <= 0 || slot.Projectile is not { } projectile)
+        if (!TryGetSlot(uid, kind, out var slot) || slot.Projectile is not { } projectile)
             return false;
 
         if (!_xformQuery.TryComp(uid, out var xform))
@@ -234,9 +255,6 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
 
         var from = _transform.GetMapCoordinates(xform);
         var to = _transform.ToMapCoordinates(target);
-        if (from.MapId != to.MapId)
-            return false;
-
         var dir = to.Position - from.Position;
         if (dir.LengthSquared() < 0.01f)
             dir = new Vector2(1f, 0f);
@@ -248,9 +266,9 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
     }
 
     /// <summary>
-    /// Использует уже выданное мобу действие гранаты или дыма, как при вселении игрока.
+    /// Есть ли готовое действие гранаты или дыма в пределах дистанции.
     /// </summary>
-    public bool TryUsePayloadAction(EntityUid uid, EntityCoordinates target, bool smoke)
+    public bool CanUsePayloadAction(EntityUid uid, EntityCoordinates target, bool smoke)
     {
         if (!_xformQuery.TryComp(uid, out var xform) ||
             !xform.Coordinates.TryDistance(EntityManager, target, out var distance))
@@ -268,6 +286,39 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
                 continue;
 
             if (!IsPayloadInRange(uid, proto.ID, distance))
+                continue;
+
+            if (!TryComp<WorldTargetActionComponent>(action, out var world) || world.Event is null)
+                continue;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Использует уже выданное мобу действие гранаты или дыма, как при вселении игрока.
+    /// </summary>
+    public bool TryUsePayloadAction(EntityUid uid, EntityCoordinates target, bool smoke)
+    {
+        if (!CanUsePayloadAction(uid, target, smoke))
+            return false;
+
+        foreach (var action in _actions.GetActions(uid))
+        {
+            if (!_metaQuery.TryComp(action, out var meta) || meta.EntityPrototype is not { } proto)
+                continue;
+
+            if (!IsPayloadAction(proto.ID, smoke))
+                continue;
+
+            if (!_actions.ValidAction(action))
+                continue;
+
+            if (!_xformQuery.TryComp(uid, out var xform) ||
+                !xform.Coordinates.TryDistance(EntityManager, target, out var distance) ||
+                !IsPayloadInRange(uid, proto.ID, distance))
                 continue;
 
             if (!TryComp<WorldTargetActionComponent>(action, out var world) || world.Event is not { } ev)
@@ -402,17 +453,33 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
         return false;
     }
 
+    /// <summary>
+    /// Можно ли применить удерживаемый медицинский предмет к пациенту.
+    /// </summary>
+    public bool CanUseHeldMedical(EntityUid uid, EntityUid patient, EntityUid item)
+    {
+        return Exists(uid) && Exists(item) && _xformQuery.HasComp(patient);
+    }
+
     public bool TryUseHeldMedical(EntityUid uid, EntityUid patient, EntityUid item)
     {
-        if (!_xformQuery.TryComp(patient, out var patientXform))
+        if (!CanUseHeldMedical(uid, patient, item) || !_xformQuery.TryComp(patient, out var patientXform))
             return false;
 
         return _interaction.InteractUsing(uid, item, patient, patientXform.Coordinates, checkCanInteract: false, checkCanUse: false);
     }
 
+    /// <summary>
+    /// Можно ли бросить удерживаемую болу в цель.
+    /// </summary>
+    public bool CanThrowHeldBola(EntityUid uid, EntityUid item, EntityUid target)
+    {
+        return Exists(target) && _hands.IsHolding(uid, item);
+    }
+
     public bool TryThrowHeldBola(EntityUid uid, EntityUid item, EntityUid target)
     {
-        if (!_hands.IsHolding(uid, item))
+        if (!CanThrowHeldBola(uid, item, target))
             return false;
 
         _hands.TryDrop(uid, item, checkActionBlocker: false);
@@ -425,8 +492,19 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
         return true;
     }
 
+    /// <summary>
+    /// Можно ли включить удерживаемый стан-инструмент.
+    /// </summary>
+    public bool CanActivateStun(EntityUid item, EntityUid user)
+    {
+        return Exists(item) && Exists(user);
+    }
+
     public void TryActivateStun(EntityUid item, EntityUid user)
     {
+        if (!CanActivateStun(item, user))
+            return;
+
         _toggle.TryActivate(item, user, predicted: false, showPopup: false);
     }
 
@@ -479,6 +557,10 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
             return;
 
         if (!_gun.TryGetGun(uid, out var gun))
+            return;
+
+        // Пополняем только встроенный ствол: лутаемое оружие в руке не должно получать лишние патроны.
+        if (gun.Owner != uid)
             return;
 
         // Штатное восстановление уже есть у экспедиционного ствола.

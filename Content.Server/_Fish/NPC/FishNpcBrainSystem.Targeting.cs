@@ -46,7 +46,6 @@ public sealed partial class FishNpcBrainSystem
         _targetCandidates.Sort(static (left, right) => right.Score.CompareTo(left.Score));
 
         EntityUid? best = null;
-        var losChecks = 0;
         foreach (var candidate in _targetCandidates)
         {
             // Недавний атакующий остаётся целью даже без прямой видимости.
@@ -55,16 +54,17 @@ public sealed partial class FishNpcBrainSystem
                 best = candidate.Uid;
                 break;
             }
+        }
 
-            if (losChecks >= MaxTargetLosChecks)
-                break;
+        if (best == null)
+            best = FindVisibleTarget(uid, brain);
 
-            losChecks++;
-            if (!HasLos(uid, candidate.Uid))
-                continue;
-
-            best = candidate.Uid;
-            break;
+        // Бюджет LOS мог не дойти до видимой цели: не сбрасываем уже подтверждённую.
+        if (best == null &&
+            brain.Target is { } previous &&
+            IsValidTarget(uid, previous, brain, xform))
+        {
+            best = previous;
         }
 
         if (best == null && brain.LastAttacker is { } attacker && Exists(attacker))
@@ -79,6 +79,39 @@ public sealed partial class FishNpcBrainSystem
             brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(bestXform));
 
         WriteBlackboardTarget(uid, brain.Target);
+    }
+
+    private EntityUid? FindVisibleTarget(EntityUid uid, FishNpcBrainComponent brain)
+    {
+        var count = _targetCandidates.Count;
+        if (count == 0)
+        {
+            brain.TargetLosCursor = 0;
+            return null;
+        }
+
+        var start = Math.Abs(brain.TargetLosCursor) % count;
+        var losChecks = 0;
+        for (var i = 0; i < count; i++)
+        {
+            if (losChecks >= MaxTargetLosChecks)
+                break;
+
+            var candidate = _targetCandidates[(start + i) % count];
+            if (candidate.Uid == brain.LastAttacker)
+                continue;
+
+            losChecks++;
+            if (!HasLos(uid, candidate.Uid))
+                continue;
+
+            brain.TargetLosCursor = 0;
+            return candidate.Uid;
+        }
+
+        // Следующий шаг продолжает обход, иначе видимая цель с меньшей оценкой никогда не проверяется.
+        brain.TargetLosCursor = (start + losChecks) % count;
+        return null;
     }
 
     private void RememberCandidate(
