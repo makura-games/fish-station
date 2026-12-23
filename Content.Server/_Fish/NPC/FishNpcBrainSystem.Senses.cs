@@ -73,7 +73,8 @@ public sealed partial class FishNpcBrainSystem
                 continue;
 
             var attacker = ResolveCombatBody(other);
-            if (brain.LastAttacker == null || brain.LastAttacker == attacker)
+            // Истёкший атакующий не должен блокировать запись нового источника угрозы.
+            if (brain.LastAttacker is not { } current || current == attacker || !IsRecentAttacker(brain, current))
                 RememberAttacker(brain, attacker, curTime);
             brain.ThreatCoordinates = AnchorPoint(uid, _transform.GetMapCoordinates(otherXform));
             RememberThreat(brain, curTime);
@@ -135,7 +136,8 @@ public sealed partial class FishNpcBrainSystem
                 WakeIfNeeded(uid);
 
             var attacker = ResolveCombatBody(source);
-            if (brain.LastAttacker == null || brain.LastAttacker == attacker)
+            // Истёкший атакующий не должен блокировать запись нового источника угрозы.
+            if (brain.LastAttacker is not { } current || current == attacker || !IsRecentAttacker(brain, current))
                 RememberAttacker(brain, attacker, _timing.CurTime);
             brain.ThreatCoordinates = AnchorPoint(uid, threatMap);
             RememberThreat(brain, _timing.CurTime);
