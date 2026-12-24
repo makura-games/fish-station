@@ -3,12 +3,12 @@
   parent: MechMarauder
   name: neptune
   description: A frigate mech created specifically for the classified special operations of the MARSOC unit. It features high speed and advanced weaponry.
-  suffix: Battery, Filled
+  suffix: Fish, Battery, Filled
   components:
   - type: Sprite
     drawdepth: Mobs
     noRot: true
-    sprite: _Fish/Objects/Specific/Mech/neptune.rsi
+    sprite: _Fish/Objects/Specific/Mech/mechs.rsi
     scale: 1.15, 1.15
     layers:
     - map: [ "enum.MechVisualLayers.Base" ]
@@ -33,4 +33,43 @@
       - WeaponMechCombatMG
       - WeaponMechCombatPulseRifle
       - WeaponMechCombatHeavyRifle
+      - WeaponMechCombatMissileRack8
+
+- type: entity
+  id: FishMechPhazonImproved
+  parent: MechPhazon
+  name: neptune-L3
+  description: The latest invention from the Special Operations Department, is designed for light-duty tasks and providing cover for infantry during operations.
+  suffix: Fish, Battery, Filled
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    sprite: _Fish/Objects/Specific/Mech/mechs.rsi
+    layers:
+    - map: [ "enum.MechVisualLayers.Base" ]
+      state: neptune-l6
+  - type: ContainerFill
+    containers:
+      mech-battery-slot:
+      - PowerCageERT
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 4
+  - type: FootstepModifier
+    footstepSoundCollection:
+      path: /Audio/Mecha/sound_mecha_powerloader_step.ogg
+      params:
+        pitch: 1.1
+  - type: AccessReader
+    access: [["CentralCommand"]]
+  - type: CanMoveInAir
+  - type: Mech
+    baseState: neptune-l6
+    openState: neptune-l6-open
+    brokenState: neptune-l6-broken
+    startingEquipment:
+      - WeaponMechChainSword
+      - WeaponMechCombatShotgunAuto
+      - WeaponMechCombatPulseRifle
       - WeaponMechCombatMissileRack8

@@ -2,7 +2,6 @@
   id: FishBorgChassisErtHeavy
   parent: BorgChassisERT
   name: ERT heavy combat cyborg
-  description: An NT heavy robot designed to support the ERT in combat missions.
   suffix: Fish, Battery, Tools
   components:
   - type: Sprite
@@ -78,8 +77,8 @@
   id: FishBorgChassisMarsocReaper
   parent: BorgChassisERT
   name: MARSOC reaper cyborg
-  description: An NT heavy robot designed to support the ERT in combat missions.
-  suffix: Fish
+  description: An MARSOC reaper cyborg designed for special tasks where a human would be powerless.
+  suffix: Fish, Battery, Tools
   components:
   - type: MeleeWeapon
     altDisarm: false
@@ -131,7 +130,11 @@
     - Critical
     - Dead
   - type: NameIdentifier
-    group: SyndieReaperRobot
+    group:
+  - type: GhostRole
+    name: ghost-role-information-marsoc-reaper-cyborg-name
+    description: ghost-role-information-marsoc-description
+    rules: ghost-role-information-silicon-rules
   - type: DamageStateVisuals
     states:
       Alive:

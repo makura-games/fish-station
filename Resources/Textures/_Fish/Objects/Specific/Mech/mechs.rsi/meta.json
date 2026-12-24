@@ -1,0 +1,66 @@
+{
+  "copyright" : "Made by Funneskitty (discord)",
+  "license" : "CC-BY-SA-3.0",
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "neptune",
+      "directions": 4
+    },
+    {
+      "name": "neptune-open"
+    },
+    {
+      "name": "neptune-broken"
+    },
+    {
+      "name": "neptune-l6",
+      "directions": 4
+    },
+    {
+      "name": "neptune-l6-open"
+    },
+    {
+      "name": "neptune-l6-phase",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "neptune-l6-broken"
+    }
+  ]
+}
+

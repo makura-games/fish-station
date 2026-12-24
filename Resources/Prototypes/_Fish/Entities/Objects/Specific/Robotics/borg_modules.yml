@@ -7,7 +7,7 @@
   - type: ItemBorgModule
     hands:
     - item: WeaponPulseCarbineBorg
-    - item: FishWeaponVindictorBorg
+    - item: FishWeaponVindicatorBorg
     - item: WeaponLauncherDusterBorg
     - item: FishWeaponIonBorg
     - item: PinpointerNuclear
