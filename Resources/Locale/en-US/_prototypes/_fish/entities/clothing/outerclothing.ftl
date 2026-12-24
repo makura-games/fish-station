@@ -53,3 +53,11 @@ ent-FishClothingOuterHardsuitERTSecurity = { ent-ClothingOuterHardsuitERTSecurit
 ent-FishClothingOuterHardsuitERTJanitor = { ent-ClothingOuterHardsuitERTJanitor }
     .desc = { ent-ClothingOuterHardsuitERTJanitor.desc }
     .suffix = Fish
+
+ent-FishClothingOuterCoatInvestigativeOfficer = investigative officer's trenchcoat
+    .desc = A dark trenchcoat with crimson trim and crisp lapels.
+    .suffix = Fish
+
+ent-FishClothingOuterCoatInvestigativeOfficerOpen = investigative officer's trenchcoat
+    .desc = { ent-FishClothingOuterCoatInvestigativeOfficer.desc }
+    .suffix = Fish, opened

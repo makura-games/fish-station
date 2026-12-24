@@ -52,3 +52,19 @@
     - AllAccess
   - type: PresetIdCard
     job: CentcommBlueShield
+
+- type: entity
+  parent: IDCardStandard
+  id: FishInvestigativeOfficerIDCard
+  name: investigator ID card
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Misc/id_cards.rsi
+    layers:
+    - state: investigative_officer
+  - type: Item
+    sprite: _Sunrise/Objects/Misc/id_cards.rsi
+    heldPrefix: black
+  - type: PresetIdCard
+    job: FishInvestigativeOfficer

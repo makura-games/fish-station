@@ -16,3 +16,50 @@
         Shock: 0.80
   - type: StaminaResistance
     damageCoefficient: 0.60
+
+- type: entity
+  parent: [ClothingOuterStorageFoldableBase, BaseSecurityContraband]
+  id: FishClothingOuterCoatInvestigativeOfficer
+  name: investigative officer's trenchcoat
+  description: A dark trenchcoat with crimson trim and crisp lapels.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
+  - type: FoldableClothing
+    foldedEquippedPrefix: ""
+    foldedHeldPrefix: null
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.85
+        Slash: 0.85
+        Piercing: 0.80
+  - type: Tag
+    tags:
+    - Vest
+    - NudeBottom
+    - WhitelistChameleon
+
+- type: entity
+  parent: [ClothingOuterStorageFoldableBaseOpened, FishClothingOuterCoatInvestigativeOfficer]
+  id: FishClothingOuterCoatInvestigativeOfficerOpen
+  name: investigative officer's trenchcoat
+  suffix: Fish, opened
+  components:
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
+    equippedPrefix: ""
+  - type: Item
+    heldPrefix: null
+  # FoldableClothing с первого родителя уже содержит open-префиксы, второй родитель их не перезапишет.
+  - type: FoldableClothing
+    foldedEquippedPrefix: ""
+    foldedHeldPrefix: null
+  - type: Tag
+    tags:
+    - Vest
+    - NudeBottom
+    - WhitelistChameleon

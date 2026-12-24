@@ -191,6 +191,7 @@ public sealed partial class SurveillanceCameraSystem : SharedSurveillanceCameraS
 
         RemoveActiveViewers(camera, new(component.ActivePvsViewers), null, component);
         component.Active = false;
+        Dirty(camera, component); // Fish-edit: Отправляем клиентам деактивацию камеры.
 
         // Send a targetted event to all monitors.
         foreach (var monitor in component.ActiveMonitors)
@@ -239,6 +240,7 @@ public sealed partial class SurveillanceCameraSystem : SharedSurveillanceCameraS
             if (attemptEv.Cancelled)
                 return;
             component.Active = setting;
+            Dirty(camera, component); // Fish-edit: Отправляем клиентам изменение активности камеры.
         }
         else
         {
