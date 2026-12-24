@@ -2559,3 +2559,12 @@
     message: Эксплойты музыкальных инструментов.
   id: 260
   url: https://github.com/makura-games/fish-station/pull/778
+- author: TIFeRi
+  time: '2026-12-24T20:05:12.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Рассекречивание секреток.
+  - type: Fix
+    message: Фиксы разных шатликов.
+  id: 261
+  url: https://github.com/makura-games/fish-station/pull/779
