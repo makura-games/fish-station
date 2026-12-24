@@ -1,7 +1,6 @@
 - type: entity
   id: FishBorgHeavyCombatModuleERT
   parent: BorgCombatModuleERT
-  name: ERT cyborg weapon module
   suffix: Fish
   components:
   - type: ItemBorgModule

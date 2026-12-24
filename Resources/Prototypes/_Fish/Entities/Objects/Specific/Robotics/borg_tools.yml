@@ -58,7 +58,7 @@
     sprite: _Sunrise/Objects/Specific/Mech/mecha_vindictor.rsi
     state: mecha_vindictor
   - type: Gun
-    minAngle: -25
+    minAngle: 10
     maxAngle: 25
     fireRate: 12
     selectedMode: FullAuto

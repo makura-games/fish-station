@@ -12,7 +12,14 @@
       "directions": 4
     },
     {
-      "name": "neptune-open"
+      "name": "neptune-open",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
     },
     {
       "name": "neptune-broken"

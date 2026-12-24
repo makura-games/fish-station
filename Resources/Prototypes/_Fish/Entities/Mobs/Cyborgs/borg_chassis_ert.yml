@@ -96,6 +96,7 @@
     sprite: _Fish/Mobs/Silicon/chassis_reaper_marsoc.rsi
     layers:
     - state: marsoc_reaper
+      map: ["enum.DamageStateVisualLayers.Base"]
     - state: marsoc_reaper_e_r
       map: ["enum.BorgVisualLayers.Light"]
       shader: unshaded
