@@ -16,6 +16,7 @@ using Content.Server.StationEvents.Components;
 using Content.Server.StationEvents.Events;
 using Content.Server.VentHorde.Components;
 using Content.Server.VentHorde.Systems;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.GameTicking.Components;
 using Content.Shared._Sunrise.Shuttles;
 using Content.Shared.Station.Components;
@@ -28,7 +29,6 @@ using Robust.Shared.Random;
 namespace Content.IntegrationTests.Tests._Fish;
 
 [TestFixture]
-[NonParallelizable]
 public sealed class CentCommStationFilterTest
 {
     private const string GuaranteedCritterMigrationRule = "KingRatMigration";
@@ -275,19 +275,26 @@ public sealed class CentCommStationFilterTest
         try
         {
             await server.WaitIdleAsync();
+            // Fish-start: вместо Remove GasVentPump со всей карты отвязываем StationMember
+            // у обычных гридов — иначе в CI на хвосте NonParallelizable шарда Remove+seed
+            // с пеной давали hang/OOM (~6 мин, dump ~8.9GB).
+            MapId centcommMapId = MapId.Nullspace;
+            var smokeBefore = 0;
             await server.WaitAssertion(() =>
             {
-                var (_, ordinaryStation, centcommGrid, _, centcommMapId) = GetStations(entityManager, stationSystem);
+                var (_, ordinaryStation, centcommGrid, _, mapId) = GetStations(entityManager, stationSystem);
+                centcommMapId = mapId;
                 SetOnlyEventEligibleStation(entityManager, stationSystem, ordinaryStation);
-                SetStationMember(entityManager, centcommGrid, ordinaryStation);
 
-                var existingVents = entityManager.EntityQuery<GasVentPumpComponent>()
-                    .Select(component => component.Owner)
-                    .ToArray();
-                foreach (var existingVent in existingVents)
+                // Только грид ЦК остаётся членом eligible-станции: обычные венты
+                // VentClogRule отфильтрует по StationMember без массового RemoveComponent.
+                foreach (var grid in entityManager.GetComponent<StationDataComponent>(ordinaryStation).Grids.ToArray())
                 {
-                    entityManager.RemoveComponent<GasVentPumpComponent>(existingVent);
+                    if (entityManager.HasComponent<StationMemberComponent>(grid))
+                        entityManager.RemoveComponent<StationMemberComponent>(grid);
                 }
+
+                SetStationMember(entityManager, centcommGrid, ordinaryStation);
 
                 var vent = entityManager.SpawnEntity(null, new EntityCoordinates(centcommGrid, Vector2.Zero));
                 entityManager.EnsureComponent<GasVentPumpComponent>(vent);
@@ -298,18 +305,27 @@ public sealed class CentCommStationFilterTest
                 Assert.That(entityManager.GetComponent<StationMemberComponent>(centcommGrid).Station,
                     Is.EqualTo(ordinaryStation));
 
-                var existing = GetEntityIds(entityManager);
+                smokeBefore = CountSmokeOnMap(entityManager, centcommMapId);
                 var rule = ticker.AddGameRule(VentClogRule);
                 var gameRule = entityManager.GetComponent<GameRuleComponent>(rule);
                 gameRule.Delay = null;
                 var random = server.ResolveDependency<IRobustRandom>();
-                random.SetSeed(FindVentClogSpawnSeed(random));
+                // Одна eligible-станция → TryGetRandomStation делает Next(1); seed гарантирует Prob,
+                // чтобы при поломке IsOnCentcomm пена появилась на ЦК и тест упал, а не прошёл flaky.
+                random.SetSeed(FindVentClogSpawnSeed(random, stationCount: 1));
                 Assert.That(ticker.StartGameRule(rule, gameRule), Is.True);
                 Assert.That(entityManager.HasComponent<ActiveGameRuleComponent>(rule), Is.True,
                     "The rule must start immediately so its Started handler is exercised.");
-
-                Assert.That(CountNewEntities(entityManager, existing, centcommMapId), Is.Zero);
             });
+
+            await pair.RunTicksSync(1);
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(CountSmokeOnMap(entityManager, centcommMapId), Is.EqualTo(smokeBefore),
+                    "VentClog must not create smoke/foam on the CentComm map.");
+            });
+            // Fish-end
         }
         finally
         {
@@ -318,6 +334,7 @@ public sealed class CentCommStationFilterTest
     }
 
     [Test]
+    [NonParallelizable] // Fish-edit: чистит тайлы обычных гридов — не параллелить с другими map-тестами.
     public async Task RandomSpawnRuleDoesNotChooseCentCommGrid()
     {
         await using var pair = await PoolManager.GetServerClient(CreatePoolSettings());
@@ -365,6 +382,7 @@ public sealed class CentCommStationFilterTest
     }
 
     [Test]
+    [NonParallelizable] // Fish-edit: чистит тайлы и пересобирает StationData — изолируем от параллельных map-тестов.
     public async Task MeteorSwarmDoesNotSpawnOnCentCommGrid()
     {
         await using var pair = await PoolManager.GetServerClient(CreatePoolSettings());
@@ -436,6 +454,7 @@ public sealed class CentCommStationFilterTest
     }
 
     [Test]
+    [NonParallelizable] // Fish-edit: меняет StationMeteorSwarmTarget на станции — без параллели с соседними swarm-тестами.
     public async Task MeteorSwarmSpawnsOnOrdinaryStationGrid()
     {
         await using var pair = await PoolManager.GetServerClient(CreatePoolSettings());
@@ -561,12 +580,29 @@ public sealed class CentCommStationFilterTest
         }
     }
 
-    private static int FindVentClogSpawnSeed(IRobustRandom random)
+    private static int CountSmokeOnMap(IEntityManager entityManager, MapId mapId)
+    {
+        var count = 0;
+        var query = entityManager.EntityQueryEnumerator<SmokeComponent, TransformComponent>();
+        while (query.MoveNext(out _, out _, out var transform))
+        {
+            if (transform.MapID == mapId)
+                count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Подбирает seed, при котором после <c>Next(stationCount)</c> из TryGetRandomStation
+    /// следующий <c>Prob(0.33)</c> в VentClogRule возвращает true.
+    /// </summary>
+    private static int FindVentClogSpawnSeed(IRobustRandom random, int stationCount)
     {
         for (var seed = 0; seed < 1000; seed++)
         {
             random.SetSeed(seed);
-            random.Next(1);
+            random.Next(stationCount);
             if (!random.Prob(0.33f))
                 continue;
 

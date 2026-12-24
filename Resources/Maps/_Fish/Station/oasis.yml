@@ -171704,7 +171704,7 @@ entities:
     - type: ContainerContainer
       containers:
         stash: !type:ContainerSlot
-          ent: invalid
+          ent: null # Fish-edit - битая ссылка контейнера ломала загрузку карты
           showEnts: False
           occludes: True
 - proto: PottedPlant21
