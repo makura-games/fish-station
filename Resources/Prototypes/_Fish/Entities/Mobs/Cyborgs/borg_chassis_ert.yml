@@ -1,9 +1,53 @@
 - type: entity
   id: FishBorgChassisErtHeavy
-  parent: BorgChassisERT
+  parent: [BaseBorgChassisNotIonStormable, BaseBorgTransponder]
   name: ERT heavy combat cyborg
   suffix: Fish, Battery, Tools
   components:
+  - type: IonStormTarget
+  - type: NpcFactionMember
+    factions:
+    - NanoTrasen
+  - type: ShowCrewIcons
+  - type: InteractionPopup
+    interactSuccessSound:
+      path: /Audio/Ambience/Objects/periodic_beep.ogg
+  - type: StationAiVision
+    range: 3
+  - type: BorgCrewManifestViewer
+  - type: StationRecordKeyStorage
+  - type: FlashImmunity
+  - type: ShowJobIcons
+  - type: ShowMindShieldIcons
+  - type: ShowCriminalRecordIcons
+  - type: IntrinsicRadioTransmitter
+    channels:
+    - Security
+    - Binary
+    - Common
+    - Science
+    - Command
+    - ERT
+  - type: ActiveRadio
+    channels:
+    - Security
+    - Binary
+    - Common
+    - Science
+    - Command
+    - ERT
+  - type: SiliconLawProvider
+    laws: ERTLawset
+  - type: Access
+    groups: [AllAccess]
+    tags: [Borg, CentralCommand] # Borg - турели не должны стрелять по боргу
+  - type: PowerCellDraw
+    drawRate: 0.5
+  - type: NightVision
+    enabled: false
+    action: ActionToggleNightVision
+  - type: Loadout
+    prototypes: [ BorgArmorSiliconLoadoutMk2 ]
   - type: Sprite
     sprite: _Fish/Mobs/Silicon/heavy_ert_borg.rsi
     layers:
@@ -21,8 +65,6 @@
       collection: FootstepCyborgSpider
       params:
         volume: -5
-  - !Remove type: GhostRole
-  - !Remove type: GhostTakeoverAvailable
   - type: BorgTransponder
     disableProof: true
     sprite:
@@ -30,6 +72,11 @@
       state: heavy
     name: ERT heavy combat cyborg
   - type: BorgChassis
+    maxModules: 4
+    moduleWhitelist:
+      tags:
+      - BorgModuleERT
+      - BorgModuleSecurity
     hasMindState: heavy_e
     noMindState: heavy_e_r
   - type: AccessReader
@@ -152,7 +199,7 @@
   - type: BorgTransponder
     disableProof: true
     sprite:
-      prite: _Fish/Mobs/Silicon/chassis_reaper_marsoc.rsi
+      sprite: _Fish/Mobs/Silicon/chassis_reaper_marsoc.rsi
       state: marsoc_reaper
   - type: TTS
     voice: Sentrybot
