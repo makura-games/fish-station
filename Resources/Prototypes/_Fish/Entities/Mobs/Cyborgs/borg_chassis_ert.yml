@@ -56,6 +56,32 @@
       0: Alive
       500: Critical
       600: Dead
+  - type: Destructible
+    generateOverkillThreshold: false
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 400
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Machines/warning_buzzer.ogg
+          params:
+            volume: 5
+    - trigger:
+        !type:DamageTrigger
+        damage: 700
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:EmptyContainersBehaviour
+        containers:
+        - borg_brain
+        - borg_module
+        - cell_slot
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
   - type: ContainerFill
     containers:
       borg_brain:
@@ -123,6 +149,11 @@
       - BorgModuleSecurity
     hasMindState: marsoc_reaper_e
     noMindState: marsoc_reaper_e_r
+  - type: BorgTransponder
+    disableProof: true
+    sprite:
+      prite: _Fish/Mobs/Silicon/chassis_reaper_marsoc.rsi
+      state: marsoc_reaper
   - type: TTS
     voice: Sentrybot
   - type: MobState
