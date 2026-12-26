@@ -95,7 +95,7 @@ ent-FishPlayerBorgSyndicateReaperDerelictGhostRole = { ent-FishPlayerSyndicateRe
     .suffix = Ghost role, Fish
     .desc = { ent-FishPlayerSyndicateReaperBorgDerelict.desc }
 
-ent-FishBorgChassisErtHeavy = ERT heavy combat cyborg
+ent-FishBorgChassisErtHeavy = ERT heavy cyborg
     .suffix = Fish, Battery, Tools
     .desc = { ent-BorgChassisERT.desc }
 ent-FishBorgChassisMarsocReaper = MARSOC reaper cyborg

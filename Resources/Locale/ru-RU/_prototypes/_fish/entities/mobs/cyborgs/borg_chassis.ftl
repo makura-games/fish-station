@@ -95,7 +95,7 @@ ent-FishPlayerBorgSyndicateReaperDerelictGhostRole = { ent-FishPlayerSyndicateRe
     .suffix = Роль призрака, Рыба
     .desc = { ent-FishPlayerSyndicateReaperBorgDerelict.desc }
 
-ent-FishBorgChassisErtHeavy = тяжелый боевой киборг ОБР
+ent-FishBorgChassisErtHeavy = тяжелый киборг ОБР
     .suffix = Fish, Батарея, Инструменты
     .desc = { ent-BorgChassisERT.desc }
 ## Жнец-киборг для MARSOC

@@ -1,7 +1,7 @@
 - type: entity
   id: FishBorgChassisErtHeavy
   parent: [BaseBorgChassisNotIonStormable, BaseBorgTransponder]
-  name: ERT heavy combat cyborg
+  name: ERT heavy cyborg
   suffix: Fish, Battery, Tools
   components:
   - type: IonStormTarget
@@ -70,7 +70,7 @@
     sprite:
       sprite: _Fish/Mobs/Silicon/heavy_ert_borg.rsi
       state: heavy
-    name: ERT heavy combat cyborg
+    name: ERT heavy cyborg
   - type: BorgChassis
     maxModules: 4
     moduleWhitelist:
@@ -201,6 +201,7 @@
     sprite:
       sprite: _Fish/Mobs/Silicon/chassis_reaper_marsoc.rsi
       state: marsoc_reaper
+    name: MARSOC reaper cyborg
   - type: TTS
     voice: Sentrybot
   - type: MobState
