@@ -6,6 +6,7 @@ using Content.Shared.Whitelist;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared._Fish.Storage; // Fish-edit - приоритетный подбор магнитом
 
 namespace Content.Shared.Storage.EntitySystems;
 
@@ -21,6 +22,7 @@ public sealed partial class MagnetPickupSystem : EntitySystem
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private FishItemPrioritySystem _fishItemPriority = default!; // Fish-edit - приоритетный подбор магнитом
 
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
     [Dependency] private EntityQuery<BorgChassisComponent> _borgQuery = default!; // Sunrise Edit
@@ -86,8 +88,13 @@ public sealed partial class MagnetPickupSystem : EntitySystem
             }
 
             // No space
-            if (!_storage.HasSpace((uid, storage)))
+            // Fish-start - полный контейнер сканируется только если у владельца есть звёздочки
+            var fishHasSpace = _storage.HasSpace((uid, storage));
+            if (!fishHasSpace
+                && (!_fishItemPriority.TryGetPriorityOwner(uid, parentUid, out var fishOwner)
+                    || !_fishItemPriority.HasAnyPriority(fishOwner.Value)))
                 continue;
+            // Fish-end
 
             var playedSound = false;
             var finalCoords = xform.Coordinates;
@@ -114,6 +121,11 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                 var nearXform = Transform(near);
                 var nearMap = _transform.GetMapCoordinates(near, xform: nearXform);
                 var nearCoords = _transform.ToCoordinates(moverCoords.EntityId, nearMap);
+
+                // Fish-start - без свободного места магнит берёт только приоритетные предметы владельца
+                if (!fishHasSpace && !_fishItemPriority.IsPriority(parentUid, near))
+                    continue;
+                // Fish-end
 
                 if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound))
                     continue;
