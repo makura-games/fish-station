@@ -1,0 +1,33 @@
+# Fish-edit: Граф сборки Бипски принимает любой модуль с компонентом BorgModule.
+- type: constructionGraph
+  id: FishBeepskyBot
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: bot
+      steps:
+      - component: BorgModule
+        name: construction-graph-tag-fish-beepsky-borg-module
+        icon:
+          sprite: Objects/Specific/Robotics/borgmodule.rsi
+          state: generic
+        doAfter: 2
+      - tag: Flash
+        icon:
+          sprite: Objects/Weapons/Melee/flash.rsi
+          state: flash
+        name: construction-graph-tag-fish-beepsky-flash
+        doAfter: 2
+      - tag: Stunbaton
+        icon:
+          sprite: Objects/Weapons/Melee/stunbaton.rsi
+          state: stunbaton_on
+        name: construction-graph-tag-fish-beepsky-stunbaton
+        doAfter: 2
+      - material: Steel
+        amount: 10
+      - material: Plastic
+        amount: 10
+  - node: bot
+    entity: FishOfficerBeepsky
