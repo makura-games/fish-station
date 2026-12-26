@@ -312,12 +312,12 @@
   id: FishActionNetrunnerPortBreach
   parent: FishActionNetrunnerCovertBase
   name: port breach
-  description: Locally breaches a powered console with restricted access, temporarily stripping its access lock for 60 seconds with sparks and awarding 1 neural link per unique console.
+  description: Locally breaches restricted consoles (strips access for 60 s, no links) or mindshield wearers, cyborgs and IPCs (awards 1 neural link once per target and strips borg/IPC access).
   suffix: Fish
   components:
   - type: EntityTargetAction
     whitelist:
-      components: [AccessReader]
+      components: [AccessReader, MobState]
     event: !type:NetrunnerHackActionEvent
       ability: FishNetrunnerPortBreach
 

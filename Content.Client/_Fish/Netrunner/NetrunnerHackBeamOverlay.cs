@@ -1,7 +1,10 @@
 using System.Numerics;
 using Content.Shared._Fish.Netrunner;
+using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.Silicons.StationAi;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Prototypes;
@@ -17,6 +20,7 @@ public sealed partial class NetrunnerHackBeamOverlay : Overlay
     private static readonly SpriteSpecifier.Rsi BeamSprite = new(new ResPath("_Fish/Effects/netrunner_hack_beam.rsi"), "hack_beam");
 
     [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IGameTiming _timing = default!;
 
@@ -33,6 +37,13 @@ public sealed partial class NetrunnerHackBeamOverlay : Overlay
 
     protected override void Draw(in OverlayDrawArgs args)
     {
+        if (_player.LocalEntity is not { } localViewer)
+            return;
+
+        // Fish-edit: Красный луч взлома виден только самому пользователю, киборгам и ЦИИ (не КПБ).
+        var isSiliconViewer = _entities.HasComponent<BorgChassisComponent>(localViewer)
+            || _entities.HasComponent<StationAiHeldComponent>(localViewer);
+
         _beamState ??= _entities.System<SpriteSystem>().GetState(BeamSprite);
         // Fish-edit: Циклим первые 3 насыщенных кадра текстуры laser_pointer, чтобы луч мерцал и не исчезал.
         var frameCount = Math.Min(3, _beamState.DelayCount);
@@ -46,6 +57,9 @@ public sealed partial class NetrunnerHackBeamOverlay : Overlay
         var query = _entities.EntityQueryEnumerator<NetrunnerHackBeamComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var beam, out var xform))
         {
+            if (uid != localViewer && !isSiliconViewer)
+                continue;
+
             if (_entities.TryGetComponent(uid, out NetrunnerUserComponent? user)
                 && (user.Chair != null || user.RemoteEye != null))
                 continue;
