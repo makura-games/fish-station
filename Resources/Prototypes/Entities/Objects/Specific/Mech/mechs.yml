@@ -20,6 +20,11 @@
   components:
   - type: MobMover
   - type: Mech
+  # Fish-start: без фракции экспедиционные NPC не считают мех целью, хотя пилот их убивает
+  - type: NpcFactionMember
+    factions:
+    - NanoTrasen
+  # Fish-end
   # Fish-start - разрешаем установку мозгов в базовые мехи.
   - type: MechBrain
     canInsertBrain: true

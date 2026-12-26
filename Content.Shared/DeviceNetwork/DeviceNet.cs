@@ -120,13 +120,30 @@ public sealed class DeviceNet
     private string GenerateValidAddress(string? prefix)
     {
         prefix = string.IsNullOrWhiteSpace(prefix) ? null : Loc.GetString(prefix);
-        string address;
-        do
+        // Fish-start - генератор может вернуть уже занятый адрес, бесконечный цикл вешает map init
+        for (var attempt = 0; attempt < 64; attempt++)
         {
             var num = _random.Next();
-            address = $"{prefix}{num >> 16:X4}-{num & 0xFFFF:X4}";
-        } while (Devices.ContainsKey(address));
+            var address = FormatDeviceAddress(prefix, num);
+            if (!Devices.ContainsKey(address))
+                return address;
+        }
 
-        return address;
+        for (var num = 0; num <= Devices.Count + 64; num++)
+        {
+            var address = FormatDeviceAddress(prefix, num);
+            if (!Devices.ContainsKey(address))
+                return address;
+        }
+
+        throw new InvalidOperationException($"Unable to allocate a device network address with prefix '{prefix}'.");
+        // Fish-end
     }
+
+    // Fish-start - общий формат адреса для случайной и запасной выдачи
+    private static string FormatDeviceAddress(string? prefix, int num)
+    {
+        return $"{prefix}{num >> 16:X4}-{num & 0xFFFF:X4}";
+    }
+    // Fish-end
 }
