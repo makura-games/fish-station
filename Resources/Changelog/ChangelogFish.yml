@@ -2568,3 +2568,10 @@
     message: Фиксы разных шатликов.
   id: 261
   url: https://github.com/makura-games/fish-station/pull/779
+- author: TiFeRi
+  time: '2026-12-26T21:43:59.0000000+00:00'
+  changes:
+  - type: Add
+    message: Новый год на карты
+  id: 262
+  url: https://github.com/makura-games/fish-station/pull/781
