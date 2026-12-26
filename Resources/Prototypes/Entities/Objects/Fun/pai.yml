@@ -26,6 +26,10 @@
       enum.StationMapUiKey.Key:
         type: StationMapBoundUserInterface
         requireInputValidation: false
+      # Fish-start - интерфейс смены TTS-голоса ПИИ
+      enum.BorgVoiceUiKey.Key:
+        type: BorgVoiceBoundUserInterface
+      # Fish-end
   - type: Sprite
     sprite: Objects/Fun/pai.rsi
     #noRot: true
@@ -66,6 +70,7 @@
   - type: ActionGrant
     actions:
     - ActionPAIOpenShop
+    - ActionChangeBorgVoice # Fish-edit - ПИИ может сменить голос TTS
   - type: Store
     categories:
     - PAIAbilities
@@ -100,6 +105,11 @@
     range: 1
   - type: TTS
     voice: Portal2FactCore
+  # Fish-start - выбранный голос ПИИ хранится отдельно от корпуса борга
+  - type: BorgVoice
+    selectedVoiceId: Portal2FactCore
+    voiceEffect: ""
+  # Fish-end
   - type: InnateItem
     instantActions:
     - PortableSurveillanceCameraMonitorUnpowered
@@ -204,6 +214,9 @@
       enum.SyndicatePaiUiKey.Key:
         type: SyndicatePaiBoundUserInterface
         requireInputValidation: false
+      # Fish-edit - синдикатный ПИИ сохраняет интерфейс смены голоса
+      enum.BorgVoiceUiKey.Key:
+        type: BorgVoiceBoundUserInterface
       # Fish-edit: ванильный CriminalRecords UI убран; SunriseCriminalRecordsConsole вешается в SyndicatePaiSystem
   - type: Store
     categories:

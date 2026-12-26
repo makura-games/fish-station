@@ -37,6 +37,18 @@
     group: MMI
   - type: DoAfter
   - type: Actions
+  # Fish-start - смена TTS-голоса MMI без установки в борга
+  - type: ActionGrant
+    actions:
+    - ActionChangeBorgVoice
+  - type: BorgVoice
+    selectedVoiceId: Portal2FactCore
+    voiceEffect: ""
+  - type: UserInterface
+    interfaces:
+      enum.BorgVoiceUiKey.Key:
+        type: BorgVoiceBoundUserInterface
+  # Fish-end
   - type: TypingIndicator
     proto: robot
   - type: Speech
@@ -115,6 +127,18 @@
       group: PositronicBrain
     - type: DoAfter
     - type: Actions
+    # Fish-start - смена TTS-голоса позитронного мозга без установки в борга
+    - type: ActionGrant
+      actions:
+      - ActionChangeBorgVoice
+    - type: BorgVoice
+      selectedVoiceId: Portal2FactCore
+      voiceEffect: ""
+    - type: UserInterface
+      interfaces:
+        enum.BorgVoiceUiKey.Key:
+          type: BorgVoiceBoundUserInterface
+    # Fish-end
     - type: TypingIndicator
       proto: robot
     - type: Speech
