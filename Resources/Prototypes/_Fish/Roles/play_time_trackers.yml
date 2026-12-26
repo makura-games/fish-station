@@ -37,3 +37,6 @@
 - type: playTimeTracker
   id: FishJobInvestigativeOfficer
 
+- type: playTimeTracker
+  id: AntagMimic
+

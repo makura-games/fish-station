@@ -15,23 +15,26 @@ public sealed partial class MobReplacementRuleSystem : GameRuleSystem<MobReplace
     {
         base.Started(uid, component, gameRule, args);
 
-        var query = AllEntityQuery<VendingMachineComponent, TransformComponent>();
-        var spawns = new List<(EntityUid Entity, EntityCoordinates Coordinates)>();
-
-        while (query.MoveNext(out var vendingUid, out _, out var xform))
-        {
-            if (!_random.Prob(component.Chance))
-                continue;
-
-            spawns.Add((vendingUid, xform.Coordinates));
-        }
-
-        foreach (var entity in spawns)
-        {
-            var coordinates = entity.Coordinates;
-            Del(entity.Entity);
-
-            Spawn(component.Proto, coordinates);
-        }
+        // Fish-start: выбор целей и спавн мимиков (включая Прайм-мимика) перенесён в _Fish
+        StartedFish(component);
+        // var query = AllEntityQuery<VendingMachineComponent, TransformComponent>();
+        // var spawns = new List<(EntityUid Entity, EntityCoordinates Coordinates)>();
+        //
+        // while (query.MoveNext(out var vendingUid, out _, out var xform))
+        // {
+        //     if (!_random.Prob(component.Chance))
+        //         continue;
+        //
+        //     spawns.Add((vendingUid, xform.Coordinates));
+        // }
+        //
+        // foreach (var entity in spawns)
+        // {
+        //     var coordinates = entity.Coordinates;
+        //     Del(entity.Entity);
+        //
+        //     Spawn(component.Proto, coordinates);
+        // }
+        // Fish-end
     }
 }
