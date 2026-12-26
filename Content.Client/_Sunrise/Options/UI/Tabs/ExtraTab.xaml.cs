@@ -1,4 +1,5 @@
 using Content.Client.Audio;
+using Content.Shared.CCVar; // Fish-edit - галочка экспериментальных QoL-параметров
 using Content.Shared._Sunrise.Lobby;
 using Content.Shared._Sunrise.SunriseCCVars;
 using Content.Shared.GameTicking;
@@ -92,6 +93,9 @@ public sealed partial class ExtraTab : Control
 
         Control.AddOptionCheckBox(SunriseCCVars.ChatIconsEnabled, ChatIconsEnableCheckBox);
         Control.AddOptionCheckBox(SunriseCCVars.ChatPointingVisualsEnabled, ChatPointingVisualsEnableCheckBox);
+        // Fish-start - галочка включает только добавленные экспериментальные QoL-параметры
+        Control.AddOptionCheckBox(FishCVars.ExperimentalQol, FishExperimentalQolCheckBox);
+        // Fish-end
         Control.AddOptionCheckBox(SunriseCCVars.LightBloomEnabled, LightBloomEnabledCheckBox);
         Control.AddOptionPercentSlider(SunriseCCVars.LightBloomStrength, LightBloomStrengthSlider, max: 2f);
 

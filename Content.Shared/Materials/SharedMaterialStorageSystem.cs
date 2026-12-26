@@ -333,7 +333,8 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
         EntityUid receiver,
         MaterialStorageComponent? storage = null,
         MaterialComponent? material = null,
-        PhysicalCompositionComponent? composition = null)
+        PhysicalCompositionComponent? composition = null,
+        bool feedback = true) // Fish-edit - тихая вставка при массовой выгрузке из сумки
     {
         if (!Resolve(receiver, ref storage))
             return false;

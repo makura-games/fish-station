@@ -16,6 +16,7 @@ using Content.Shared.Temperature;
 using Content.Shared.Temperature.Components;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.Containers;
+using Robust.Shared.Map; // Fish-edit - координаты шага материала при взятии из сумки
 using Robust.Shared.Utility;
 #if EXCEPTION_TOLERANCE
 // ReSharper disable once RedundantUsingDirective
@@ -42,6 +43,9 @@ namespace Content.Server.Construction
             SubscribeLocalEvent<ConstructionComponent, InteractUsingEvent>(EnqueueEvent,
                 new []{typeof(AnchorableSystem), typeof(PryingSystem), typeof(WeldableSystem)},
                 new []{typeof(EncryptionKeySystem)});
+            // Fish-start - пустая рука берёт материал для шага из сумок и инвентаря
+            SubscribeLocalEvent<ConstructionComponent, InteractHandEvent>(EnqueueEvent);
+            // Fish-end
             SubscribeLocalEvent<ConstructionComponent, TemperatureChangedEvent>(EnqueueRefEvent);
             SubscribeLocalEvent<ConstructionComponent, PartAssemblyPartInsertedEvent>(EnqueueEvent);
         }
@@ -262,15 +266,33 @@ namespace Content.Server.Construction
 
                 case EntityInsertConstructionGraphStep insertStep:
                 {
+                    // Fish-start - шаг материала может взять стек не только из активной руки
+                    EntityUid insert;
+                    EntityCoordinates clickLocation;
+
                     // EntityInsert steps only work with InteractUsing!
-                    if (ev is not InteractUsingEvent interactUsing)
-                        break;
+                    if (ev is InteractUsingEvent interactUsing)
+                    {
+                        // TODO: Sanity checks.
 
-                    // TODO: Sanity checks.
-
-                    user = interactUsing.User;
-
-                    var insert = interactUsing.Used;
+                        user = interactUsing.User;
+                        insert = interactUsing.Used;
+                        clickLocation = interactUsing.ClickLocation;
+                    }
+                    // Fish-end
+                    // Fish-start - пустая рука берёт материал шага из рук, экипировки и сумок
+                    else if (ev is InteractHandEvent interactHand &&
+                             insertStep is MaterialConstructionGraphStep fishMaterialStep &&
+                             EntityManager.System<Content.Shared._Fish.Qol.FishExperimentalQolSystem>().IsEnabled(interactHand.User) &&
+                             TryFindConstructionMaterial(interactHand.User, fishMaterialStep, out var fishMaterial))
+                    {
+                        user = interactHand.User;
+                        insert = fishMaterial;
+                        clickLocation = Transform(uid).Coordinates;
+                    }
+                    // Fish-end
+                    else
+                        break; // Fish-edit - без руки и без найденного материала шаг не начинается
 
                     // Since many things inherit this step, we delegate the "is this entity valid?" logic to them.
                     // While this is very OOP and I find it icky, I must admit that it simplifies the code here a lot.
@@ -285,17 +307,25 @@ namespace Content.Server.Construction
                     if (validation)
                         return HandleResult.Validated;
 
+                    // Fish-start - сообщаем, что материал взят не из активной руки
+                    if (doAfterState == DoAfterState.None && !_handsSystem.IsHolding(user.Value, insert))
+                        _popup.PopupEntity(Loc.GetString("fish-construction-pull-material", ("material", insert)), uid, user.Value);
+                    // Fish-end
+
                     // If we still haven't completed this step's DoAfter...
                     if (doAfterState == DoAfterState.None && insertStep.DoAfter > 0)
                     {
-                        var doAfterEv = new ConstructionInteractDoAfterEvent(EntityManager, interactUsing);
+                        // Fish-start - задержка шага использует уже выбранный материал, а не только предмет в руке
+                        var insertUsing = new InteractUsingEvent(user.Value, insert, uid, clickLocation);
+                        var doAfterEv = new ConstructionInteractDoAfterEvent(EntityManager, insertUsing);
 
-                        var doAfterEventArgs = new DoAfterArgs(EntityManager, interactUsing.User, step.DoAfter, doAfterEv, uid, uid, interactUsing.Used)
+                        var doAfterEventArgs = new DoAfterArgs(EntityManager, user.Value, step.DoAfter, doAfterEv, uid, uid, insert)
                         {
                             BreakOnDamage = false,
                             BreakOnMove = true,
-                            NeedHand = true,
+                            NeedHand = _handsSystem.IsHolding(user.Value, insert), // Fish-edit - материал из сумки не обязан быть в руке
                         };
+                        // Fish-end
 
                         var started  = _doAfterSystem.TryStartDoAfter(doAfterEventArgs);
 
@@ -316,7 +346,13 @@ namespace Content.Server.Construction
                     // we split the stack in two and insert the split stack.
                     if (insertStep is MaterialConstructionGraphStep materialInsertStep)
                     {
-                        if (_stackSystem.Split(insert, materialInsertStep.Amount, Transform(interactUsing.User).Coordinates) is not {} stack)
+                        // Fish-start - материал из сумки расходуется только пока он остаётся у игрока
+                        if (!_handsSystem.IsHolding(user.Value, insert) &&
+                            !IsFishConstructionMaterialAvailable(user.Value, insert))
+                            return HandleResult.False;
+                        // Fish-end
+
+                        if (_stackSystem.Split(insert, materialInsertStep.Amount, Transform(user.Value).Coordinates) is not {} stack) // Fish-edit - шаг материала может брать стек не из активной руки
                             return HandleResult.False;
 
                         insert = stack;
