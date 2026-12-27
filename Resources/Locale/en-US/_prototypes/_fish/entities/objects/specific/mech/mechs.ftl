@@ -4,4 +4,4 @@ ent-FishMechMarauderImproved = neptune
 
 ent-FishMechPhazonImproved = neptune-L3
     .suffix = Fish, Battery, Filled
-    .desc = The latest invention from the Special Operations Department, is designed for light-duty tasks and providing cover for infantry during operations.
+    .desc = The latest invention from the Special Operations Department is designed for light-duty tasks and providing cover for infantry during operations.

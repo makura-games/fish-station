@@ -25,14 +25,14 @@
       "name": "neptune-broken"
     },
     {
-      "name": "neptune-l6",
+      "name": "neptune-l3",
       "directions": 4
     },
     {
-      "name": "neptune-l6-open"
+      "name": "neptune-l3-open"
     },
     {
-      "name": "neptune-l6-phase",
+      "name": "neptune-l3-phase",
       "directions": 4,
       "delays": [
         [
@@ -66,7 +66,7 @@
       ]
     },
     {
-      "name": "neptune-l6-broken"
+      "name": "neptune-l3-broken"
     }
   ]
 }

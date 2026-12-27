@@ -150,7 +150,7 @@
   id: FishBorgChassisMarsocReaper
   parent: BorgChassisERT
   name: MARSOC reaper cyborg
-  description: An MARSOC reaper cyborg designed for special tasks where a human would be powerless.
+  description: A MARSOC reaper cyborg designed for special tasks where a human would be powerless.
   suffix: Fish, Battery, Tools
   components:
   - type: MeleeWeapon
@@ -222,7 +222,7 @@
       Critical:
         Base: marsoc_reaper_critical
       Dead:
-        Base: marsoc_reaper_dead
+        Base: marsoc_reaper
   - type: AccessReader
     access: [["CentralCommand"]]
   - type: PointLight
@@ -242,6 +242,11 @@
     showInHands: true
     disableExplosionRecursion: true
     canBeStripped: true
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      120: Critical
+      200: Dead
   - type: Loadout
     prototypes: [FishMarsocReaperGear]
   - type: FootstepModifier

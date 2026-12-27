@@ -100,4 +100,4 @@ ent-FishBorgChassisErtHeavy = ERT heavy cyborg
     .desc = { ent-BorgChassisERT.desc }
 ent-FishBorgChassisMarsocReaper = MARSOC reaper cyborg
     .suffix = { ent-FishBorgChassisErtHeavy.suffix }
-    .desc = An MARSOC reaper cyborg designed for special tasks where a human would be powerless.
+    .desc = A MARSOC reaper cyborg designed for special tasks where a human would be powerless.

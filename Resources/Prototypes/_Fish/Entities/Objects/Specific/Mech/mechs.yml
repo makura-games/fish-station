@@ -48,7 +48,7 @@
     sprite: _Fish/Objects/Specific/Mech/mechs.rsi
     layers:
     - map: [ "enum.MechVisualLayers.Base" ]
-      state: neptune-l6
+      state: neptune-l3
   - type: ContainerFill
     containers:
       mech-battery-slot:
@@ -65,9 +65,9 @@
     access: [["CentralCommand"]]
   - type: CanMoveInAir
   - type: Mech
-    baseState: neptune-l6
-    openState: neptune-l6-open
-    brokenState: neptune-l6-broken
+    baseState: neptune-l3
+    openState: neptune-l3-open
+    brokenState: neptune-l3-broken
     startingEquipment:
       - WeaponMechChainSword
       - WeaponMechCombatShotgunAuto

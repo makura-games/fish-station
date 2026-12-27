@@ -44,10 +44,6 @@
                     0.2
                 ]
             ]
-        },
-        {
-            "name": "marsoc_reaper_dead",
-            "directions": 4
         }
     ]
 }
