@@ -23,7 +23,7 @@ public sealed class MoverDeletedRelativeTest : GameTest
             var uid = SEntMan.SpawnEntity(null, map.MapCoords);
             var mover = SEntMan.AddComponent<InputMoverComponent>(uid);
             var relative = SEntMan.SpawnEntity(null, map.MapCoords);
-            mover.RelativeEntity = relative;
+            SEntMan.System<SharedMoverController>().SetRelativeEntity((uid, mover), relative); // Fish-edit: задаём опору через SharedMoverController из-за [Access]
 
             Assert.That(GetState(mover).RelativeEntity, Is.EqualTo(SEntMan.GetNetEntity(relative)));
 
