@@ -7,7 +7,7 @@ ent-Plushiemikhail = Plushie Mikhail Beerbeard Oboronovich
 ent-Plushiesquishymoth = Plushie Squishy Moth
     .desc = { ent-BasePlushie.desc }
 ent-PlushieAnnaSolovieva = Plushie Anna Solovieva
-    .desc = She loves her job and is not shy about expressing her affection for her friends, generously showering them with joyful “meows!”    
+    .desc = She loves her job and is not shy about expressing her affection for her friends, generously showering them with joyful “meows!”
 ent-PlushieOlegmol = Olegmol
     .desc = { ent-BasePlushie.desc }
 ent-PlushieIsaacLow = Plushie Isaac Low
@@ -24,4 +24,8 @@ ent-FishPlushieToolbox = plush toolbox
 
 ent-FishPlushieGeredDeLebida = Daniil De Lebida
     .desc = He is surrounded only by vulps.
+    .suffix = Fish
+
+ent-FishPlushieKliff = Plushie Kliff Gralsid Oboronovich
+    .desc = A toy of the famous "Blue Shield" Operative. When you click on the toy, a recording plays where the toy swears at some administrators who don't check the unknown "AHELP". A tag on the toy’s seam indicates that it was manufactured by "Oboronovic Inc."
     .suffix = Fish

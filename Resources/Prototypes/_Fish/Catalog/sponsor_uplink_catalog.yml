@@ -209,3 +209,14 @@
   conditions:
   - !type:ListingLimitedStockCondition
     stock: 1
+
+- type: listing
+  id: UplinkFishPlushieKliff
+  productEntity: FishPlushieKliff
+  cost:
+    Suntick: 14
+  categories:
+  - SpecialThings
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1

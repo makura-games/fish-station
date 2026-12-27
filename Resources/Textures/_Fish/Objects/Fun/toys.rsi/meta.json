@@ -85,6 +85,21 @@
       },
       {
         "name": "gered_de_lebida"
+      },
+      {
+        "name": "kliff"
+      },
+      {
+        "name": "kliff-inhand-right",
+        "directions": 4
+      },
+      {
+        "name": "kliff-inhand-left",
+        "directions": 4
+      },
+      {
+        "name": "kliff-equipped-NECK",
+        "directions": 4
       }
     ]
 }
