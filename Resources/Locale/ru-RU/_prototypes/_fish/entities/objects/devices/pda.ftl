@@ -10,3 +10,15 @@ ent-OversightOfficerPDA = КПК офицера надзора
 ent-SpecOpsOfficerPDA = КПК офицера специальных операций
     .desc = { ent-CentcomPDA.desc }
 
+ent-FishRepresentativeBlueShieldPDA = КПК оперативника «Синий щит»
+    .suffix = Fish
+    .desc = { ent-BlueShieldOperativePDA.desc }
+
+ent-FishCentcommBlueShieldPDA = КПК оперативника «Синий щит»
+    .suffix = Fish
+    .desc = { ent-BlueShieldOperativePDA.desc }
+
+ent-FishInvestigativeOfficerPDA = КПК офицера СК
+    .suffix = Fish
+    .desc = Взломанная ОС, настроенная для работы с юридической документацией и делами брига.
+

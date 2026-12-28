@@ -1,0 +1,16 @@
+- type: entity
+  id: BaseStationAlertLevels
+  abstract: true
+  components:
+  - type: AlertLevel
+    availableAlertLevels:
+    - Blue
+    - DeltaNuke
+    - Epsilon
+    - FishNadzor # Fish-edit
+    - Gamma
+    - Green
+    - Red
+    - Sierra # Fish-edit
+    - Violet
+    - Yellow

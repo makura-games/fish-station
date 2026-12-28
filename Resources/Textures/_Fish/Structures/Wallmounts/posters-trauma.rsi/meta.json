@@ -1,0 +1,20 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Made be yuzuki.mori (Discord)",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "civ-poster1"
+        },
+        {
+            "name": "civ-poster2"
+        },
+        {
+            "name": "civ-poster3"
+        }
+    ]
+}

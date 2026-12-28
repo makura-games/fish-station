@@ -10,11 +10,10 @@ using Robust.Shared.Map;
 
 namespace Content.Server.Shuttles.Systems;
 
-// Sunrise-Edit - разделено с Sunrise partial для radar blips / laser traces.
 public sealed partial class RadarConsoleSystem : SharedRadarConsoleSystem
 {
-    [Dependency] private readonly ShuttleConsoleSystem _console = default!;
-    [Dependency] private readonly UserInterfaceSystem _uiSystem = default!;
+    [Dependency] private ShuttleConsoleSystem _console = default!;
+    [Dependency] private UserInterfaceSystem _uiSystem = default!;
 
     public override void Initialize()
     {
@@ -43,7 +42,7 @@ public sealed partial class RadarConsoleSystem : SharedRadarConsoleSystem
         if (_uiSystem.HasUi(uid, RadarConsoleUiKey.Key))
         {
             NavInterfaceState state;
-            var docks = _console.GetAllDocks();
+            var docks = _sharedDocks ?? _console.GetAllDocks(); // Sunrise edit - стыковки собираем один раз на все радары
 
             if (coordinates != null && angle != null)
             {

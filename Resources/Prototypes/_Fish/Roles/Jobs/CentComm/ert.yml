@@ -1,0 +1,485 @@
+# ОБР (Amber / Red / Gamma)
+
+# Leader
+- type: startingGear
+  id: FishERTLeaderGearAmber
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTLeader
+    back: ClothingBackpackERTLeader
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
+    head: ClothingHeadEVAHelmetERTNewLeader
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErtMedic
+    neck: SecurityWhistle
+    outerClothing: ClothingOuterArmorAmberNewCom
+    gloves: ClothingHandsPowerGlovesUplinkNTERTAmberLeader
+    id: ERTLeaderPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltMilitaryWebbingERT
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: PouchAmmoFilledPistol40
+  inhand:
+  - WeaponPistolM1984
+  - WeaponRifleLecterXL8
+  storage:
+    back:
+    - BoxErtBaseKit
+    - Omnitool
+    - PhoneInstrument
+    - PinpointerNuclear
+    - Flash
+    - HoloprojectorField
+    - WeaponAdvancedTaser
+    - BluespaceArtilleryDesignator
+    - WelderMini
+    belt:
+    - Handcuffs
+    - Handcuffs
+    - MagazineRifle
+    - MagazineRifle
+    - MagazineRifleIncendiary
+    - MagazineRifleUranium
+    - GrenadeShrapnel
+    - EmpGrenade
+
+- type: startingGear
+  id: FishERTLeaderGearRed
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTLeader
+    back: ClothingModsuitERTLeader
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
+    head: ClothingHeadHatERTLeaderBeret
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErtMedic
+    neck: SecurityWhistle
+    gloves: ClothingHandsPowerGlovesUplinkNTERTRedLeader
+    id: ERTLeaderPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltMilitaryWebbingERT
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: PouchAmmoFilledPistol40
+  inhand:
+  - WeaponPistolM1984
+  - WeaponRifleLecterXL8
+  storage:
+    back:
+    - BoxErtBaseKit
+    - Omnitool
+    - PhoneInstrument
+    - PinpointerNuclear
+    - Flash
+    - HoloprojectorField
+    - WeaponAdvancedTaser
+    - BluespaceArtilleryDesignator
+    - WelderMini
+    belt:
+    - Handcuffs
+    - Handcuffs
+    - MagazineRifleFMJ
+    - MagazineRifleFMJ
+    - MagazineRifleIncendiary
+    - MagazineRifleUranium
+    - GrenadeShrapnel
+    - EmpGrenade
+
+- type: startingGear
+  id: FishERTLeaderGearGamma
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTLeader
+    back: ClothingModsuitERTLeader
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
+    head: ClothingHeadHatERTLeaderBeret
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErtMedic
+    neck: ClothingNeckMantleERTLeader
+    gloves: ClothingHandsPowerGlovesUplinkNTERTGammaLeader
+    id: ERTLeaderPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltMilitaryWebbingERT
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: PouchAmmoFilledPistol40
+  inhand:
+  - WeaponPistolM1911
+  - WeaponRifleLecterXL8
+  storage:
+    back:
+    - BoxErtBaseKit
+    - Omnitool
+    - PhoneInstrument
+    - PinpointerNuclear
+    - Flash
+    - HoloprojectorField
+    - WeaponAdvancedTaser
+    - DoorRemoteOmni
+    - BluespaceArtilleryDesignator
+    - WelderMini
+    belt:
+    - Handcuffs
+    - Handcuffs
+    - MagazineRifleAP
+    - MagazineRifleAP
+    - MagazineRifleIncendiary
+    - MagazineRifleUranium
+    - GrenadeShrapnel
+    - EmpGrenade
+
+# Security
+- type: startingGear
+  id: FishERTSecurityGearAmber
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTSecurity
+    back: ClothingBackpackERTSecurity
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
+    head: ClothingHeadEVAHelmetERTNewSecurity
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErt
+    neck: HandheldCamera
+    outerClothing: ClothingOuterArmorAmberNewSec
+    gloves: ClothingHandsPowerGlovesUplinkNTERTAmber
+    id: ERTSecurityPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltSecurityFilled
+    suitstorage: WeaponEnergyGunPistol
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: SecurityWhistle
+  storage:
+    back:
+    - BoxErtBaseKit
+    - BoxZiptie
+    - TelescopicShield
+    - ExShrapnelGrenade
+    - EmpGrenade
+    - CableDetStack
+    - BoxDetonator
+    - MedkitCombatFilled
+    - WelderMini
+    belt:
+    - SmokeGrenade
+    - SmokeGrenade
+
+- type: startingGear
+  id: FishERTSecurityGearRed
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTSecurity
+    back: ClothingModsuitERTSecurity
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
+    head: ClothingHeadHatBeretSecurity
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErt
+    neck: HandheldCamera
+    id: ERTSecurityPDA
+    ears: ClothingHeadsetAltERT
+    gloves: ClothingHandsPowerGlovesUplinkNTERTRed
+    belt: ClothingBeltMilitaryWebbingERT
+    suitstorage: WeaponPistolVP78
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: PouchAmmoFilledPistol40
+  storage:
+    back:
+    - BoxErtBaseKit
+    - BoxZiptie
+    - CableDetStack
+    - BoxDetonator
+    - WelderMini
+    belt:
+    - ExShrapnelGrenade
+    - SmokeGrenade
+    - SmokeGrenade
+    - EmpGrenade
+    - MedkitCombatFilled
+    - TelescopicShield
+
+- type: startingGear
+  id: FishERTSecurityGearGamma
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTSecurity
+    back: ClothingModsuitERTSecurity
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
+    head: ClothingHeadHatBeretSecurity
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErt
+    neck: HandheldCamera
+    id: ERTSecurityPDA
+    ears: ClothingHeadsetAltERT
+    gloves: ClothingHandsPowerGlovesUplinkNTERTGamma
+    belt: ClothingBeltMilitaryWebbingERT
+    suitstorage: WeaponRevolverSpearhead
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: FishPouchAmmoPistolSpeedLoaderMagnum
+  storage:
+    back:
+    - BoxErtBaseKit
+    - BoxZiptie
+    - CableDetStack
+    - BoxDetonator
+    - WelderMini
+    belt:
+    - ExShrapnelGrenade
+    - SmokeGrenade
+    - SmokeGrenade
+    - EmpGrenade
+    - MedkitCombatFilled
+    - TelescopicShield
+
+# Chaplain
+- type: startingGear
+  id: FishERTChaplainGearAmber
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTChaplain
+    back: ClothingBackpackERTChaplain
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
+    head: ClothingHeadEVAHelmetERTNewChaplain
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErtMedic
+    outerClothing: ClothingOuterArmorAmberNewChap
+    id: ERTChaplainPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltSecurityFilledERT
+    gloves: ClothingHandsPowerGlovesUplinkNTERTAmber
+    pocket1: LanternFlash
+  inhand:
+  - WeaponShotgunKammerer
+  storage:
+    back:
+    - BoxErtBaseKit
+    - Bible
+    - SpeedLoaderMagnumSP
+    - FlippoLighterSunriseBlack
+    - Candle
+    - WeaponRevolverSpearhead
+    - BoxShotgunHoly
+    - DrinkHolyWaterFull
+    - WelderMini
+
+- type: startingGear
+  id: FishERTChaplainGearRed
+  parent: FishERTChaplainGearGamma
+  equipment:
+    gloves: ClothingHandsPowerGlovesUplinkNTERTRed
+
+- type: startingGear
+  id: FishERTChaplainGearGamma
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTChaplain
+    back: ClothingModsuitERTChaplain
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
+    head: ClothingHeadEVAHelmetERTChaplain
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErtMedic
+    id: ERTChaplainPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltSecurityFilledERT
+    gloves: ClothingHandsPowerGlovesUplinkNTERTGamma
+    pocket1: LanternFlash
+  inhand:
+  - WeaponShotgunEnforcer
+  storage:
+    back:
+    - BoxErtBaseKit
+    - Bible
+    - SpeedLoaderMagnumSP
+    - FlippoLighterSunriseBlack
+    - Candle
+    - WeaponRevolverSpearhead
+    - BoxShotgunHoly
+    - DrinkHolyWaterFull
+    - WelderMini
+
+# Engineer
+- type: startingGear
+  id: FishERTEngineerGearAmber
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTEngineer
+    back: ClothingBackpackERTEngineer
+    shoes: ClothingShoesBootsMagAtmos
+    head: ClothingHeadEVAHelmetERTNewEngineer
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErtMech
+    neck: HandheldCamera
+    outerClothing: ClothingOuterArmorAmberNewEng
+    gloves: ClothingHandsPowerGlovesUplinkNTERTAmber
+    id: ERTEngineerPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltChiefEngineerFilled
+    suitstorage: CyberGrenadeThrowerAtmos
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: FishPouchMaterialFilled
+  storage:
+    back:
+    - BoxErtBaseKit
+    - RCDAmmo
+    - RCDAmmo
+    - PowerCellNanoTrasen
+    - PowerCellHigh
+    - FishCableBoxFilled
+    - BoxDetonator
+    - CableDetStack
+    - MiningDrillDiamond
+    - FishCrateTechBoards
+    - FishMicroManipulatorStockPartStack
+    belt:
+    - RCD
+
+- type: startingGear
+  id: FishERTEngineerGearRed
+  parent: FishERTEngineerGearGamma
+  equipment:
+    gloves: ClothingHandsPowerGlovesUplinkNTERTRed
+
+- type: startingGear
+  id: FishERTEngineerGearGamma
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTEngineer
+    back: ClothingModsuitERTEngineer
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
+    head: ClothingHeadHatBeretEngineering
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErtMech
+    neck: HandheldCamera
+    id: ERTEngineerPDA
+    ears: ClothingHeadsetAltERT
+    gloves: ClothingHandsPowerGlovesUplinkNTERTGamma
+    belt: ClothingBeltChiefEngineerFilled
+    suitstorage: CyberGrenadeThrowerAtmos
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: FishPouchMaterialFilled
+  storage:
+    back:
+    - BoxErtBaseKit
+    - PowerCellNanoTrasen
+    - PowerCellHigh
+    - BoxDetonator
+    - CableDetStack
+    - MiningDrillDiamond
+    - FishCableBoxFilled
+    - FishCrateTechBoards
+    - FishMicroManipulatorStockPartStack
+    belt:
+    - RCDRecharging
+
+# Medical
+- type: startingGear
+  id: FishERTMedicalGearAmber
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTMedic
+    back: ClothingBackpackERTMedical
+    shoes: FishClothingShoesBootsMagCombatTacticalAxe
+    head: ClothingHeadEVAHelmetERTNewMedic
+    mask: ClothingMaskGasERT
+    neck: HandheldCamera
+    eyes: FishClothingEyesHudErtMedic
+    outerClothing: ClothingOuterArmorAmberNewMed
+    id: ERTMedicPDA
+    ears: ClothingHeadsetAltERT
+    belt: FishClothingBeltMedicalSpecial
+    suitstorage: LauncherSyringeAuto
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: FishPouchMedicalNanotrasenFilled
+    gloves: ClothingHandsPowerGlovesUplinkNTERTAmber
+  storage:
+    back:
+    - BoxErtBaseKit
+    - MedkitCombatFilled
+    - FishMedipenCaseERTMedicFilled
+    - SpaceMedipen
+    - SpaceMedipen
+    - AdvancedDefibrillatorCompact
+    - CheapRollerBedSpawnFolded
+    - BodyBagFolded
+    - ClothingHandsGlovesNitrile
+    - WelderMini
+
+- type: startingGear
+  id: FishERTMedicalGearRed
+  parent: FishERTMedicalGearGamma
+  equipment:
+    gloves: ClothingHandsPowerGlovesUplinkNTERTRed
+
+- type: startingGear
+  id: FishERTMedicalGearGamma
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTMedic
+    back: ClothingModsuitERTMedical
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
+    head: ClothingHeadHatCapCMO
+    neck: HandheldCamera
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErtMedic
+    id: ERTMedicPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltMedicalElite
+    suitstorage: LauncherSyringeAuto
+    pocket1: DoubleEmergencyOxygenTankFilled
+    pocket2: FishPouchMedicalBluespaceFilled
+    gloves: ClothingHandsPowerGlovesUplinkNTERTGamma
+  storage:
+    back:
+    - BoxErtBaseKit
+    - AdvancedDefibrillator
+    - MedkitCombatFilled
+    - FishMedipenCaseERTMedicFilled
+    - SpaceMedipen
+    - SpaceMedipen
+    - CheapRollerBedSpawnFolded
+    - BodyBagFolded
+    - ClothingHandsGlovesNitrile
+    - WelderMini
+
+# Janitor
+- type: startingGear
+  id: FishERTJanitorGearAmber
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTJanitor
+    back: ClothingBackpackERTJanitor
+    shoes: ClothingShoesBootsMagSci
+    head: ClothingHeadEVAHelmetERTNewJanitor
+    neck: HandheldCamera
+    mask: ClothingMaskGasERT
+    eyes: FishClothingEyesHudErt
+    outerClothing: ClothingOuterArmorAmberNewJan
+    gloves: ClothingHandsPowerGlovesUplinkNTERTAmber
+    id: ERTJanitorPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltJanitorFilled
+    pocket1: Holoprojector
+    pocket2: HoloprojectorField
+  inhand:
+  - WeaponLauncherHydra
+  storage:
+    back:
+    - BoxErtBaseKit
+    - LightReplacer
+    - BoxCleanerGrenades
+    - WelderMini
+
+- type: startingGear
+  id: FishERTJanitorGearRed
+  parent: FishERTJanitorGearGamma
+  equipment:
+    gloves: ClothingHandsPowerGlovesUplinkNTERTRed
+
+- type: startingGear
+  id: FishERTJanitorGearGamma
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTJanitor
+    back: ClothingModsuitERTJanitor
+    shoes: FishClothingShoesBootsMagERTTacticalAxe
+    head: ClothingHeadHatBeretRND
+    mask: ClothingMaskGasERT
+    neck: HandheldCamera
+    eyes: FishClothingEyesHudErt
+    id: ERTJanitorPDA
+    ears: ClothingHeadsetAltERT
+    belt: ClothingBeltJanitorFilled
+    gloves: ClothingHandsPowerGlovesUplinkNTERTGamma
+    pocket1: Holoprojector
+    pocket2: HoloprojectorField
+  inhand:
+  - WeaponLauncherHydra
+  - DoubleEmergencyOxygenTankFilled
+  storage:
+    back:
+    - BoxErtBaseKit
+    - LightReplacer
+    - BoxCleanerGrenades
+    - WelderMini

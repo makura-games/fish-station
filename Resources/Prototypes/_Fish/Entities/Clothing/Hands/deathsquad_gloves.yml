@@ -1,5 +1,5 @@
 - type: entity
-  parent: [ClothingHandsPowerGlovesUplinkNTERTEpsilon, BaseCentcommContraband]
+  parent: BaseClothingHandsPowerGlovesUplinkNTERT
   id: ClothingHandsGlovesDeathSquadFish
   suffix: Fish, Uplink, 200BC 200C
   components:
@@ -16,6 +16,7 @@
   - type: Tag
     tags:
     - NTUplink
+    - ERTEpsilon
     - WhitelistChameleon
   - type: UseDelay
     delay: 6
@@ -35,7 +36,7 @@
 
 - type: entity
   parent: ClothingHandsGlovesDeathSquadFish
-  id: ClothingHandsPowerGlovesUplinkNTERTDeathSquadFish
+  id: ClothingHandsGlovesDeathSquadBudgetFish
   suffix: Fish, Uplink, 80BC 80C
   components:
   - type: Store

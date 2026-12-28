@@ -33,3 +33,7 @@
 
 - type: playTimeTracker
   id: JobBlueShieldFish
+
+- type: playTimeTracker
+  id: FishJobInvestigativeOfficer
+

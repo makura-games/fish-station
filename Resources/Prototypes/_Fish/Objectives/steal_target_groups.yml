@@ -1,0 +1,6 @@
+- type: stealTargetGroup
+  id: FishHandheldResearchConsole
+  name: steal-target-groups-fish-handheld-research-console
+  sprite:
+    sprite: _Fish/Objects/Devices/handheld_research_console.rsi
+    state: icon

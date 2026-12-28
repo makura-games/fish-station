@@ -13,8 +13,6 @@
   startingGear: NtrOfficerGear
   icon: "JobIconNtrGuard"
   supervisors: job-supervisors-oversightdep #Fish-edit
-  canBeAntag: false
-  displayWeight: 40
   access:
   - Command
   - Bar
@@ -52,7 +50,7 @@
     head: ClothingHeadCapNTGR
     eyes: ClothingEyesGlassesBlueShield #Fish-edit
     gloves: ClothingHandsGlovesCombat
-    outerClothing: ClothingOuterArmorNTRGLead
+    # outerClothing: ClothingOuterArmorNTRGLead # Fish-edit: managed via loadout
     id: NtrGuardPDA
     ears: ClothingHeadsetMagistrate
     belt: ClothingBeltSecurityFilled

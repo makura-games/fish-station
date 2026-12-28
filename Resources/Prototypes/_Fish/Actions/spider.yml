@@ -1,0 +1,42 @@
+- type: entity
+  parent: BaseAction
+  id: FishActionSpiderLayEgg
+  name: Lay Spider Egg
+  description: Lay an egg sac anchored to spider web.
+  suffix: Fish
+  components:
+  - type: Action
+    useDelay: 10
+    itemIconStyle: NoItem
+  - type: Sprite
+    sprite: Objects/Misc/eggspider.rsi
+    layers:
+    - state: icon
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:FishSpiderLayEggActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: FishActionSpiderDevour
+  name: Extract Nutrients
+  description: Suck nutrients out of a humanoid corpse to replenish your hunger and thirst.
+  suffix: Fish
+  components:
+  - type: Action
+    useDelay: 1
+    itemIconStyle: NoItem
+  - type: Sprite
+    sprite: Mobs/Animals/spider.rsi
+    layers:
+    - state: tarantula
+      map: ["enum.ActionVisuals.Icon"]
+  - type: TargetAction
+    range: 1.5
+    checkCanAccess: true
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components:
+      - MobState
+    event: !type:FishSpiderDevourActionEvent

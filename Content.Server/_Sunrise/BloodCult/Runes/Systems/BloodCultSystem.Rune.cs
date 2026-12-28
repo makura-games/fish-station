@@ -1,10 +1,14 @@
+// Fish-start
+using Content.Shared.Mind;
+using Content.Shared.Ghost;
+using Content.Shared.Ghost.Components;
+// Fish-end
 using System.Linq;
 using System.Numerics;
 using Content.Server._Sunrise.BloodCult.GameRule;
 using Content.Server._Sunrise.BloodCult.Objectives.Components;
 using Content.Server._Sunrise.BloodCult.Runes.Comps;
 using Content.Server.Atmos.Components;
-using Content.Server.Bible.Components;
 using Content.Server.Body.Components;
 using Content.Server.Chat.Systems;
 using Content.Server.Chemistry.Components;
@@ -18,9 +22,10 @@ using Content.Shared._Sunrise.BloodCult.Items;
 using Content.Shared._Sunrise.BloodCult.Runes;
 using Content.Shared._Sunrise.BloodCult.UI;
 using Content.Shared.Atmos.Components;
+using Content.Shared.Bible.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.Chat;
-using Content.Shared.Chemistry.Components.SolutionManager;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Coordinates;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
@@ -33,7 +38,6 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Maps;
 using Content.Shared.Mind.Components;
-using Content.Shared.Mindshield.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Pulling.Components;
@@ -331,17 +335,11 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
 
         private void HandleCollision(EntityUid uid, CultRuneBaseComponent component, ref StartCollideEvent args)
         {
-            if (!TryComp<SolutionContainerManagerComponent>(args.OtherEntity, out var solution))
-            {
-                return;
-            }
-
-            if (!_solutionContainer.TryGetSolution((args.OtherEntity, solution),
-                    VaporComponent.SolutionName,
-                    out var vapor))
+            if (!HasComp<VaporComponent>(args.OtherEntity) ||
+                !TryComp<SolutionComponent>(args.OtherEntity, out var vapor))
                 return;
 
-            if (vapor.Value.Comp.Solution.Contents.Any(x => x.Reagent.Prototype == "Holywater"))
+            if (vapor.Solution.Contents.Any(x => x.Reagent.Prototype == "Holywater"))
             {
                 Del(uid);
             }
@@ -375,7 +373,10 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             };
 
             if (component.InvokersMinCount > 1 || component.GatherInvokers)
+            {
                 cultists = GatherCultists(uid, component.CultistGatheringRange);
+                cultists.Add(args.User); // Fish-edit: инициатор всегда включен в число вызывающих
+            }
 
             if (cultists.Count < component.InvokersMinCount)
             {
@@ -471,7 +472,8 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
 
                 var hasMind = _mindSystem.TryGetMind(victim.Value, out var mindId, out var mind);
 
-                var canConvert = !HasComp<MindShieldComponent>(victim.Value)
+                _mindShield.GetMindshieldStatus(victim.Value, out var mindshielded, out _);
+                var canConvert = !mindshielded
                                       && !HasComp<BibleUserComponent>(victim.Value);
 
                 if (hasMind && canConvert )
@@ -499,6 +501,9 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             args.Result = result;
         }
 
+        /// <summary>
+        /// Sacrifices a target on a blood cult offering rune.
+        /// </summary>
         private bool Sacrifice(
             EntityUid rune,
             EntityUid target,
@@ -526,7 +531,13 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
                     _cultistTargetsConditionSystem.RefresTitle(obj, rule.CultTargets, killCultistTargetsComponent);
                 }
 
-                _gibbing.Gib(target);
+                // Fish-start
+                if (!SpawnShard(target))
+                {
+                    _gibbing.Gib(target);
+                }
+                // Fish-end
+
                 _bloodCultRuleSystem.ChangeSacrificeCount(rule, rule.SacrificeCount + 1);
 
                 return true;
@@ -579,6 +590,9 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             }
 
             _bloodCultRuleSystem.MakeCultist(target, rule, giveStartingItems: false);
+            // Fish-start - При конвертации новому культисту выдаётся кинжал и локатор культа
+            GiveConvertedCultistItems(target, rule);
+            // Fish-end
             _stunSystem.TryAddParalyzeDuration(target, TimeSpan.FromSeconds(2f));
             HealCultist(target);
 
@@ -797,7 +811,7 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
 
             var ev = new SummonNarsieDoAfterEvent();
 
-            var argsDoAfterEvent = new DoAfterArgs(_entityManager, user, TimeSpan.FromSeconds(170), ev, user) //fish-edit
+            var argsDoAfterEvent = new DoAfterArgs(_entityManager, user, TimeSpan.FromSeconds(170), ev, user) //Fish-edit
             {
                 BreakOnMove = true,
                 MovementThreshold = 3f, // ритуал призыва Бога: до 3 тайлов
@@ -818,7 +832,7 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             var stream = _audio.PlayGlobal(_narsie40Sec,
                 Filter.Broadcast(),
                 false,
-                AudioParams.Default.WithLoop(false).WithVolume(0.1f)); //fish-edit
+                AudioParams.Default.WithLoop(false).WithVolume(0.1f)); //Fish-edit
 
             _playingStream = stream?.Entity;
 
@@ -847,7 +861,7 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
                 return;
 
             if (component.CultType == null ||
-                !_prototypeManager.TryIndex<BloodCultPrototype>($"{component.CultType.Value.ToString()}Cult", out var cultPrototype))
+                !ProtoMan.TryIndex<BloodCultPrototype>($"{component.CultType.Value.ToString()}Cult", out var cultPrototype))
                 return;
 
             _entityManager.SpawnEntity(cultPrototype.GodProto, transform.Value);
@@ -1182,8 +1196,7 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
                 return false;
             }
 
-            var xformQuery = GetEntityQuery<TransformComponent>();
-            var xform = xformQuery.GetComponent(rune);
+            var xform = _xformQuery.GetComponent(rune);
 
             var projectileCount =
                 (int)MathF.Round(MathHelper.Lerp(component.MinProjectiles, component.MaxProjectiles, severity));
@@ -1218,10 +1231,9 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             while (projectileCount > 0)
             {
                 var target = _random.Pick(list);
-                var targetCoords = xformQuery.GetComponent(target).Coordinates.Offset(_random.NextVector2(0.5f));
-                var flammable = GetEntityQuery<FlammableComponent>();
+                var targetCoords = _xformQuery.GetComponent(target).Coordinates.Offset(_random.NextVector2(0.5f));
 
-                if (!flammable.TryGetComponent(target, out var fl))
+                if (!_flammableQuery.TryGetComponent(target, out var fl))
                     continue;
 
                 fl.FireStacks += _random.Next(1, 3);
@@ -1252,9 +1264,9 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
         {
             var mapPos = coords.ToMap(EntityManager, _xform);
 
-            var spawnCoords = _mapMan.TryFindGridAt(mapPos, out var gridUid, out _)
+            var spawnCoords = _map.TryFindGridAt(mapPos, out var gridUid, out _)
                 ? coords.WithEntityId(gridUid, EntityManager)
-                : new(_mapMan.GetMapEntityId(mapPos.MapId), mapPos.Position);
+                : new(_map.GetMapOrInvalid(mapPos.MapId), mapPos.Position);
 
             var ent = Spawn(component.ProjectilePrototype, spawnCoords);
             var direction = targetCoords.ToMapPos(EntityManager, _xform) - mapPos.Position;
@@ -1342,26 +1354,55 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
                 // ыыыы
             }
 
-            var damageSpecifier = new DamageSpecifier(_prototypeManager.Index(SlashDamageType), 10);
+            var damageSpecifier = new DamageSpecifier(ProtoMan.Index(SlashDamageType), 10);
             _damageableSystem.TryChangeDamage(uid, damageSpecifier, true, false);
 
             _entityManager.SpawnEntity(rune, coords);
         }
 
+        // Fish-start - спавн камня души при жертвоприношении
+        /// <summary>
+        /// Creates a soul shard from the sacrifice target, transferring the victim's mind into it if valid,
+        /// and gibs the target.
+        /// </summary>
         private bool SpawnShard(EntityUid target)
         {
-            if (!_entityManager.TryGetComponent<MindContainerComponent>(target, out var mindComponent))
-                return false;
-
             var transform = CompOrNull<TransformComponent>(target)?.Coordinates;
 
             if (transform == null)
                 return false;
 
+            EntityUid? targetMindId = null;
+            MindComponent? targetMind = null;
+
+            if (_entityManager.TryGetComponent<MindContainerComponent>(target, out var mindComponent) && mindComponent.HasMind)
+            {
+                targetMindId = mindComponent.Mind;
+                if (targetMindId.HasValue)
+                    targetMind = _entityManager.GetComponent<MindComponent>(targetMindId.Value);
+            }
+
+            if (targetMindId != null && targetMind != null)
+            {
+                var currentEntity = targetMind.CurrentEntity;
+
+                if (currentEntity != null && currentEntity != target && currentEntity != targetMind.VisitingEntity)
+                {
+                    if (_entityManager.HasComponent<MobStateComponent>(currentEntity) && !_entityManager.HasComponent<GhostComponent>(currentEntity))
+                    {
+                        targetMindId = null;
+                        targetMind = null;
+                    }
+                }
+            }
+        // Fish-end
+
             var shard = _entityManager.SpawnEntity("SoulShardGhost", transform.Value);
 
-            if (mindComponent.Mind.HasValue)
-                _mindSystem.TransferTo(mindComponent.Mind.Value, shard);
+            if (targetMindId != null && targetMind != null)
+            {
+                _mindSystem.TransferTo(targetMindId.Value, shard, mind: targetMind);
+            }
 
             _gibbing.Gib(target);
 
@@ -1393,10 +1434,32 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             return true;
         }
 
+        // Fish-start - Выдача кинжала и локатора при конвертации
+        private void GiveConvertedCultistItems(EntityUid cultist, BloodCultRuleComponent rule)
+        {
+            if (rule.CultType == null ||
+                !ProtoMan.TryIndex<BloodCultPrototype>($"{rule.CultType.Value.ToString()}Cult", out var cultPrototype))
+                return;
+
+            var coords = Transform(cultist).Coordinates;
+            _inventorySystem.TryGetSlotEntity(cultist, "back", out var backPack);
+
+            var itemsToGive = new[] { cultPrototype.DaggerProto, (EntProtoId)"BloodCultPinpointer" };
+            foreach (var itemProto in itemsToGive)
+            {
+                var item = Spawn(itemProto, coords);
+                if (backPack != null && _storageSystem.Insert(backPack.Value, item, out _))
+                    continue;
+                if (_handsSystem.TryPickupAnyHand(cultist, item))
+                    continue;
+            }
+        }
+        // Fish-end
+
         private void HealCultist(EntityUid player)
         {
-            var damageSpecifier = _prototypeManager.Index(BruteDamageGroup);
-            var damageSpecifier2 = _prototypeManager.Index(BurnDamageGroup);
+            var damageSpecifier = ProtoMan.Index(BruteDamageGroup);
+            var damageSpecifier2 = ProtoMan.Index(BurnDamageGroup);
 
             _damageableSystem.TryChangeDamage(player, new DamageSpecifier(damageSpecifier, -40));
             _damageableSystem.TryChangeDamage(player, new DamageSpecifier(damageSpecifier2, -40));
@@ -1427,6 +1490,9 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
             return metres;
         }
 
+        /// <summary>
+        /// Validates that the entity is on a valid station grid tile where a rune can be placed.
+        /// </summary>
         public bool IsCorrectLocation(EntityUid uid, out EntityCoordinates coords)
         {
             coords = default;
@@ -1440,6 +1506,14 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
 
             if (!TryComp<MapGridComponent>(gridUid, out var mapGrid))
                 return false;
+
+            // Fish-start
+            if (_station.GetOwningStation(gridUid.Value) == null)
+            {
+                _popupSystem.PopupEntity(Loc.GetString("cult-rune-not-on-station"), uid, uid);
+                return false;
+            }
+            // Fish-end
 
             var position = _map.TileIndicesFor(gridUid.Value, mapGrid, transform.Coordinates);
 
@@ -1463,3 +1537,7 @@ namespace Content.Server._Sunrise.BloodCult.Runes.Systems
          */
     }
 }
+
+
+
+

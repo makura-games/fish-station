@@ -223,3 +223,107 @@
   - type: EmitSoundOnUse
     sound:
       path: /Audio/_Sunrise/Voice/Felinid/cat_meow2.ogg
+
+- type: entity
+  id: PlushieLusain
+  parent: BasePlushie
+  name: Plushie Andre Lusain
+  description: A small purple-haired plushie in dark clothes. On her right wrist you can make out a purple tattoo that reads "LusainFamily". She is terribly tired and dreams only of a warm blanket and some quiet.
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Fun/toys.rsi
+    state: Lusain
+  - type: UseDelay
+    delay: 7
+  - type: TriggerOnActivate
+  - type: TriggerOnUse
+  - type: UseDelayOnTrigger
+  - type: UseDelayTriggerCondition
+  - type: SpeakOnTrigger
+    pack: FigurinesLusain
+  - type: Speech
+    speechSounds: Pai
+  - type: EmitSoundOnUse
+    sound:
+      path: /Audio/_Sunrise/Felinid/lick.ogg
+    handle: false
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/Voice/Human/cry_female_3.ogg
+      params:
+        volume: -4
+  - type: TTS
+    voice: HeartstoneDjaina
+
+- type: entity
+  parent: BasePlushie
+  id: FishPlushieToolbox
+  name: plush toolbox
+  description: A soft, squeezable toolbox that squeaks when hugged.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Fun/Plushies/toolbox.rsi
+    state: icon
+  - type: Item
+    size: Tiny
+    sprite: _Fish/Objects/Fun/Plushies/toolbox.rsi
+
+- type: entity
+  parent: TapePlayer
+  id: FishPlushieGeredDeLebida
+  name: Daniil De Lebida
+  description: He is surrounded only by vulps.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Fun/toys.rsi
+    layers:
+    - state: gered_de_lebida
+      map: ["enum.TapePlayerVisualLayers.Base"]
+  - type: TapePlayer
+    onState: null
+    offState: null
+  - type: EmitSoundOnUse
+    handle: false
+    sound: &BasePlushieSound
+      collection: ToySqueak
+      params:
+        volume: -4
+  - type: EmitSoundOnActivate
+    handle: false
+    sound: *BasePlushieSound
+  - type: EmitSoundOnCollide
+    sound: *BasePlushieSound
+  - type: EmitSoundOnLand
+    sound: *BasePlushieSound
+  - type: EmitSoundOnTrigger
+    sound: *BasePlushieSound
+  - type: UseDelay
+    delay: 5.0
+  - type: TriggerOnUiOpen
+  - type: UseDelayOnTrigger
+  - type: UseDelayTriggerCondition
+  - type: SpeakOnTrigger
+    pack: FishFigurinesGeredDeLebida
+  - type: Speech
+    speechSounds: Pai
+  - type: TTS
+    voice: Geralt
+  - type: MeleeWeapon
+    attackRate: 0.333
+    wideAnimationRotation: 180
+    soundHit: *BasePlushieSound
+    damage:
+      types:
+        Blunt: 0
+    hidden: true
+  - type: PhysicalComposition
+    materialComposition:
+      Cloth: 100
+  - type: StaticPrice
+    price: 5
+  - type: Tag
+    tags:
+    - Payload
+    - ClothMade

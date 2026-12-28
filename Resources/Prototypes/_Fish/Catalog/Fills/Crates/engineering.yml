@@ -1,0 +1,26 @@
+- type: entity
+  parent: ToteBase
+  id: FishCrateTechBoards
+  name: engineering circuit tote
+  description: A sturdy tote packed with essential engineering circuit boards for rapid station repair.
+  suffix: Fish, Filled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: AirAlarmElectronics
+        - id: APCElectronics
+        - id: APCElectronics
+        - id: SMESMachineCircuitboard
+        - id: SubstationMachineCircuitboard
+        - id: BorgChargerCircuitboard
+        - id: WeaponCapacitorRechargerCircuitboard
+        - id: PortableGeneratorPacmanMachineCircuitboard
+  - type: Item
+    size: Normal
+    shape:
+    - 0,0,2,1
+  - type: Storage
+    grid:
+    - 0,0,3,3

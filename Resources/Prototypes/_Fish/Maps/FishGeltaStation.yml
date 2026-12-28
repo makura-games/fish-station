@@ -1,6 +1,6 @@
 - type: gameMap
   id: FishGeltaStation
-  mapName: 'Gelta'
+  mapName: 'Гельта'
   mapPath: /Maps/_Fish/Station/FishGeltaStation.yml
   maxRandomOffset: 0
   randomRotation: false
@@ -14,10 +14,6 @@
         nameGenerator:
           !type:NanotrasenNameGenerator
           prefixCreator: 'FH'
-      - type: SpawnGridAndDockToStation
-        grids:
-        - gridPath: /Maps/_Fish/Shuttles/security_jay.yml
-          priorityTag: DockFishSecurity
       - type: StationEmergencyShuttle
         emergencyShuttlePath: /Maps/_Fish/Shuttles/emergency_barratry.yml
       - type: StationGoal
@@ -51,7 +47,6 @@
         - Reconnaissance
         - Saboteurs
         - Crew
-        - CleaningUp
         - HumanitarianAid
         - PersonnelRecovery
         - CrewEducation
@@ -60,6 +55,8 @@
         - Examination
         - StationGoalPolymorph
         - VirusFlesh
+        - FishAutoinjectors
+        - FishAutoinjectorsHard
       - type: StationJobs
         availableJobs:
           #command
@@ -104,6 +101,7 @@
           Warden: [ 2, 2 ]
           SeniorOfficer: [ 1, 1 ]
           Detective: [ 2, 2 ]
+          FishInvestigativeOfficer: [ 1, 1 ]
           Brigmedic: [ 1, 1 ]
           SecurityPilot: [ 2, 2 ]
           SecurityOfficer: [ 5, 6 ]

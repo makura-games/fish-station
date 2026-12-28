@@ -1,0 +1,20 @@
+- type: entity
+  parent: BaseRDStealObjective
+  id: FishHandheldResearchConsoleStealObjective
+  suffix: Fish
+  components:
+  - type: StealCondition
+    stealGroup: FishHandheldResearchConsole
+    verifyMapExistence: true
+
+- type: entity
+  parent: BaseThiefStealObjective
+  id: FishThiefHandheldResearchConsoleStealObjective
+  suffix: Fish
+  components:
+  - type: NotJobRequirement
+    jobs: [ ResearchDirector ]
+  - type: StealCondition
+    stealGroup: FishHandheldResearchConsole
+  - type: Objective
+    difficulty: 1.5

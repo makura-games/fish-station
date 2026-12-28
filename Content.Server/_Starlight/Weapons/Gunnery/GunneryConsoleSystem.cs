@@ -22,16 +22,22 @@ namespace Content.Server._Starlight.Weapons.Gunnery;
 /// containing the standard radar data, cannon blip positions, and guided-projectile
 /// tracking info. Also handles fire and guidance BUI messages from the client.
 /// </summary>
-public sealed class GunneryConsoleSystem : EntitySystem
+public sealed partial class GunneryConsoleSystem : EntitySystem
 {
-    [Dependency] private readonly UserInterfaceSystem   _ui        = default!;
-    [Dependency] private readonly ShuttleConsoleSystem  _console   = default!;
-    [Dependency] private readonly SharedGunSystem       _gun       = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IGameTiming           _timing    = default!;
+    [Dependency] private UserInterfaceSystem   _ui        = default!;
+    [Dependency] private ShuttleConsoleSystem  _console   = default!;
+    [Dependency] private SharedGunSystem       _gun       = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private IGameTiming           _timing    = default!;
 
     private const float UpdateInterval = 0.25f;
     private float _updateTimer;
+
+    /// <summary>
+    /// Стыковки, общие для всех консолей одного обновления. Вне обновления null.
+    /// </summary>
+    private Dictionary<NetEntity, List<DockingPortState>>? _sharedDocks;
+
     private readonly Dictionary<EntityUid, PendingFireContext> _pendingFireContexts = new();
 
     public override void Initialize()
@@ -43,6 +49,7 @@ public sealed class GunneryConsoleSystem : EntitySystem
 
         Subs.BuiEvents<GunneryConsoleComponent>(GunneryConsoleUiKey.Key, subs =>
         {
+            subs.Event<BoundUIOpenedEvent>(OnUiOpened);
             subs.Event<GunneryConsoleFireStartMessage>(OnFireStartMessage);
             subs.Event<GunneryConsoleFireStopMessage>(OnFireStopMessage);
             subs.Event<GunneryConsoleGuidanceMessage>(OnGuidanceMessage);
@@ -66,14 +73,31 @@ public sealed class GunneryConsoleSystem : EntitySystem
 
         _updateTimer = 0f;
 
+        // Прошлое обновление могло прерваться исключением и оставить старые стыковки.
+        _sharedDocks = null;
+
         var query = AllEntityQuery<GunneryConsoleComponent>();
         while (query.MoveNext(out var uid, out var comp))
+        {
+            // Закрытую консоль никто не видит, при открытии состояние обновит OnUiOpened.
+            if (!_ui.IsUiOpen(uid, GunneryConsoleUiKey.Key))
+                continue;
+
+            _sharedDocks ??= _console.GetAllDocks();
             UpdateState(uid, comp);
+        }
+
+        _sharedDocks = null;
     }
 
     // ── Event handlers ─────────────────────────────────────────────────────
 
     private void OnStartup(EntityUid uid, GunneryConsoleComponent comp, ComponentStartup args)
+    {
+        UpdateState(uid, comp);
+    }
+
+    private void OnUiOpened(EntityUid uid, GunneryConsoleComponent comp, BoundUIOpenedEvent args)
     {
         UpdateState(uid, comp);
     }
@@ -183,7 +207,7 @@ public sealed class GunneryConsoleSystem : EntitySystem
 
         try
         {
-            _gun.AttemptShoot(cannon, cannon, gunComp, targetCoords);
+            _gun.AttemptShoot(cannon, (cannon, gunComp), targetCoords);
         }
         finally
         {
@@ -248,7 +272,7 @@ public sealed class GunneryConsoleSystem : EntitySystem
             angle       = xform.LocalRotation;
         }
 
-        var docks    = _console.GetAllDocks();
+        var docks    = _sharedDocks ?? _console.GetAllDocks();
         NavInterfaceState navState;
 
         if (coordinates != null && angle != null)

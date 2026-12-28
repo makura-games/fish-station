@@ -16,7 +16,7 @@ using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking.Components;
-using Content.Shared.Ghost;
+using Content.Shared.Ghost.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -51,7 +51,7 @@ using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
-using Content.Server.AlertLevel;
+using Content.Shared.AlertLevel;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.Atmos.Monitor;
 using Content.Shared.Station.Components;
@@ -96,26 +96,43 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
     private static readonly ProtoId<TagPrototype> StorytellerIgnoreMessTag = "StorytellerIgnoreMess";
     private static readonly ProtoId<TagPrototype> TrashTag = "Trash";
 
-    [Dependency] private readonly IPlayerManager _playerManager = default!;
-    [Dependency] private readonly DamageableSystem _damageableSystem = default!;
-    [Dependency] private readonly IPrototypeManager _protoManager = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly SharedMindSystem _mindSystem = default!;
-    [Dependency] private readonly SharedJobSystem _jobSystem = default!;
-    [Dependency] private readonly RoundEndSystem _roundEnd = default!;
-    [Dependency] private readonly EventManagerSystem _eventManager = default!;
-    [Dependency] private readonly SharedCargoSystem _cargoSystem = default!;
-    [Dependency] private readonly GhostRoleSystem _ghostRoleSystem = default!;
-    [Dependency] private readonly SharedRoleSystem _roleSystem = default!;
-    [Dependency] private readonly SharedBatterySystem _batterySystem = default!;
-    [Dependency] private readonly StationSystem _stationSystem = default!;
-    [Dependency] private readonly TagSystem _tagSystem = default!;
-    [Dependency] private readonly IAdminManager _adminManager = default!;
-    [Dependency] private readonly SharedMaterialStorageSystem _materialStorage = default!;
-    [Dependency] private readonly IComponentFactory _componentFactory = default!;
-    [Dependency] private readonly SharedContainerSystem _containerSystem = default!;
-    [Dependency] private readonly SharedTransformSystem _transformSystem = default!;
+    // Fish-start - константы событий поднятия силы станции и правил взаимного исключения
+    private const string AssaultOpsRuleId = "AssaultOps";
+    private const string NukeopsRuleId = "Nukeops";
+    private const string LoneOpsSpawnRuleId = "LoneOpsSpawn";
+
+    private static readonly TimeSpan StrengthBoostingEventCooldown = TimeSpan.FromMinutes(5);
+    private static readonly string[] StrengthBoostingEvents =
+    [
+        "GiftsSecurityGuns",
+        "GiftsSecurityRiot",
+        "GiftsEngineering",
+        "GiftsSpacingSupplies",
+    ];
+    // Fish-end
+
+    [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private DamageableSystem _damageableSystem = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private SharedMindSystem _mindSystem = default!;
+    [Dependency] private SharedJobSystem _jobSystem = default!;
+    [Dependency] private RoundEndSystem _roundEnd = default!;
+    [Dependency] private EventManagerSystem _eventManager = default!;
+    [Dependency] private SharedCargoSystem _cargoSystem = default!;
+    [Dependency] private GhostRoleSystem _ghostRoleSystem = default!;
+    [Dependency] private SharedRoleSystem _roleSystem = default!;
+    [Dependency] private SharedBatterySystem _batterySystem = default!;
+    [Dependency] private StationSystem _stationSystem = default!;
+    [Dependency] private TagSystem _tagSystem = default!;
+    [Dependency] private IAdminManager _adminManager = default!;
+    [Dependency] private SharedMaterialStorageSystem _materialStorage = default!;
+    [Dependency] private IComponentFactory _componentFactory = default!;
+    [Dependency] private SharedContainerSystem _containerSystem = default!;
+    [Dependency] private SharedTransformSystem _transformSystem = default!;
+    [Dependency] private AlertLevelSystem _alertLevel = default!;
+    [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
+    [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
 
     private readonly List<TimeSpan> _joinTimestamps = new();
     private readonly List<TimeSpan> _leaveTimestamps = new();
@@ -135,7 +152,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
         SubscribeLocalEvent<PlayerJoinedLobbyEvent>(OnPlayerJoinedLobby);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
-        SubscribeLocalEvent<AlertLevelChangedEvent>(OnAlertLevelChanged);
+        SubscribeLocalEvent<SunriseAlertLevelChangedEvent>(OnAlertLevelChanged);
         SubscribeLocalEvent<GameRuleEndedEvent>(OnStorytellerChildRuleEnded);
     }
 
@@ -169,10 +186,10 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         if (!query.MoveNext(out var uid, out var comp))
             return false;
 
-        if (!_protoManager.TryIndex<EntityPrototype>(eventId, out var proto))
+        if (!ProtoMan.TryIndex<EntityPrototype>(eventId, out var proto))
             return false;
 
-        if (!_protoManager.TryIndex<StorytellerMetadataPrototype>(eventId, out var metadata))
+        if (!ProtoMan.TryIndex<StorytellerMetadataPrototype>(eventId, out var metadata))
             return false;
 
         TriggerEvent((uid, comp), proto, metadata);
@@ -203,7 +220,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         }
 
         // Fish-edit: первая Relaxation берёт длительности из YAML типа, а не хардкод 15–30
-        if (_protoManager.TryIndex<StorytellerTypePrototype>(component.StorytellerType.ToString(), out var typeProto))
+        if (ProtoMan.TryIndex<StorytellerTypePrototype>(component.StorytellerType.ToString(), out var typeProto))
         {
             component.GlobalEventCooldownMinutes = typeProto.GlobalEventCooldownMinutes;
             component.HelpfulEventCooldownMinutes = typeProto.HelpfulEventCooldownMinutes;
@@ -217,6 +234,13 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         {
             component.StateTransitionTime = Timing.CurTime + TimeSpan.FromMinutes(_random.Next(15, 30));
         }
+
+        // Fish-start - выбор целевого MajorAntag для накопления буфера
+        if (component.StorytellerType is StorytellerType.Classic or StorytellerType.Insane)
+        {
+            InitializeTargetMajorEvent(component);
+        }
+        // Fish-end
     }
 
     protected override void Started(EntityUid uid, StorytellerRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
@@ -233,7 +257,11 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         var query = EntityQueryEnumerator<AlertLevelComponent, MainStationComponent>();
         while (query.MoveNext(out var stationUid, out var alertComp, out _))
         {
-            RecordAlertLevelChange(component, stationUid, alertComp.CurrentLevel);
+            if (_alertLevel.TryGetLevel((stationUid, alertComp), out var currentLevel) &&
+                currentLevel is { } level)
+            {
+                RecordAlertLevelChange(component, stationUid, level.Id);
+            }
         }
     }
 
@@ -243,7 +271,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
 
         var budgetModifier = 1f;
         var maxBudgetModifier = 1f;
-        if (_protoManager.TryIndex<StorytellerTypePrototype>(component.StorytellerType.ToString(), out var typeProto))
+        if (ProtoMan.TryIndex<StorytellerTypePrototype>(component.StorytellerType.ToString(), out var typeProto))
         {
             budgetModifier = typeProto.BudgetModifier;
             maxBudgetModifier = typeProto.MaxBudgetModifier;
@@ -255,12 +283,43 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         // Stress dampens threat budget generation (higher stress -> crew needs relief -> slow down threat budget)
         var stressModifier = MathF.Max(0.1f, 1f - (component.CrewStress / 80f));
         component.ThreatBudget = MathF.Min(maxBudget, component.ThreatBudget + baseInc * stressModifier);
-        component.MajorThreatBudget = MathF.Min(maxBudget, component.MajorThreatBudget + baseInc * stressModifier);
+
+        // Fish-start - выделение 25% на буфер целевого крупного антагониста
+        var majorInc = baseInc * stressModifier;
+        if (component.TargetMajorEvent != null && !component.TargetMajorTriggered && component.TargetMajorBudget < component.TargetMajorCost)
+        {
+            var targetBufferInc = majorInc * 0.2f;
+            var generalMajorInc = majorInc * 0.8f;
+
+            var needed = component.TargetMajorCost - component.TargetMajorBudget;
+            var actualTargetInc = MathF.Min(needed, targetBufferInc);
+            component.TargetMajorBudget += actualTargetInc;
+
+            // Излишек, если буфер заполнился, возвращается в общий пул
+            var overflow = targetBufferInc - actualTargetInc;
+            var addedBudget = generalMajorInc + overflow;
+            if (component.MajorThreatBudget < maxBudget)
+                component.MajorThreatBudget = MathF.Min(maxBudget, component.MajorThreatBudget + addedBudget);
+        }
+        else
+        {
+            if (component.MajorThreatBudget < maxBudget)
+                component.MajorThreatBudget = MathF.Min(maxBudget, component.MajorThreatBudget + majorInc);
+        }
+        // Fish-end
+
+        // Fish-start - после 65 минут смены форсируем стейт Peak на максимальную продолжительность
+        if (!component.HourPeakForced && GameTicker.RoundDuration() >= TimeSpan.FromMinutes(65))
+        {
+            ForceHourPeakState((uid, component));
+        }
+        // Fish-end
 
         // Check pacing state transitions
         if (Timing.CurTime >= component.StateTransitionTime)
         {
-            TransitionPacingState(component);
+            // Fish-edit: передача Entity<StorytellerRuleComponent>
+            TransitionPacingState((uid, component));
         }
 
         // Periodic evaluation
@@ -275,8 +334,11 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         }
     }
 
-    private void TransitionPacingState(StorytellerRuleComponent comp)
+    // Fish-start - смена сигнатуры на Entity для вызова TriggerEvent
+    private void TransitionPacingState(Entity<StorytellerRuleComponent> entity)
     {
+        var comp = entity.Comp;
+    // Fish-end
         var oldState = comp.PacingState;
 
         var durationMult = 1f;
@@ -289,7 +351,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         var recMin = 10f;
         var recMax = 20f;
 
-        if (_protoManager.TryIndex<StorytellerTypePrototype>(comp.StorytellerType.ToString(), out var typeProto))
+        if (ProtoMan.TryIndex<StorytellerTypePrototype>(comp.StorytellerType.ToString(), out var typeProto))
         {
             durationMult = typeProto.DurationMultiplier;
             relMin = typeProto.RelaxationMinMinutes;
@@ -311,8 +373,15 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
             case StorytellerPacingState.BuildUp:
                 comp.PacingState = StorytellerPacingState.Peak;
                 comp.StateTransitionTime = Timing.CurTime + TimeSpan.FromMinutes(_random.NextFloat(pkMin, pkMax) * durationMult);
+                // Fish-start - по достижению Peak форсируем выбранного антага
+                comp.LastMajorEventTime = TimeSpan.Zero;
+                TryTriggerTargetMajorEvent(entity, CalculateStationMetrics(comp));
+                // Fish-end
                 break;
             case StorytellerPacingState.Peak:
+                // Fish-start - перед сменой с Peak пытаемся потратить все очки бюджета Major
+                DrainMajorThreatBudget(entity);
+                // Fish-end
                 comp.PacingState = StorytellerPacingState.Recovery;
                 comp.StateTransitionTime = Timing.CurTime + TimeSpan.FromMinutes(_random.NextFloat(recMin, recMax) * durationMult);
                 break;
@@ -324,6 +393,32 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
 
         LogStorytellerState(comp, oldState);
     }
+
+    // Fish-start - принудительный перевод в Peak на максимальную длительность после 1 часа раунда
+    private void ForceHourPeakState(Entity<StorytellerRuleComponent> entity)
+    {
+        var comp = entity.Comp;
+        comp.HourPeakForced = true;
+        var oldState = comp.PacingState;
+
+        var durationMult = 1f;
+        var pkMax = 24f;
+
+        if (ProtoMan.TryIndex<StorytellerTypePrototype>(comp.StorytellerType.ToString(), out var typeProto))
+        {
+            durationMult = typeProto.DurationMultiplier;
+            pkMax = typeProto.PeakMaxMinutes;
+        }
+
+        comp.PacingState = StorytellerPacingState.Peak;
+        comp.StateTransitionTime = Timing.CurTime + TimeSpan.FromMinutes(pkMax * durationMult);
+        comp.LastMajorEventTime = TimeSpan.Zero;
+        LogStorytellerState(comp, oldState);
+
+        // При переходе в Peak сразу пробуем форсировать целевого антагониста
+        TryTriggerTargetMajorEvent(entity, CalculateStationMetrics(comp));
+    }
+    // Fish-end
 
     private void EvaluateStoryteller(Entity<StorytellerRuleComponent> entity)
     {
@@ -413,6 +508,17 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
     {
         if (Timing.CurTime - entity.Comp.LastMajorEventTime < TimeSpan.FromMinutes(entity.Comp.MajorEventCooldownMinutes))
             return;
+
+        // Fish-start - во время Peak при наличии целевого антагониста стараемся форсировать его вызов без ожидания шанса броска
+        if (entity.Comp.PacingState == StorytellerPacingState.Peak &&
+            entity.Comp.StorytellerType is StorytellerType.Classic or StorytellerType.Insane &&
+            entity.Comp.TargetMajorEvent != null &&
+            !entity.Comp.TargetMajorTriggered)
+        {
+            if (TryTriggerTargetMajorEvent(entity, metrics))
+                return;
+        }
+        // Fish-end
 
         var rollChance = 0f;
         switch (entity.Comp.PacingState)
@@ -787,7 +893,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
             alertLevelStress = CalculateAlertLevelStress(comp);
         }
 
-        _protoManager.TryIndex<StorytellerTypePrototype>(comp?.StorytellerType.ToString() ?? string.Empty, out var storytellerType);
+        ProtoMan.TryIndex<StorytellerTypePrototype>(comp?.StorytellerType.ToString() ?? string.Empty, out var storytellerType);
         var armedCrewScore = CountArmedCrewNotAntags();
         var strength = CalculateNormalizedStationStrength(
             aliveCount,
@@ -1004,10 +1110,10 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
 
     private float GetMaterialStrengthWeight(ProtoId<MaterialPrototype> materialId)
     {
-        if (_protoManager.TryIndex<StorytellerMaterialWeightPrototype>(materialId, out var weightOverride))
+        if (ProtoMan.TryIndex<StorytellerMaterialWeightPrototype>(materialId, out var weightOverride))
             return weightOverride.Weight;
 
-        if (!_protoManager.TryIndex(materialId, out MaterialPrototype? proto))
+        if (!ProtoMan.TryIndex(materialId, out MaterialPrototype? proto))
             return MaterialStrengthUnknownFallback;
 
         if (proto.StorytellerStrengthWeight > 0f)
@@ -1099,18 +1205,19 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         return false;
     }
 
-    private Dictionary<EntityPrototype, StorytellerMetadataPrototype> GetEligibleHeuristicEvents(StorytellerRuleComponent comp, StationMetrics metrics, bool isMajor)
+    // Fish-edit: добавлен параметр ignoreBudget для выборки без отсева по текущей цене
+    private Dictionary<EntityPrototype, StorytellerMetadataPrototype> GetEligibleHeuristicEvents(StorytellerRuleComponent comp, StationMetrics metrics, bool isMajor, bool ignoreBudget = false)
     {
         var result = new Dictionary<EntityPrototype, StorytellerMetadataPrototype>();
         var currentDuration = GameTicker.RoundDuration();
 
         // Query all rule prototypes with storyteller metadata
-        foreach (var proto in _protoManager.EnumeratePrototypes<EntityPrototype>())
+        foreach (var proto in ProtoMan.EnumeratePrototypes<EntityPrototype>())
         {
             if (proto.Abstract)
                 continue;
 
-            if (!_protoManager.TryIndex<StorytellerMetadataPrototype>(proto.ID, out var metadata))
+            if (!ProtoMan.TryIndex<StorytellerMetadataPrototype>(proto.ID, out var metadata))
                 continue;
 
             var isEventMajor = metadata.ThreatType is StorytellerThreatType.MajorAntag or StorytellerThreatType.MajorCalm;
@@ -1133,6 +1240,11 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
                 metadata.ThreatType == StorytellerThreatType.MajorAntag &&
                 currentDuration < TimeSpan.FromHours(1))
                 continue;
+
+            // Fish-start - взаимное исключение AssaultOps vs Nukeops / LoneOpsSpawn
+            if (metadata.ThreatType == StorytellerThreatType.MajorAntag && IsTargetMajorPermanentlyDisallowed(proto.ID))
+                continue;
+            // Fish-end
 
             if (metadata.ThreatType == StorytellerThreatType.Helpful)
             {
@@ -1207,12 +1319,21 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
             // In Peak, all threats (including MajorAntag) are allowed and will spawn smoothly over time
 
             // Budget check
-            if (metadata.ThreatType != StorytellerThreatType.Helpful && metadata.ThreatType != StorytellerThreatType.Neutral)
+            // Fish-edit: пропуск проверки бюджета при ignoreBudget
+            if (!ignoreBudget && metadata.ThreatType != StorytellerThreatType.Helpful && metadata.ThreatType != StorytellerThreatType.Neutral)
             {
                 if (metadata.ThreatType == StorytellerThreatType.MajorAntag)
                 {
-                    if (metadata.ThreatCost > comp.MajorThreatBudget)
+                    // Fish-start - после 1 часа для целевого антагониста суммируем общий и буферный бюджет
+                    var availableMajorBudget = comp.MajorThreatBudget;
+                    if (comp.TargetMajorEvent != null && proto.ID == comp.TargetMajorEvent.Value.Id && currentDuration >= TimeSpan.FromHours(1))
+                    {
+                        availableMajorBudget += comp.TargetMajorBudget;
+                    }
+
+                    if (metadata.ThreatCost > availableMajorBudget)
                         continue;
+                    // Fish-end
                 }
                 else
                 {
@@ -1231,19 +1352,27 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         return result;
     }
 
+    // Fish-start - вспомогательный метод вычисления веса события
+    private float GetEventWeight(EntityPrototype proto, StorytellerMetadataPrototype metadata)
+    {
+        var baseWeight = 10f;
+        if (proto.TryGetComponent<StationEventComponent>(out var stationEvent, EntityManager.ComponentFactory))
+        {
+            baseWeight = stationEvent.Weight;
+        }
+
+        return baseWeight * metadata.WeightModifier;
+    }
+    // Fish-end
+
     private (EntityPrototype, StorytellerMetadataPrototype)? PickEventFromEligible(
         Dictionary<EntityPrototype, StorytellerMetadataPrototype> available)
     {
         var totalWeight = 0f;
         foreach (var (proto, metadata) in available)
         {
-            var baseWeight = 10f;
-            if (proto.TryGetComponent<StationEventComponent>(out var stationEvent, EntityManager.ComponentFactory))
-            {
-                baseWeight = stationEvent.Weight;
-            }
-
-            var weight = baseWeight * metadata.WeightModifier;
+            // Fish-edit: использование GetEventWeight
+            var weight = GetEventWeight(proto, metadata);
             totalWeight += weight;
         }
 
@@ -1253,13 +1382,8 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         var roll = _random.NextFloat(totalWeight);
         foreach (var (proto, metadata) in available)
         {
-            var baseWeight = 10f;
-            if (proto.TryGetComponent<StationEventComponent>(out var stationEvent, EntityManager.ComponentFactory))
-            {
-                baseWeight = stationEvent.Weight;
-            }
-
-            var weight = baseWeight * metadata.WeightModifier;
+            // Fish-edit: использование GetEventWeight
+            var weight = GetEventWeight(proto, metadata);
             roll -= weight;
             if (roll <= 0f)
             {
@@ -1278,7 +1402,23 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         {
             if (metadata.ThreatType == StorytellerThreatType.MajorAntag)
             {
-                entity.Comp.MajorThreatBudget = MathF.Max(0f, entity.Comp.MajorThreatBudget - metadata.ThreatCost);
+                // Fish-start - списание из целевого буфера в первую очередь
+                if (entity.Comp.TargetMajorEvent != null && proto.ID == entity.Comp.TargetMajorEvent.Value.Id)
+                {
+                    entity.Comp.TargetMajorTriggered = true;
+                    var fromBuffer = MathF.Min(entity.Comp.TargetMajorBudget, metadata.ThreatCost);
+                    entity.Comp.TargetMajorBudget -= fromBuffer;
+                    var remainingCost = metadata.ThreatCost - fromBuffer;
+                    if (remainingCost > 0f)
+                    {
+                        entity.Comp.MajorThreatBudget = MathF.Max(0f, entity.Comp.MajorThreatBudget - remainingCost);
+                    }
+                }
+                else
+                {
+                    entity.Comp.MajorThreatBudget = MathF.Max(0f, entity.Comp.MajorThreatBudget - metadata.ThreatCost);
+                }
+                // Fish-end
             }
             else
             {
@@ -1486,17 +1626,14 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
     private int CountCrewWeapons()
     {
         var armedMobs = new HashSet<EntityUid>();
-        var xformQuery = GetEntityQuery<TransformComponent>();
-        var mobQuery = GetEntityQuery<MobStateComponent>();
-
         var gunQuery = EntityQueryEnumerator<GunComponent>();
         while (gunQuery.MoveNext(out var uid, out _))
         {
             if (IsToyWeapon(uid))
                 continue;
 
-            var mob = FindCarryingMob(uid, xformQuery, mobQuery);
-            if (mob != null && mobQuery.TryGetComponent(mob.Value, out var mobState))
+            var mob = FindCarryingMob(uid);
+            if (mob != null && _mobStateQuery.TryGetComponent(mob.Value, out var mobState))
             {
                 if (mobState.CurrentState == MobState.Alive || mobState.CurrentState == MobState.Critical)
                 {
@@ -1513,8 +1650,8 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         {
             if (IsFirearm(uid))
             {
-                var mob = FindCarryingMob(uid, xformQuery, mobQuery);
-                if (mob != null && mobQuery.TryGetComponent(mob.Value, out var mobState))
+                var mob = FindCarryingMob(uid);
+                if (mob != null && _mobStateQuery.TryGetComponent(mob.Value, out var mobState))
                 {
                     if (mobState.CurrentState == MobState.Alive || mobState.CurrentState == MobState.Critical)
                     {
@@ -1530,8 +1667,8 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
             if (melee.Damage.GetTotal().Float() <= 15) // TODO: Магическое число должно быть обьявлено переменной
                 continue;
 
-            var mob2 = FindCarryingMob(uid, xformQuery, mobQuery);
-            if (mob2 != null && mobQuery.TryGetComponent(mob2.Value, out var mobState2))
+            var mob2 = FindCarryingMob(uid);
+            if (mob2 != null && _mobStateQuery.TryGetComponent(mob2.Value, out var mobState2))
             {
                 if (mobState2.CurrentState == MobState.Alive || mobState2.CurrentState == MobState.Critical)
                 {
@@ -1548,17 +1685,14 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
     private float CountArmedCrewNotAntags()
     {
         var mobWeights = new Dictionary<EntityUid, float>();
-        var xformQuery = GetEntityQuery<TransformComponent>();
-        var mobQuery = GetEntityQuery<MobStateComponent>();
-
         var gunQuery = EntityQueryEnumerator<GunComponent>();
         while (gunQuery.MoveNext(out var uid, out _))
         {
             if (IsToyWeapon(uid))
                 continue;
 
-            var mob = FindCarryingMob(uid, xformQuery, mobQuery);
-            if (mob != null && mobQuery.TryGetComponent(mob.Value, out var mobState))
+            var mob = FindCarryingMob(uid);
+            if (mob != null && _mobStateQuery.TryGetComponent(mob.Value, out var mobState))
             {
                 if (mobState.CurrentState == MobState.Alive || mobState.CurrentState == MobState.Critical)
                 {
@@ -1577,8 +1711,8 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
             if (IsFirearm(uid))
                 continue;
 
-            var mob = FindCarryingMob(uid, xformQuery, mobQuery);
-            if (mob != null && mobQuery.TryGetComponent(mob.Value, out var mobState))
+            var mob = FindCarryingMob(uid);
+            if (mob != null && _mobStateQuery.TryGetComponent(mob.Value, out var mobState))
             {
                 if (mobState.CurrentState == MobState.Alive || mobState.CurrentState == MobState.Critical)
                 {
@@ -1588,7 +1722,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
                         var damage = melee.Damage.GetTotal().Float();
 
                         if (HasComp<Content.Shared.Weapons.Melee.EnergySword.EnergySwordComponent>(uid) ||
-                            HasComp<Content.Shared.Stunnable.StunbatonComponent>(uid) ||
+                            HasComp<Content.Shared.Damage.Components.StaminaDamageOnHitRequiresToggleComponent>(uid) ||
                             (damage >= 20f && !HasComp<Content.Shared.Tools.Components.ToolComponent>(uid)))
                         {
                             weight = 0.5f;
@@ -1633,18 +1767,18 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         return false;
     }
 
-    private EntityUid? FindCarryingMob(EntityUid uid, EntityQuery<TransformComponent> xformQuery, EntityQuery<MobStateComponent> mobQuery)
+    private EntityUid? FindCarryingMob(EntityUid uid)
     {
         var current = uid;
         while (true)
         {
-            if (!xformQuery.TryGetComponent(current, out var xform))
+            if (!_xformQuery.TryGetComponent(current, out var xform))
                 break;
 
             if (!xform.ParentUid.Valid)
                 break;
 
-            if (mobQuery.HasComponent(xform.ParentUid))
+            if (_mobStateQuery.HasComponent(xform.ParentUid))
                 return xform.ParentUid;
 
             current = xform.ParentUid;
@@ -1680,7 +1814,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
                     {
                         isAntag = true;
                         var stressVal = 4f; // Default fallback
-                        if (roleComp.AntagPrototype != null && _protoManager.TryIndex(roleComp.AntagPrototype, out var antagProto))
+                        if (roleComp.AntagPrototype != null && ProtoMan.TryIndex(roleComp.AntagPrototype, out var antagProto))
                         {
                             stressVal = antagProto.StorytellerStress;
                         }
@@ -1783,7 +1917,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         _maxResearchStorytellerScore = 1f;
         _totalTechnologyCount = 0;
 
-        foreach (var tech in _protoManager.EnumeratePrototypes<Content.Shared.Research.Prototypes.TechnologyPrototype>())
+        foreach (var tech in ProtoMan.EnumeratePrototypes<Content.Shared.Research.Prototypes.TechnologyPrototype>())
         {
             if (tech.Hidden)
                 continue;
@@ -1804,7 +1938,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         };
 
         var disciplineMult = 1f;
-        if (_protoManager.TryIndex(tech.Discipline, out Content.Shared.Research.Prototypes.TechDisciplinePrototype? discipline))
+        if (ProtoMan.TryIndex(tech.Discipline, out Content.Shared.Research.Prototypes.TechDisciplinePrototype? discipline))
             disciplineMult = discipline.StorytellerUsefulness;
 
         return tierWeight * disciplineMult;
@@ -1834,7 +1968,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         var totalScore = 0f;
         foreach (var techId in uniqueTechs)
         {
-            if (!_protoManager.TryIndex<Content.Shared.Research.Prototypes.TechnologyPrototype>(techId, out var techProto))
+            if (!ProtoMan.TryIndex<Content.Shared.Research.Prototypes.TechnologyPrototype>(techId, out var techProto))
                 continue;
 
             totalScore += GetTechnologyStorytellerWeight(techProto);
@@ -1846,7 +1980,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
     private Dictionary<string, int> GetCrewDistribution()
     {
         var dist = new Dictionary<string, int>();
-        foreach (var dept in _protoManager.EnumeratePrototypes<DepartmentPrototype>())
+        foreach (var dept in ProtoMan.EnumeratePrototypes<DepartmentPrototype>())
         {
             dist[dept.ID] = 0;
         }
@@ -1904,12 +2038,12 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
 
         var reasons = new Dictionary<string, int>();
 
-        foreach (var proto in _protoManager.EnumeratePrototypes<EntityPrototype>())
+        foreach (var proto in ProtoMan.EnumeratePrototypes<EntityPrototype>())
         {
             if (proto.Abstract)
                 continue;
 
-            if (!_protoManager.TryIndex<StorytellerMetadataPrototype>(proto.ID, out var metadata))
+            if (!ProtoMan.TryIndex<StorytellerMetadataPrototype>(proto.ID, out var metadata))
                 continue;
 
             if (comp.StorytellerType == StorytellerType.Calm &&
@@ -2058,7 +2192,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         }
     }
 
-    private void OnAlertLevelChanged(AlertLevelChangedEvent ev)
+    private void OnAlertLevelChanged(ref SunriseAlertLevelChangedEvent ev)
     {
         if (!HasComp<MainStationComponent>(ev.Station))
             return;
@@ -2066,7 +2200,7 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
         var query = EntityQueryEnumerator<StorytellerRuleComponent>();
         while (query.MoveNext(out _, out var comp))
         {
-            RecordAlertLevelChange(comp, ev.Station, ev.AlertLevel);
+            RecordAlertLevelChange(comp, ev.Station, ev.AlertLevel.Id);
         }
     }
 
@@ -2136,16 +2270,25 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
             double totalDuration = 0;
 
             var defaultLevel = "green";
-            if (TryComp<AlertLevelComponent>(station, out var alertComp) && alertComp.AlertLevels != null && !string.IsNullOrEmpty(alertComp.AlertLevels.DefaultLevel))
+            string? currentLevel = null;
+            if (TryComp<AlertLevelComponent>(station, out var alertComp))
             {
-                defaultLevel = alertComp.AlertLevels.DefaultLevel;
+                if (_alertLevel.TryGetDefaultLevel((station, alertComp), out var defaultAlertLevel) &&
+                    defaultAlertLevel is { } resolvedDefaultLevel)
+                {
+                    defaultLevel = resolvedDefaultLevel.Id;
+                }
+
+                if (_alertLevel.TryGetLevel((station, alertComp), out var currentAlertLevel) &&
+                    currentAlertLevel is { } resolvedCurrentLevel)
+                {
+                    currentLevel = resolvedCurrentLevel.Id;
+                }
             }
 
             if (history.Count == 0)
             {
-                var currentLevel = defaultLevel;
-                if (alertComp != null)
-                    currentLevel = alertComp.CurrentLevel;
+                currentLevel ??= defaultLevel;
 
                 if (currentLevel.Equals(defaultLevel, StringComparison.OrdinalIgnoreCase))
                 {
@@ -2210,6 +2353,358 @@ public sealed partial class StorytellerSystem : GameRuleSystem<StorytellerRuleCo
 
         return stationStresses.Average();
     }
+
+    // Fish-start - вспомогательные методы для целевого антагониста, взаимоисключений и поднятия силы станции
+    // Fish-edit: возврат bool о наличии кандидатов и взвешенный выбор цели
+    private bool InitializeTargetMajorEvent(StorytellerRuleComponent comp)
+    {
+        var majorCandidates = GetEligibleTargetMajorCandidates(comp);
+        var selected = PickEventFromEligible(majorCandidates);
+        if (selected == null)
+            return false;
+
+        comp.TargetMajorEvent = new EntProtoId(selected.Value.Item1.ID);
+        comp.TargetMajorCost = selected.Value.Item2.ThreatCost;
+        comp.TargetMajorBudget = 0f;
+        comp.TargetMajorTriggered = false;
+        Log.Info($"Storyteller selected {selected.Value.Item1.ID} as TargetMajorEvent with cost {selected.Value.Item2.ThreatCost}");
+        return true;
+    }
+
+    private Dictionary<EntityPrototype, StorytellerMetadataPrototype> GetEligibleTargetMajorCandidates(StorytellerRuleComponent comp)
+    {
+        var candidates = new Dictionary<EntityPrototype, StorytellerMetadataPrototype>();
+        foreach (var proto in ProtoMan.EnumeratePrototypes<EntityPrototype>())
+        {
+            if (proto.Abstract)
+                continue;
+
+            if (!ProtoMan.TryIndex<StorytellerMetadataPrototype>(proto.ID, out var metadata))
+                continue;
+
+            if (metadata.ThreatType != StorytellerThreatType.MajorAntag)
+                continue;
+
+            if (GetEventWeight(proto, metadata) <= 0f)
+                continue;
+
+            // Проверяем запреты по истории правил и активности
+            if (IsTargetMajorPermanentlyDisallowed(proto.ID))
+                continue;
+
+            candidates.Add(proto, metadata);
+        }
+
+        return candidates;
+    }
+
+    private bool IsTargetMajorPermanentlyDisallowed(string targetId)
+    {
+        // Fish-start - взаимное исключение между AssaultOps, Nukeops и LoneOpsSpawn
+        if (targetId is AssaultOpsRuleId or NukeopsRuleId or LoneOpsSpawnRuleId)
+        {
+            if (targetId != AssaultOpsRuleId && IsMajorRuleExecutedOrActive(AssaultOpsRuleId))
+                return true;
+            if (targetId != NukeopsRuleId && IsMajorRuleExecutedOrActive(NukeopsRuleId))
+                return true;
+            if (targetId != LoneOpsSpawnRuleId && IsMajorRuleExecutedOrActive(LoneOpsSpawnRuleId))
+                return true;
+        }
+        // Fish-end
+
+        if (IsMajorRuleExecutedOrActive(targetId))
+            return true;
+
+        return false;
+    }
+
+    private bool IsTargetMajorEligibleExceptStrength(EntityPrototype proto, StorytellerMetadataPrototype metadata, StorytellerRuleComponent comp, StationMetrics metrics)
+    {
+        // Calm никогда не спавнит MajorAntag
+        if (comp.StorytellerType == StorytellerType.Calm)
+            return false;
+
+        // Взаимные исключения правил
+        if (IsTargetMajorPermanentlyDisallowed(proto.ID))
+            return false;
+
+        // Fish-start - проверка активности правила и запрет первого часа для Classic
+        if (GameTicker.IsGameRuleActive(proto.ID))
+            return false;
+
+        // Classic не вызывает MajorAntag в течение первого часа раунда
+        if (comp.StorytellerType == StorytellerType.Classic && GameTicker.RoundDuration() < TimeSpan.FromHours(1))
+            return false;
+        // Fish-end
+
+        // Стресс команды
+        if (comp.CrewStress > metadata.MaxStress)
+            return false;
+
+        // Минимальное число игроков для правила
+        if (proto.TryGetComponent<GameRuleComponent>(out var gameRuleComp, EntityManager.ComponentFactory))
+        {
+            if (metrics.TotalPlayers < gameRuleComp.MinPlayers)
+                return false;
+        }
+
+        // Параметры события станции
+        if (proto.TryGetComponent<StationEventComponent>(out var stationEvent, EntityManager.ComponentFactory))
+        {
+            if (metrics.TotalPlayers < stationEvent.MinimumPlayers)
+                return false;
+
+            var currentDuration = GameTicker.RoundDuration();
+            if (currentDuration.TotalMinutes < stationEvent.EarliestStart)
+                return false;
+
+            var lastTime = _eventManager.TimeSinceLastEvent(proto);
+            if (lastTime != TimeSpan.Zero && currentDuration.TotalMinutes < stationEvent.ReoccurrenceDelay + lastTime.TotalMinutes)
+                return false;
+
+            if (stationEvent.MaxOccurrences.HasValue)
+            {
+                var occurrences = GameTicker.AllPreviousGameRules.Count(p => p.Item2 == proto.ID);
+                if (occurrences >= stationEvent.MaxOccurrences.Value)
+                    return false;
+            }
+
+            if (_roundEnd.IsRoundEndRequested() && !stationEvent.OccursDuringRoundEnd)
+                return false;
+        }
+
+        return true;
+    }
+
+    private void ReassignOrRefundTargetMajor(StorytellerRuleComponent comp)
+    {
+        var candidates = GetEligibleTargetMajorCandidates(comp);
+        // Исключаем текущую недоступную цель
+        if (comp.TargetMajorEvent != null && ProtoMan.TryIndex<EntityPrototype>(comp.TargetMajorEvent.Value.Id, out var currentProto))
+        {
+            candidates.Remove(currentProto);
+        }
+
+        var selected = PickEventFromEligible(candidates);
+        if (selected != null)
+        {
+            comp.TargetMajorEvent = new EntProtoId(selected.Value.Item1.ID);
+            comp.TargetMajorCost = selected.Value.Item2.ThreatCost;
+            // Переносим накопленный резерв, с ограничением по стоимости новой цели
+            if (comp.TargetMajorBudget > comp.TargetMajorCost)
+            {
+                var overflow = comp.TargetMajorBudget - comp.TargetMajorCost;
+                comp.TargetMajorBudget = comp.TargetMajorCost;
+                comp.MajorThreatBudget += overflow;
+            }
+            Log.Info($"Storyteller re-targeted to {selected.Value.Item1.ID} with cost {selected.Value.Item2.ThreatCost}, retained buffer {comp.TargetMajorBudget}");
+        }
+        else
+        {
+            // Если доступных целей больше нет, возвращаем весь буфер в общий бюджет
+            comp.MajorThreatBudget += comp.TargetMajorBudget;
+            comp.TargetMajorBudget = 0f;
+            comp.TargetMajorCost = 0f;
+            comp.TargetMajorEvent = null;
+            Log.Info("Storyteller found no eligible target majors; refunded target buffer to MajorThreatBudget.");
+        }
+    }
+
+    private bool IsMajorRuleExecutedOrActive(string ruleId)
+    {
+        if (GameTicker.IsGameRuleActive(ruleId) || GameTicker.IsGameRuleAdded(ruleId))
+            return true;
+
+        if (GameTicker.AllPreviousGameRules.Any(r => r.Item2 == ruleId || r.Item2 == ruleId + " (Pending)"))
+            return true;
+
+        var query = EntityQueryEnumerator<StorytellerRuleComponent>();
+        while (query.MoveNext(out _, out var comp))
+        {
+            if (comp.EventHistory.Contains(ruleId))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool TryTriggerStrengthBoostingEvent(Entity<StorytellerRuleComponent> entity, StationMetrics metrics)
+    {
+        // Проверка 5-минутного кулдауна на усиливающие события
+        if (Timing.CurTime - entity.Comp.LastStrengthBoostingEventTime < StrengthBoostingEventCooldown)
+            return false;
+
+        // Проверка глобального кулдауна между событиями
+        if (Timing.CurTime - entity.Comp.LastAnyEventTime < TimeSpan.FromMinutes(entity.Comp.GlobalEventCooldownMinutes))
+            return false;
+
+        // Фильтрация событий через общий пайплайн (учитывает количество игроков, recurrence delay, max occurrences, лимиты стресса)
+        var eligibleEvents = GetEligibleHeuristicEvents(entity.Comp, metrics, isMajor: false);
+        var availableBoosters = new Dictionary<EntityPrototype, StorytellerMetadataPrototype>();
+
+        foreach (var (proto, meta) in eligibleEvents)
+        {
+            if (StrengthBoostingEvents.Contains(proto.ID))
+            {
+                availableBoosters.Add(proto, meta);
+            }
+        }
+
+        if (availableBoosters.Count == 0)
+            return false;
+
+        var selected = PickEventFromEligible(availableBoosters);
+        if (selected == null)
+            return false;
+
+        TriggerEvent(entity, selected.Value.Item1, selected.Value.Item2);
+
+        // Блокируем major-слот кулдауном и обновляем таймер усиливающего события
+        entity.Comp.LastMajorEventTime = Timing.CurTime;
+        entity.Comp.LastStrengthBoostingEventTime = Timing.CurTime;
+        return true;
+    }
+    // Fish-end
+
+    // Fish-start - попытка форсированного вызова целевого крупного антагониста в Peak
+    private bool TryTriggerTargetMajorEvent(Entity<StorytellerRuleComponent> entity, StationMetrics metrics)
+    {
+        if (!_cfg.GetCVar(CCVars.EventsEnabled) || _roundEnd.IsRoundEndRequested())
+            return false;
+
+        if (entity.Comp.TargetMajorEvent == null || entity.Comp.TargetMajorTriggered)
+            return false;
+
+        if (entity.Comp.StorytellerType is not (StorytellerType.Classic or StorytellerType.Insane))
+            return false;
+
+        var roundDuration = GameTicker.RoundDuration();
+        if (entity.Comp.StorytellerType == StorytellerType.Classic && roundDuration < TimeSpan.FromHours(1))
+            return false;
+
+        var targetId = entity.Comp.TargetMajorEvent.Value.Id;
+        if (!ProtoMan.TryIndex<EntityPrototype>(targetId, out var targetProto) ||
+            !ProtoMan.TryIndex<StorytellerMetadataPrototype>(targetId, out var targetMeta))
+        {
+            ReassignOrRefundTargetMajor(entity.Comp);
+            return false;
+        }
+
+        if (IsTargetMajorPermanentlyDisallowed(targetId))
+        {
+            ReassignOrRefundTargetMajor(entity.Comp);
+            return false;
+        }
+
+        var combinedBudget = entity.Comp.MajorThreatBudget + entity.Comp.TargetMajorBudget;
+        if (combinedBudget < targetMeta.ThreatCost)
+            return false;
+
+        if (!IsTargetMajorEligibleExceptStrength(targetProto, targetMeta, entity.Comp, metrics))
+            return false;
+
+        // Если силы станции не хватает - целевой антагонист пока не может быть вызван
+        if (metrics.StationStrength < targetMeta.MinStationStrength)
+            return false;
+
+        // Сила станции достаточна и все условия выполнены: форсируем вызов целевого антагониста!
+        Log.Info($"Storyteller forcing TargetMajorEvent '{targetId}' on Peak (combined budget {combinedBudget}, cost {targetMeta.ThreatCost}, station strength {metrics.StationStrength})");
+        TriggerEvent(entity, targetProto, targetMeta);
+        return true;
+    }
+    // Fish-end
+
+    // Fish-start - попытка потратить все очки бюджета Major перед сменой с Peak на другую фазу
+    private void DrainMajorThreatBudget(Entity<StorytellerRuleComponent> entity)
+    {
+        if (!_cfg.GetCVar(CCVars.EventsEnabled) || _roundEnd.IsRoundEndRequested())
+            return;
+
+        const int maxIterations = 10;
+
+        // Этап 1: пытаемся вызывать TargetMajorEvent с учётом TargetMajorBudget, выбираем новую цель и повторяем
+        if (entity.Comp.StorytellerType is StorytellerType.Classic or StorytellerType.Insane)
+        {
+            for (var i = 0; i < maxIterations; i++)
+            {
+                if (entity.Comp.TargetMajorEvent == null || entity.Comp.TargetMajorTriggered)
+                {
+                    if (!InitializeTargetMajorEvent(entity.Comp))
+                    {
+                        entity.Comp.TargetMajorEvent = null;
+                        entity.Comp.TargetMajorCost = 0f;
+                        break;
+                    }
+                }
+
+                var targetId = entity.Comp.TargetMajorEvent!.Value.Id;
+                var targetProtoExists = ProtoMan.TryIndex<EntityPrototype>(targetId, out var targetProto);
+                var targetMetaExists = ProtoMan.TryIndex<StorytellerMetadataPrototype>(targetId, out var targetMeta);
+
+                if (!targetProtoExists || !targetMetaExists || IsTargetMajorPermanentlyDisallowed(targetId))
+                {
+                    ReassignOrRefundTargetMajor(entity.Comp);
+                    if (entity.Comp.TargetMajorEvent == null)
+                        break;
+
+                    continue;
+                }
+
+                var metrics = CalculateStationMetrics(entity.Comp);
+                entity.Comp.CrewStress = CalculateCrewStress(ref metrics);
+
+                var combinedBudget = entity.Comp.MajorThreatBudget + entity.Comp.TargetMajorBudget;
+                var canTriggerTarget = combinedBudget >= targetMeta!.ThreatCost
+                    && IsTargetMajorEligibleExceptStrength(targetProto!, targetMeta!, entity.Comp, metrics)
+                    && metrics.StationStrength >= targetMeta!.MinStationStrength;
+
+                if (!canTriggerTarget)
+                {
+                    // Очков не хватает или цель временно недоступна: сохраняем цель и буфер, переходим к добору по остатку
+                    Log.Info($"Storyteller target major '{targetId}' cannot trigger before Peak exit (combined budget {combinedBudget}/{targetMeta.ThreatCost}); retaining target and buffer ({entity.Comp.TargetMajorBudget}).");
+                    break;
+                }
+
+                Log.Info($"Storyteller draining major budget before Peak exit: triggering TargetMajorEvent '{targetId}'");
+                TriggerEvent(entity, targetProto!, targetMeta!);
+
+                if (!InitializeTargetMajorEvent(entity.Comp))
+                {
+                    entity.Comp.TargetMajorEvent = null;
+                    entity.Comp.TargetMajorCost = 0f;
+                    break;
+                }
+            }
+        }
+
+        // Этап 2: если очков на цель не хватило, отсеиваем доступных MajorAntag по MajorThreatBudget (без TargetMajorBudget) и добираем случайных
+        for (var i = 0; i < maxIterations; i++)
+        {
+            if (entity.Comp.MajorThreatBudget <= 0f)
+                break;
+
+            var metrics = CalculateStationMetrics(entity.Comp);
+            entity.Comp.CrewStress = CalculateCrewStress(ref metrics);
+
+            var eligible = GetEligibleHeuristicEvents(entity.Comp, metrics, isMajor: true, ignoreBudget: true);
+            var affordableMajorAntags = eligible
+                .Where(kv => kv.Value.ThreatType == StorytellerThreatType.MajorAntag
+                    && kv.Value.ThreatCost <= entity.Comp.MajorThreatBudget
+                    && GetEventWeight(kv.Key, kv.Value) > 0f)
+                .ToDictionary(kv => kv.Key, kv => kv.Value);
+
+            if (affordableMajorAntags.Count == 0)
+                break;
+
+            var selected = PickEventFromEligible(affordableMajorAntags);
+            if (selected == null)
+                break;
+
+            Log.Info($"Storyteller draining major budget before Peak exit (affordable): triggering '{selected.Value.Item1.ID}' (cost {selected.Value.Item2.ThreatCost}, remaining major budget {entity.Comp.MajorThreatBudget})");
+            TriggerEvent(entity, selected.Value.Item1, selected.Value.Item2);
+        }
+    }
+    // Fish-end
 }
 
 public struct StationMetrics

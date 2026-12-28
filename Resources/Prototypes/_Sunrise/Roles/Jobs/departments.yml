@@ -5,7 +5,7 @@
   color: "#FF5297"
   weight: 80
   roles:
-    - OversightOfficer # fish-add
+    - OversightOfficer # Fish-edit
     - Magistrat
     - IAA
     - Lawyer
@@ -13,14 +13,15 @@
 
 - type: department # Sunrise-Blueshield
   id: BlueShield
-  name: department-Blueshield
-  description: department-Blueshield-description
+  name: department-blueshield
+  description: department-blueshield-description
   color: "#0f4e81"
   roles:
-    # - BlueShieldEnsign # Fish-edit
     - BlueShieldOfficer
-    # - BlueShieldOperative #Fish-edit
-    - RepresentativeBlueShield #Fish-add
+    - CentcommBlueShield # Fish-edit
+    - RepresentativeBlueShield #Fish-edit
+    - BlueShieldOfficerFish # Fish-edit
+    - BlueShieldOperative # Fish-edit
   primary: false
   weight: 50
 

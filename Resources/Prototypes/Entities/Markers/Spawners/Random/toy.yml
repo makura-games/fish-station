@@ -39,6 +39,9 @@
     - id: PlushieArachind
     - id: PlushiePenguin
     - id: PlushieVulp
+    - id: PlushieSheep
+    - id: PlushieSpaceSheep
+    - id: FishPlushieToolbox # Fish-edit
     - !type:GroupSelector
       children:
       - id: PlushieBee

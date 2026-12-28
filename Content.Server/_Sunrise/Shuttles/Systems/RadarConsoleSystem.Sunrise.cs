@@ -5,17 +5,23 @@ using Content.Shared.Shuttles.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Timing;
 
+// ReSharper disable once CheckNamespace
 namespace Content.Server.Shuttles.Systems;
 
 public sealed partial class RadarConsoleSystem
 {
-    [Dependency] private readonly SharedTransformSystem _transformSystem = default!;
-    [Dependency] private readonly RadarLaserSystem _laserSystem = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transformSystem = default!;
+    [Dependency] private RadarLaserSystem _laserSystem = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     // How often (in seconds) to push fresh blip state to all open radar consoles.
     private const float BlipUpdateInterval = 0.1f;
     private float _blipUpdateTimer = 0f;
+
+    /// <summary>
+    /// Стыковки, общие для всех радаров одного обновления. Вне обновления null.
+    /// </summary>
+    private Dictionary<NetEntity, List<DockingPortState>>? _sharedDocks;
 
     public override void Update(float frameTime)
     {
@@ -28,11 +34,28 @@ public sealed partial class RadarConsoleSystem
         // Prune expired Apollo laser traces before syncing state.
         _laserSystem.PruneExpiredTraces((float) _timing.CurTime.TotalSeconds);
 
+        // Прошлое обновление могло прерваться исключением и оставить старые стыковки.
+        _sharedDocks = null;
+
         var query = AllEntityQuery<RadarConsoleComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
+            // Закрытый радар никто не видит, при открытии состояние обновит OnRadarUiOpened.
+            if (!_uiSystem.IsUiOpen(uid, RadarConsoleUiKey.Key))
+                continue;
+
+            _sharedDocks ??= _console.GetAllDocks();
             UpdateState(uid, comp);
         }
+
+        _sharedDocks = null;
+    }
+
+    [SubscribeLocalEvent]
+    private void OnRadarUiOpened(Entity<RadarConsoleComponent> ent, ref BoundUIOpenedEvent args)
+    {
+        if (args.UiKey.Equals(RadarConsoleUiKey.Key))
+            UpdateState(ent, ent.Comp);
     }
 
     private void PopulateSunriseRadarState(EntityUid uid, NavInterfaceState state)

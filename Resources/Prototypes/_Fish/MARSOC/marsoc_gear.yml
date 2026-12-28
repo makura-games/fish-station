@@ -1,0 +1,370 @@
+- type: entity
+  parent: [ ClothingMaskGasSwat, BaseSecurityContraband ]
+  id: FishClothingMaskGasMarsoc
+  name: MARSOC gas mask
+  description: Tactical gas mask of the NanoTrasen "MARSOC" unit with an integrated thermal visor and HUD.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Sunrise/Clothing/Mask/blueshield.rsi
+  - type: Clothing
+    sprite: _Sunrise/Clothing/Mask/blueshield.rsi
+  - type: ItemToggle
+    predictable: false
+    onUse: false
+    canActivateInhand: false
+    soundActivate:
+      path: /Audio/_Sunrise/Items/Goggles/activate.ogg
+    soundDeactivate:
+      path: /Audio/_Sunrise/Items/Goggles/deactivate.ogg
+    soundFailToActivate:
+      path: /Audio/Machines/button.ogg
+  - type: FlashImmunity
+  - type: EyeProtection
+  - type: ShowJobIcons
+  - type: ShowMindShieldIcons
+  - type: ComponentToggler
+    parent: true
+    components:
+    - type: FishThermalVision
+  - type: FishVisionDevice
+  - type: ToggleClothing
+    action: ActionToggleThermalVision
+    disableOnUnequip: true
+    targetSlot: mask
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+    - FaceCovered
+
+- type: entity
+  parent: [ ClothingHandsGlovesPowerglove, BaseMajorContraband ]
+  id: FishClothingHandsPowerGlovesMarsoc
+  name: MARSOC power gloves
+  description: Reinforced insulated power gloves of the NanoTrasen "MARSOC" unit.
+  suffix: Fish, No Uplink
+  components:
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+        color: "#9b68dd"
+      right:
+      - state: inhand-right
+        color: "#9b68dd"
+    size: Normal
+  - type: Sprite
+    layers:
+    - state: icon
+      color: "#9b68dd"
+  - type: Clothing
+    clothingVisuals:
+      gloves:
+      - state: equipped-HAND
+        color: "#9b68dd"
+    equipSound: /Audio/_Sunrise/Weapons/Guns/Lasers/Pulse/pickup1.ogg
+    unequipSound: /Audio/_Sunrise/Weapons/Guns/Lasers/Pulse/drop1.ogg
+    equipDelay: 1
+    unequipDelay: 3
+    stripDelay: 20
+  - type: MeleeWeapon
+    autoAttack: true
+    attackRate: 1.8
+    damage:
+      types:
+        Blunt: 9
+        Slash: 1
+        Structural: 6
+    bluntStaminaDamageFactor: 1.50
+    soundHit:
+      collection: PunchHard
+    animation: WeaponArcFist
+    mustBeEquippedToUse: true
+  - type: MeleeThrowOnHit
+    distance: 0.5
+    speed: 5
+  - type: Reflect
+    reflectProb: .05
+  - type: Insulated
+
+- type: entity
+  parent: ClothingShoesBootsMagDeathSquadFish
+  id: FishClothingShoesBootsMagMarsoc
+  name: MARSOC magboots
+  description: Heavy-duty magnetic combat boots issued to NanoTrasen "MARSOC" operatives.
+  suffix: Fish
+
+- type: entity
+  parent: ClothingBackpackERTLeader
+  id: FishClothingBackpackMarsoc
+  name: MARSOC backpack
+  description: Spacious tactical backpack designed for NanoTrasen "MARSOC" field operations.
+  suffix: Fish
+  components:
+  - type: Storage
+    grid:
+    - 0,0,1,3
+    - 3,0,10,6
+
+- type: entity
+  parent: SmallBluespaceAirTank
+  id: FishSmallBluespaceAirTankLiquidFilled
+  name: small bluespace liquid oxygen tank
+  description: A compact bluespace tank filled to capacity with cryogenic liquid oxygen. Calibrated for low release pressure.
+  suffix: Fish, Filled
+  components:
+  - type: GasTank
+    releasePressure: 5.5
+    air:
+      volume: 5
+      moles:
+        Oxygen: 8.3522469 # ~1000 kPa при объёме 5 л и температуре 72 К
+      temperature: 72
+
+- type: playTimeTracker
+  id: FishJobMarsocOperative
+
+- type: job
+  id: FishMarsocOperative
+  name: job-title-marsoc-operative
+  description: job-description-marsoc-operative
+  playTimeTracker: FishJobMarsocOperative
+  setPreference: false
+  startingGear: FishMarsocGearAssault
+  icon: "JobIconNanotrasen"
+  overrideConsoleVisibility: false
+  supervisors: job-supervisors-specops
+  accessGroups:
+  - AllAccess
+  access:
+  - CentralCommand
+
+- type: entity
+  parent: IDCardStandard
+  id: FishMarsocOperativeIDCard
+  name: MARSOC operative ID card
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Sunrise/Objects/Misc/id_cards.rsi
+    layers:
+    - state: blue
+    - state: department-side
+      color: "#134975"
+    - sprite: _Sunrise/Interface/Misc/job_icons.rsi
+      offset: -0.19, 0
+      state: Nanotrasen
+  - type: Item
+    heldPrefix: blue
+  - type: PresetIdCard
+    job: FishMarsocOperative
+
+- type: entity
+  parent: ERTLeaderPDA
+  id: FishMarsocPDA
+  name: MARSOC operative PDA
+  description: Rugged tactical PDA issued to NanoTrasen "MARSOC" operatives.
+  suffix: Fish
+  components:
+  - type: Pda
+    id: FishMarsocOperativeIDCard
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String
+        pda-deathsquad
+  - type: PdaBorderColor
+    borderColor: "#2e4259"
+    accentVColor: "#cc3d3d"
+    accentHColor: "#cc3d3d"
+  - type: Icon
+    state: pda-deathsquad
+
+- type: startingGear
+  id: FishMarsocGearLight
+  equipment:
+    jumpsuit: FishClothingUniformJumpsuitMarsoc
+    back: FishClothingBackpackMarsoc
+    mask: FishClothingMaskGasMarsoc
+    gloves: FishClothingHandsPowerGlovesMarsoc
+    outerClothing: FishClothingOuterArmorMarsocLight
+    shoes: FishClothingShoesBootsMagMarsoc
+    id: FishMarsocPDA
+    pocket1: WeaponPulsePistol
+    pocket2: FishSmallBluespaceAirTankLiquidFilled
+    belt: ClothingBeltMedicalElite
+    head: ClothingHeadHatBeretTSFElite
+    ears: ClothingHeadsetAltERT
+    neck: HandheldCamera
+    suitstorage: WeaponPulseCarbine
+  inhand:
+  - FishERTSword
+  - ClothingBackpackDuffelWeaponSubMachineGunP90Filled
+  storage:
+    back:
+    - BoxErtBaseKit
+    - SunriseEnergyShieldERT
+    - ToolDebug
+    - WelderExperimental
+    - WeaponAdvancedTaser
+    - DoorRemoteCustom
+    - PinpointerNuclear
+    - PinpointerUniversal
+    - BoxZiptie
+    - BoxFlashbang
+
+- type: startingGear
+  id: FishMarsocGearAssault
+  equipment:
+    jumpsuit: FishClothingUniformJumpsuitMarsoc
+    back: FishClothingBackpackMarsoc
+    mask: FishClothingMaskGasMarsoc
+    gloves: FishClothingHandsPowerGlovesMarsoc
+    outerClothing: FishClothingOuterArmorMarsocHeavy
+    shoes: FishClothingShoesBootsMagMarsoc
+    id: FishMarsocPDA
+    pocket1: WeaponPulsePistol
+    pocket2: FishSmallBluespaceAirTankLiquidFilled
+    belt: ClothingBeltMedicalElite
+    head: FishClothingHeadHelmetMarsoc
+    ears: ClothingHeadsetAltERT
+    neck: HandheldCamera
+    suitstorage: FishERTHammer
+  inhand:
+  - VP78Box
+  - ClothingBackpackDuffelWeaponRifleM52Filled
+  storage:
+    back:
+    - BoxErtBaseKit
+    - SunriseEnergyShieldERT
+    - ToolDebug
+    - WelderExperimental
+    - WeaponAdvancedTaser
+    - DoorRemoteCustom
+    - PinpointerNuclear
+    - PinpointerUniversal
+    - BoxZiptie
+    - BoxFlashbang
+
+- type: startingGear
+  id: FishMarsocGearJuggernaut
+  equipment:
+    jumpsuit: FishClothingUniformJumpsuitMarsoc
+    back: FishClothingBackpackMarsoc
+    mask: FishClothingMaskGasMarsoc
+    gloves: FishClothingHandsPowerGlovesMarsoc
+    outerClothing: FishClothingOuterHardsuitMarsocJuggernaut
+    shoes: FishClothingShoesBootsMagMarsoc
+    id: FishMarsocPDA
+    pocket1: WeaponPulsePistol
+    pocket2: FishSmallBluespaceAirTankLiquidFilled
+    belt: ClothingBeltMedicalElite
+    head: FishClothingHeadHelmetMarsoc
+    ears: ClothingHeadsetAltERT
+    neck: HandheldCamera
+    suitstorage: WeaponPulseRifle
+  inhand:
+  - VP78Box
+  - ClothingBackpackDuffelWeaponShotgunCycler
+  storage:
+    back:
+    - BoxErtBaseKit
+    - SunriseEnergyShieldERT
+    - ToolDebug
+    - WelderExperimental
+    - WeaponAdvancedTaser
+    - DoorRemoteCustom
+    - PinpointerNuclear
+    - PinpointerUniversal
+    - BoxZiptie
+    - BoxFlashbang
+
+- type: entity
+  id: FishRandomHumanoidSpawnerMarsocLight
+  parent: RandomHumanoidSpawnerERTLeaderGamma
+  name: MARSOC operative
+  suffix: Fish, Light
+  components:
+  - type: RandomHumanoidSpawner
+    settings: FishMarsocLight
+
+- type: entity
+  id: FishRandomHumanoidSpawnerMarsocAssault
+  parent: FishRandomHumanoidSpawnerMarsocLight
+  name: MARSOC operative
+  suffix: Fish, Assault
+  components:
+  - type: RandomHumanoidSpawner
+    settings: FishMarsocAssault
+
+- type: entity
+  id: FishRandomHumanoidSpawnerMarsocJuggernaut
+  parent: FishRandomHumanoidSpawnerMarsocLight
+  name: MARSOC operative
+  suffix: Fish, Juggernaut
+  components:
+  - type: RandomHumanoidSpawner
+    settings: FishMarsocJuggernaut
+
+- type: randomHumanoidSettings
+  id: FishMarsocLight
+  parent: FishEventHumanoidERT
+  speciesBlacklist:
+  - Diona
+  - Vox
+  - Felinid
+  - Moth
+  - Arachnid
+  - Reptilian
+  - Vulpkanin
+  - Swine
+  - Tajaran
+  - Demon
+  - SlimePerson
+  - Dwarf
+  - HumanoidXeno
+  - Predator
+  - Resomi
+  - Milira
+  - Kitsune
+  randomizeName: false
+  components:
+  - type: Loadout
+    prototypes: [ FishMarsocGearLight ]
+  - type: AutoImplant
+    implants:
+    - MindShieldImplant
+    - DeathRattleImplantERT
+    - NutrimentImplant
+    - BluespaceImplant
+    - FreedomImplant
+    - ReviverImplant
+  - type: AutoCyberLimbs
+    limbs:
+      left arm: LeftArmCyberHack
+      right arm: RightArmCyberMantisBladeMaxGuard
+  - type: RandomMetadata
+    nameSegments:
+    - NamesMilitaryFirstLeaderGamma
+    - NamesMilitaryLast
+    nameFormat: name-format-ert
+
+- type: randomHumanoidSettings
+  id: FishMarsocAssault
+  parent: FishMarsocLight
+  components:
+  - type: Loadout
+    prototypes: [ FishMarsocGearAssault ]
+
+- type: randomHumanoidSettings
+  id: FishMarsocJuggernaut
+  parent: FishMarsocLight
+  components:
+  - type: Loadout
+    prototypes: [ FishMarsocGearJuggernaut ]
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepThud
+      params:
+        volume: -3
+        variation: 0.1

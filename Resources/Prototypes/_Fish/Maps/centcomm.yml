@@ -13,27 +13,16 @@
         mapNameTemplate: '{0} Центральное Коммандование {1}'
         nameGenerator:
           !type:NanotrasenNameGenerator
-          prefixCreator: '-AHQ'
-      - type: SpawnGridAndDockToStation
-        grids:
-        - gridPath: /Maps/_Fish/Shuttles/DSO/CentCommOfficial.yml
-          priorityTag: DockCentComm
-        - gridPath: /Maps/_Fish/Shuttles/DSO/ERT/ert_striker.yml
-          priorityTag: DockFishERT
-        - gridPath: /Maps/_Fish/Shuttles/DSO/CBURN/cburn_box.yml
-          priorityTag: DockFishCBURN
-        - gridPath: /Maps/_Fish/Shuttles/DSO/DS_maxtac.yml
-          priorityTag: DockFishDS
-        - gridPath: /Maps/_Fish/Shuttles/DSO/ERT/ert_large.yml
-          priorityTag: DockFishERTBig
+          prefixCreator: 'FH'
       - type: StationJobs
         availableJobs:
           CentCommOfficer: [ 3, 3 ]
           CentCommTrainee: [ 3, 3 ]
-          CentcommBlueShield: [ 3, 3 ]
+          CentcommBlueShield: [ 6, 6 ]
           CentcommMedicalDoctor: [ 1, 1 ]
           CentcommChef: [ 1, 1 ]
           CentcommBartender: [ 1, 1 ]
           CentcommSectoralJudge: [ 1, 1 ]
           OversightOfficer: [ 1, 1 ]
           SpecOpsOfficer: [ 1, 1 ]
+          BlueShieldEnsign: [ 1, 1 ]

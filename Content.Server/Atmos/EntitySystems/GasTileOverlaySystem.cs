@@ -1,4 +1,3 @@
-using Content.Server.Atmos.Components;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.EntitySystems;
@@ -24,14 +23,16 @@ using System.Runtime.CompilerServices;
 namespace Content.Server.Atmos.EntitySystems
 {
     [UsedImplicitly]
-    public sealed class GasTileOverlaySystem : SharedGasTileOverlaySystem
+    public sealed partial class GasTileOverlaySystem : SharedGasTileOverlaySystem
     {
-        [Robust.Shared.IoC.Dependency] private readonly IGameTiming _gameTiming = default!;
-        [Robust.Shared.IoC.Dependency] private readonly IPlayerManager _playerManager = default!;
-        [Robust.Shared.IoC.Dependency] private readonly IMapManager _mapManager = default!;
-        [Robust.Shared.IoC.Dependency] private readonly IParallelManager _parMan = default!;
-        [Robust.Shared.IoC.Dependency] private readonly AtmosphereSystem _atmosphereSystem = default!;
-        [Robust.Shared.IoC.Dependency] private readonly ChunkingSystem _chunkingSys = default!;
+        [Robust.Shared.IoC.Dependency] private IGameTiming _gameTiming = default!;
+        [Robust.Shared.IoC.Dependency] private IPlayerManager _playerManager = default!;
+        [Robust.Shared.IoC.Dependency] private IParallelManager _parMan = default!;
+        [Robust.Shared.IoC.Dependency] private AtmosphereSystem _atmosphereSystem = default!;
+        [Robust.Shared.IoC.Dependency] private ChunkingSystem _chunkingSys = default!;
+
+        [Robust.Shared.IoC.Dependency] private EntityQuery<MapGridComponent> _mapGridQuery = default!;
+        [Robust.Shared.IoC.Dependency] private EntityQuery<GasTileOverlayComponent> _gasTileOverlayQuery = default!;
 
         /// <summary>
         /// Per-tick cache of sessions.
@@ -57,15 +58,10 @@ namespace Content.Server.Atmos.EntitySystems
         private float _updateInterval;
 
         private int _thresholds;
-        private EntityQuery<MapGridComponent> _gridQuery;
-        private EntityQuery<GasTileOverlayComponent> _query;
 
         public override void Initialize()
         {
             base.Initialize();
-
-            _query = GetEntityQuery<GasTileOverlayComponent>();
-            _gridQuery = GetEntityQuery<MapGridComponent>();
 
             _updateJob = new UpdatePlayerJob()
             {
@@ -74,10 +70,9 @@ namespace Content.Server.Atmos.EntitySystems
                 ChunkIndexPool = _chunkIndexPool,
                 Sessions = _sessions,
                 ChunkingSys = _chunkingSys,
-                MapManager = _mapManager,
                 ChunkViewerPool = _chunkViewerPool,
                 LastSentChunks = _lastSentChunks,
-                GridQuery = _gridQuery,
+                GridQuery = _mapGridQuery,
             };
 
             _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
@@ -136,7 +131,7 @@ namespace Content.Server.Atmos.EntitySystems
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Invalidate(Entity<GasTileOverlayComponent?> grid, Vector2i index)
         {
-            if (_query.Resolve(grid.Owner, ref grid.Comp))
+            if (_gasTileOverlayQuery.Resolve(grid.Owner, ref grid.Comp))
                 grid.Comp.InvalidTiles.Add(index);
         }
 
@@ -152,6 +147,8 @@ namespace Content.Server.Atmos.EntitySystems
                         _chunkIndexPool.Return(set);
                     }
                 }
+
+                return; // Sunrise added - иначе вышедшие игроки копятся в словаре до перезапуска
             }
 
             if (!_lastSentChunks.ContainsKey(e.Session))
@@ -386,7 +383,6 @@ namespace Content.Server.Atmos.EntitySystems
             public int BatchSize => 2;
 
             public IEntityManager EntManager;
-            public IMapManager MapManager;
             public ChunkingSystem ChunkingSys;
             public GasTileOverlaySystem System;
             public ObjectPool<HashSet<Vector2i>> ChunkIndexPool;
@@ -443,10 +439,15 @@ namespace Content.Server.Atmos.EntitySystems
                 {
                     // Not all grids have atmospheres.
                     if (!EntManager.TryGetEntity(netGrid, out var grid) || !EntManager.TryGetComponent(grid, out GasTileOverlayComponent? overlay))
+                    {
+                        // Sunrise added start - возвращаем набор в пул
+                        gridChunks.Clear();
+                        ChunkIndexPool.Return(gridChunks);
+                        // Sunrise added end
                         continue;
+                    }
 
-                    List<GasOverlayChunk> dataToSend = new();
-                    ev.UpdatedChunks[netGrid] = dataToSend;
+                    List<GasOverlayChunk>? dataToSend = null; // Sunrise edit - список создаём, только если есть что отправить
 
                     previouslySent.TryGetValue(netGrid, out var previousChunks);
 
@@ -458,14 +459,19 @@ namespace Content.Server.Atmos.EntitySystems
                         // If the chunk was updated since we last sent it, send it again
                         if (value.LastUpdate > LastSessionUpdate)
                         {
-                            dataToSend.Add(value);
+                            (dataToSend ??= new()).Add(value); // Sunrise edit - см. выше
                             continue;
                         }
 
                         // Always send it if we didn't previously send it
                         if (previousChunks == null || !previousChunks.Contains(gIndex))
-                            dataToSend.Add(value);
+                            (dataToSend ??= new()).Add(value); // Sunrise edit - см. выше
                     }
+
+                    // Sunrise added start - без изменений пакет не нужен
+                    if (dataToSend != null)
+                        ev.UpdatedChunks[netGrid] = dataToSend;
+                    // Sunrise added end
 
                     previouslySent[netGrid] = gridChunks;
                     if (previousChunks != null)
@@ -474,6 +480,11 @@ namespace Content.Server.Atmos.EntitySystems
                         ChunkIndexPool.Return(previousChunks);
                     }
                 }
+
+                // Sunrise added start - наборы уже перешли в previouslySent или в пул
+                chunksInRange.Clear();
+                ChunkViewerPool.Return(chunksInRange);
+                // Sunrise added end
 
                 if (ev.UpdatedChunks.Count != 0 || ev.RemovedChunks.Count != 0)
                     System.RaiseNetworkEvent(ev, playerSession.Channel);

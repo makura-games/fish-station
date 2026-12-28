@@ -7,9 +7,9 @@ using Robust.Shared.Animations;
 namespace Content.Client.Gravity;
 
 /// <inheritdoc/>
-public sealed class FloatingVisualizerSystem : SharedFloatingVisualizerSystem
+public sealed partial class FloatingVisualizerSystem : SharedFloatingVisualizerSystem
 {
-    [Dependency] private readonly AnimationPlayerSystem AnimationSystem = default!;
+    [Dependency] private AnimationPlayerSystem AnimationSystem = default!;
 
     public override void Initialize()
     {
@@ -26,6 +26,13 @@ public sealed class FloatingVisualizerSystem : SharedFloatingVisualizerSystem
             AnimationSystem.Stop(uid, animationKey);
             return;
         }
+
+        // Fish-start
+        var attempt = new FloatingAnimationAttemptEvent();
+        RaiseLocalEvent(uid, ref attempt);
+        if (attempt.Cancelled)
+            return;
+        // Fish-end
 
         var animation = new Animation
         {
@@ -60,3 +67,8 @@ public sealed class FloatingVisualizerSystem : SharedFloatingVisualizerSystem
         FloatAnimation(uid, component.Offset, component.AnimationKey, component.AnimationTime, stop: !component.CanFloat);
     }
 }
+
+// Fish-start
+[ByRefEvent]
+public record struct FloatingAnimationAttemptEvent(bool Cancelled = false);
+// Fish-end

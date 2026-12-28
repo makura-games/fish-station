@@ -4,10 +4,9 @@
   description: job-description-cburn
   playTimeTracker: JobCBURN
   setPreference: false
-  startingGear: CBURNGear
+  startingGear: FishCBURNGear  # Fish-edit
   icon: "JobIconCBURN"
   supervisors: job-supervisors-centcom
-  canBeAntag: false
   requirements:
     - !type:DepartmentTimeRequirement
       department: Security
@@ -26,7 +25,7 @@
     jumpsuit: ClothingUniformJumpsuitColorBrown
     back: ClothingBackpackDuffelCBURN
     mask: ClothingMaskGasERT
-    eyes: ClothingEyesGlassesSecurity
+    eyes: FishClothingEyesHudErt  # Fish-edit
     ears: ClothingHeadsetAltERT #Sunrise-Edit
     # gloves: ClothingHandsGlovesCombat #Sunrise-Edit
     outerClothing: ClothingOuterHardsuitCBURN

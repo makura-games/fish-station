@@ -1,24 +1,77 @@
 using Content.Server._Sunrise.FleshCult.GameRule;
+using Content.Shared._Fish.Ipc;
 using Content.Shared._Sunrise.FleshCult;
+using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
+using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind.Components;
-using Content.Shared.Mindshield.Components;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
+using Content.Shared.Tag;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._Sunrise.FleshCult;
 
 public sealed partial class FleshCultSystem
 {
+    private static readonly ProtoId<ReagentPrototype> CarolReagent = "Carol";
+    private static readonly ProtoId<TagPrototype> FleshTag = "Flesh";
+    private static readonly FixedPoint2 CarolInfectionThreshold = FixedPoint2.New(5);
+
     private void InitializeVirus()
     {
         SubscribeLocalEvent<PendingFleshCultistComponent, MapInitEvent>(OnPendingMapInit);
+        SubscribeLocalEvent<BloodstreamComponent, SolutionChangedEvent>(OnBloodstreamSolutionChanged);
+    }
+
+    private void OnBloodstreamSolutionChanged(Entity<BloodstreamComponent> ent, ref SolutionChangedEvent args)
+    {
+        TryInfectWithCarol(ent, args.Solution);
     }
 
     private void OnPendingMapInit(EntityUid uid, PendingFleshCultistComponent component, MapInitEvent args)
     {
         component.NextParalyze = _timing.CurTime + TimeSpan.FromSeconds(1f);
         component.NextScream = _timing.CurTime + TimeSpan.FromSeconds(1f);
+    }
+
+    public bool TryInfectWithCarol(Entity<BloodstreamComponent> ent, Entity<SolutionComponent> solution)
+    {
+        if (!CanInfectWithCarol(ent, solution))
+            return false;
+
+        EnsureComp<PendingFleshCultistComponent>(ent);
+        return true;
+    }
+
+    public bool CanInfectWithCarol(Entity<BloodstreamComponent> ent, Entity<SolutionComponent> solution)
+    {
+        if (!TryComp<MobStateComponent>(ent, out var mobState) || mobState.CurrentState == MobState.Dead)
+            return false;
+
+        // Fish-start: Проверяем наличие активного щита разума через статус-компонент на сущности
+        _mindShield.GetMindshieldStatus(ent, out var isMindshielded, out _);
+        if (HasComp<PendingFleshCultistComponent>(ent) ||
+            isMindshielded ||
+            HasComp<FishIpcComponent>(ent) || // КПБ не заражаются культом плоти
+            _tagSystem.HasTag(ent, FleshTag))
+        {
+            return false;
+        }
+        // Fish-end
+
+        if (!_solutionContainerSystem.TryGetSolution(ent.Owner, ent.Comp.BloodSolutionName, out var bloodSolution) ||
+            bloodSolution.Value.Owner != solution.Owner)
+        {
+            return false;
+        }
+
+        return solution.Comp.Solution.GetTotalPrototypeQuantity(CarolReagent) >= CarolInfectionThreshold;
     }
 
     public void UpdateVirus(float frameTime)
@@ -75,11 +128,14 @@ public sealed partial class FleshCultSystem
                 case PendingFleshCultistStage.Third:
                 {
                     if (!HasComp<MindContainerComponent>(uid) || !TryComp<ActorComponent>(uid, out var targetActor))
-                        return;
+                        continue; // Fish-edit: не прерываем цикл для остальных заражённых
 
                     var targetPlayer = targetActor.PlayerSession;
 
-                    if (HasComp<MindShieldComponent>(uid))
+                    // Fish-start: Проверяем реальный имплант защиты разума через статус-компонент на сущности
+                    _mindShield.GetMindshieldStatus(uid, out var isMindshielded, out _);
+                    if (isMindshielded)
+                    // Fish-end
                     {
                         // SUNRISE-TODO: Сделать это внутри системы майншилда
                         _popup.PopupEntity("Активация самоуничтожения импланта защиты разума", uid, PopupType.LargeCaution);

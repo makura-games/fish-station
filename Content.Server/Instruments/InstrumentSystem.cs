@@ -1,7 +1,6 @@
 using System.Linq;
 using Content.Server.Administration;
 using Content.Server.Administration.Logs;
-using Content.Server.Interaction;
 using Content.Server.Popups;
 using Content.Server.Stunnable;
 using Content.Shared.Administration;
@@ -10,8 +9,8 @@ using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.Instruments;
 using Content.Shared.Instruments.UI;
-using Content.Shared.Physics;
 using Content.Shared.Popups;
+using Content.Shared.UserInterface;
 using JetBrains.Annotations;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Midi;
@@ -21,7 +20,6 @@ using Robust.Shared.Console;
 using Robust.Shared.GameStates;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
-using Robust.Shared.Utility;
 
 namespace Content.Server.Instruments;
 
@@ -29,15 +27,18 @@ namespace Content.Server.Instruments;
 [UsedImplicitly]
 public sealed partial class InstrumentSystem : SharedInstrumentSystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IConsoleHost _conHost = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly StunSystem _stuns = default!;
-    [Dependency] private readonly UserInterfaceSystem _bui = default!;
-    [Dependency] private readonly PopupSystem _popup = default!;
-    [Dependency] private readonly TransformSystem _transform = default!;
-    [Dependency] private readonly ExamineSystemShared _examineSystem = default!;
-    [Dependency] private readonly IAdminLogManager _admingLogSystem = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IConsoleHost _conHost = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private StunSystem _stuns = default!;
+    [Dependency] private UserInterfaceSystem _bui = default!;
+    [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private ExamineSystemShared _examineSystem = default!;
+    [Dependency] private IAdminLogManager _adminLogSystem = default!;
+
+    [Dependency] private EntityQuery<InstrumentComponent> _instrumentQuery = default!;
+    [Dependency] private EntityQuery<ActiveInstrumentComponent> _activeInstrumentQuery = default!;
 
     private const float MaxInstrumentBandRange = 10f;
 
@@ -58,6 +59,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         SubscribeNetworkEvent<InstrumentSetMasterEvent>(OnMidiSetMaster);
         SubscribeNetworkEvent<InstrumentSetFilteredChannelEvent>(OnMidiSetFilteredChannel);
         SubscribeNetworkEvent<InstrumentSetChannelsEvent>(OnMidiSetChannels);
+        SubscribeNetworkEvent<InstrumentSetMidiMinVolumeEvent>(OnMidiSetMinVolume);
 
         Subs.BuiEvents<InstrumentComponent>(InstrumentUiKey.Key, subs =>
         {
@@ -86,7 +88,8 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
             AllowProgramChange = component.AllowProgramChange,
             RespectMidiLimits = component.RespectMidiLimits,
             Master = GetNetEntity(component.Master),
-            FilteredChannels = component.FilteredChannels
+            FilteredChannels = component.FilteredChannels,
+            MinVolume = component.MinVolume,
         };
     }
 
@@ -119,10 +122,25 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiStart(InstrumentStartMidiEvent msg, EntitySessionEventArgs args)
     {
+        // Fish-start: ограничение частоты Start (1 сек), отложенное применение последнего запроса и логирование спама до валидации и raycast
+        if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.Start))
+        {
+            QueuePendingFishInstrumentStart(args, msg.Uid);
+            return;
+        }
+
+        CancelPendingFishInstrumentStart(args.SenderSession.UserId, msg.Uid);
+        // Fish-end
+
         // Sunrise edit start - валидируем использование инструмента на сервере
         if (!TryValidateInstrumentRequest(msg.Uid, args, out var uid, out _, out var instrument, requireActiveInstrument: true))
             return;
         // Sunrise edit end
+
+        // Fish-start: не помечаем инструмент dirty повторно, если он уже играет
+        if (instrument.Playing)
+            return;
+        // Fish-end
 
         instrument.Playing = true;
         Dirty(uid, instrument);
@@ -130,14 +148,37 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiStop(InstrumentStopMidiEvent msg, EntitySessionEventArgs args)
     {
+        // Fish-start: отменяем отложенный Start для этого инструмента, ограничиваем частоту Stop (1 сек) и логируем спам до валидации и raycast
+        CancelPendingFishInstrumentStart(args.SenderSession.UserId, msg.Uid);
+
+        if (!TryConsumeFishInstrumentControl(args, msg.Uid, FishInstrumentControlAction.Stop))
+            return;
+        // Fish-end
+
         // Sunrise edit start - валидируем использование инструмента на сервере
         if (!TryValidateInstrumentRequest(msg.Uid, args, out var uid, out _, out var instrument, requireActiveInstrument: true))
             return;
         // Sunrise edit end
 
+        // Fish-start: не вызываем Clean/Dirty повторно, если инструмент уже остановлен и не в группе
+        if (!instrument.Playing && instrument.Master == null)
+            return;
+        // Fish-end
+
         Clean(uid, instrument);
     }
 
+    private void OnMidiSetMinVolume(InstrumentSetMidiMinVolumeEvent msg, EntitySessionEventArgs args)
+    {
+        var uid = GetEntity(msg.Uid);
+
+        if (!TryComp(uid, out InstrumentComponent? instrument))
+            return;
+
+        instrument.MinVolume = msg.MinVolume;
+
+        Dirty(uid, instrument);
+    }
 
     private void OnMidiSetChannels(InstrumentSetChannelsEvent msg, EntitySessionEventArgs args)
     {
@@ -167,7 +208,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
             .Where(t => t != null)
             .Select(t => t!.ToString()));
 
-        _admingLogSystem.Add(
+        _adminLogSystem.Add(
             LogType.Instrument,
             LogImpact.Low,
             $"{ToPrettyString(args.SenderSession.AttachedEntity)} set the midi channels for {ToPrettyString(uid)} to {tracksString}");
@@ -179,6 +220,15 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiSetMaster(InstrumentSetMasterEvent msg, EntitySessionEventArgs args)
     {
+        // Fish-start: раздельные 1-секундные кулдауны для SetMaster и ClearMaster (master == null), чтобы отключение мастера сразу после подключения не блокировалось
+        var masterAction = msg.Master == null
+            ? FishInstrumentControlAction.ClearMaster
+            : FishInstrumentControlAction.SetMaster;
+
+        if (!TryConsumeFishInstrumentControl(args, msg.Uid, masterAction))
+            return;
+        // Fish-end
+
         var master = GetEntity(msg.Master);
 
         // Sunrise edit start - валидируем использование инструмента на сервере
@@ -188,6 +238,11 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         if (master != null)
         {
+            // Fish-start: не перепривязываем к тому же мастеру повторно
+            if (instrument.Master == master && instrument.Playing)
+                return;
+            // Fish-end
+
             // Sunrise edit start
             if (!TryComp<InstrumentComponent>(master, out var masterInstrument)
                 || !CanJoinInstrumentBand(uid, user, master.Value, masterInstrument))
@@ -210,6 +265,11 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
     private void OnMidiSetFilteredChannel(InstrumentSetFilteredChannelEvent msg, EntitySessionEventArgs args)
     {
+        // Fish-start: 1-секундный кулдаун на канал + общий burst-бюджет (4 канала/сек) и логирование спама до raycast
+        if (!TryConsumeFishFilteredChannelControl(args, msg.Uid, msg.Channel))
+            return;
+        // Fish-end
+
         // Sunrise edit start - валидируем использование инструмента на сервере
         if (!TryValidateInstrumentRequest(msg.Uid, args, out var uid, out var user, out var instrument, requireActiveInstrument: true))
             return;
@@ -221,9 +281,17 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         if (msg.Channel == RobustMidiEvent.PercussionChannel && !instrument.AllowPercussion)
             return;
 
+        // Fish-start: игнорируем повторную отправку того же состояния канала
+        if (instrument.FilteredChannels[msg.Channel] == msg.Value)
+            return;
+        // Fish-end
+
         instrument.FilteredChannels[msg.Channel] = msg.Value;
 
-        if (msg.Value)
+        // Fish-start: рассылаем AllNotesOff в PVS только если инструмент действительно играет
+        // if (msg.Value)
+        if (msg.Value && instrument.Playing)
+        // Fish-end
         {
             // Prevent stuck notes when turning off a channel... Shrimple.
             // Sunrise edit start - ограничиваем all-notes-off ближайшими слушателями
@@ -265,18 +333,32 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         _bandRequestQueue.Add(args);
     }
 
+    /// <summary>
+    /// Returns the entity currently playing this instrument.
+    /// </summary>
+    public EntityUid? GetInstrumentPlayer(EntityUid uid)
+    {
+        if (TryComp<ActivatableUIComponent>(uid, out var activatable)
+            && activatable.CurrentSingleUser is { } user)
+        {
+            return user;
+        }
+
+        if (TryComp<ActorComponent>(uid, out var actor))
+            return actor.PlayerSession.AttachedEntity;
+
+        return null;
+    }
+
     public (NetEntity, string)[] GetBands(EntityUid uid)
     {
-        var metadataQuery = GetEntityQuery<MetaDataComponent>();
-
         if (Deleted(uid))
             return Array.Empty<(NetEntity, string)>();
 
         var list = new ValueList<(NetEntity, string)>();
-        var instrumentQuery = GetEntityQuery<InstrumentComponent>();
 
-        if (!TryComp(uid, out InstrumentComponent? originInstrument)
-            || originInstrument.InstrumentPlayer is not {} originPlayer)
+        if (!TryComp(uid, out InstrumentComponent? _)
+            || GetInstrumentPlayer(uid) is not { } originPlayer)
             return Array.Empty<(NetEntity, string)>();
 
         // It's probably faster to get all possible active instruments than all entities in range
@@ -287,11 +369,11 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
                 continue;
 
             // Don't grab puppet instruments.
-            if (!instrumentQuery.TryGetComponent(entity, out var instrument) || instrument.Master != null)
+            if (!_instrumentQuery.TryGetComponent(entity, out var instrument) || instrument.Master != null)
                 continue;
 
             // We want to use the instrument player's name.
-            if (instrument.InstrumentPlayer is not {} playerUid)
+            if (GetInstrumentPlayer(entity) is not { } playerUid)
                 continue;
 
             // Maybe a bit expensive but oh well GetBands is queued and has a timer anyway.
@@ -299,8 +381,8 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
             if (!_examineSystem.InRangeUnOccluded(uid, entity, MaxInstrumentBandRange, e => e == playerUid || e == originPlayer))
                 continue;
 
-            if (!metadataQuery.TryGetComponent(playerUid, out var playerMetadata)
-                || !metadataQuery.TryGetComponent(entity, out var metadata))
+            if (!TryComp(playerUid, out MetaDataComponent? playerMetadata)
+                || !TryComp(entity, out MetaDataComponent? metadata))
                 continue;
 
             list.Add((GetNetEntity(entity), $"{playerMetadata.EntityName} - {metadata.EntityName}"));
@@ -392,6 +474,10 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
     {
         base.Update(frameTime);
 
+        // Fish-start: применяем отложенные запросы Start после истечения 1-секундного кулдауна
+        ProcessPendingFishInstrumentStarts();
+        // Fish-end
+
         if (_bandRequestQueue.Count > 0 && _bandRequestTimer < _timing.RealTime)
         {
             _bandRequestTimer = _timing.RealTime.Add(TimeSpan.FromSeconds(BandRequestDelay));
@@ -407,9 +493,6 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
             _bandRequestQueue.Clear();
         }
 
-        var activeQuery = GetEntityQuery<ActiveInstrumentComponent>();
-        var transformQuery = GetEntityQuery<TransformComponent>();
-
         var query = AllEntityQuery<ActiveInstrumentComponent, InstrumentComponent>();
         while (query.MoveNext(out var uid, out _, out var instrument))
         {
@@ -421,15 +504,15 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
                     continue;
                 }
 
-                var masterActive = activeQuery.CompOrNull(master);
+                _activeInstrumentQuery.TryComp(master, out var masterActive);
                 if (masterActive == null)
                 {
                     Clean(uid, instrument);
                     continue;
                 }
 
-                var trans = transformQuery.GetComponent(uid);
-                var masterTrans = transformQuery.GetComponent(master);
+                var trans = Transform(uid);
+                var masterTrans = Transform(master);
                 if (!_transform.InRange(masterTrans.Coordinates, trans.Coordinates, 10f))
                 {
                     Clean(uid, instrument);
@@ -439,7 +522,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
             if (instrument.RespectMidiLimits && instrument.BatchesDropped >= MaxMidiBatchesDropped)
             {
-                if (instrument.InstrumentPlayer is {Valid: true} mob)
+                if (GetInstrumentPlayer(uid) is { Valid: true } mob)
                 {
                     _stuns.TryUpdateParalyzeDuration(mob, TimeSpan.FromSeconds(1));
 

@@ -14,11 +14,7 @@
     - id: ClothingHandsKnuckleDustersQM
     - id: PlushieLizardJobQuartermaster
       prob: 0.02
-    # Sunrise-start: Flippos + Cargo suit
-    - id: ClothingOuterSuitCargo
-    - id: BluespaceBox
-    - id: BluespaceBox
-      prob: 0.25
+    # Sunrise-start: Flippos
     - id: FlippoLighterSunriseQm
     # Sunrise-end
 
@@ -151,6 +147,7 @@
     - id: SheetOfficePaper
     - id: WeaponMiniEnergyGun
     - id: PlantAnalyzerCartridge
+    - id: ClothingOuterEVASuitHop # Sunrise-Edit - добавляем скафандр главы персонала.
     # Sunrise-end
 
 - type: entity
@@ -228,6 +225,7 @@
   id: LockerFillChiefMedicalOfficerNoHardsuit
   table: !type:AllSelector
     children:
+    - id: FishPouchMedical # Fish-edit
     - id: ClothingEyesHudMedical
     - id: ClothingBeltMedicalFilled
     - id: HandheldCrewMonitor
@@ -298,6 +296,7 @@
     - id: ClothingHeadsetAltScience
     - id: DoorRemoteResearch
     - id: HandTeleporter
+    - id: FishHandheldResearchConsole # Fish-edit: портативная исследовательская консоль НРа
     - id: RubberStampRd
     - id: PlushieLizardJobResearchdirector
       prob: 0.02
@@ -359,7 +358,6 @@
     - id: RubberStampHos
     - id: BoxHoSCircuitboards
     - id: WeaponDisabler
-    - id: WeaponTaser
     - id: WantedListCartridge
     - id: DrinkHosFlask
     - id: PlushieLizardJobHeadofsecurity

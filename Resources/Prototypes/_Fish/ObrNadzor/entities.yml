@@ -1,0 +1,41 @@
+- type: entity
+  parent:
+  - Incorporeal
+  - BaseMob
+  id: FishObrNadzorConsoleEye
+  name: DSO surveillance eye
+  description: Remote observation eye of the Special Operations Department.
+  categories: [ HideSpawnMenu ]
+  suffix: Fish, DO NOT MAP
+  components:
+  - type: Fixtures
+    fixtures:
+      lightTrigger:
+        shape:
+          !type:PhysShapeCircle
+          radius: 8
+        density: 80
+        hard: false
+        layer:
+        - GhostImpassable
+  - type: NoFTL
+  - type: WarpPoint
+    follow: true
+  - type: Eye
+    pvsScale: 1.5
+  - type: Visibility
+    # Normal: слой 2 — только призраки, оператор тогда не получает глаз по PVS.
+    layer: 1
+  - type: Sprite
+    sprite: Mobs/Silicon/station_ai.rsi
+    layers:
+    - state: ai_camera
+      shader: unshaded
+      color: "#33cc66"
+  - type: CameraActiveOnCollideCollider
+  - type: MovementSpeedModifier
+    baseSprintSpeed: 12
+    baseWalkSpeed: 30
+  - type: Tag
+    tags:
+    - CantInteract

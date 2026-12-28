@@ -21,6 +21,7 @@
   - type: ActivatableUI
     key: enum.SurveillanceCameraMonitorUiKey.Key
   - type: Damageable
+  - type: Injurable
     damageContainer: Inorganic
   - type: Destructible
     thresholds:
@@ -293,6 +294,7 @@
       path: "/Audio/Items/Medical/healthscanner.ogg"
     damageContainers:
     - Mech
+    - Ipc # Fish-edit: мех-анализатор читает шасси КПБ
   - type: GuideHelp
     guides:
     - Robotics

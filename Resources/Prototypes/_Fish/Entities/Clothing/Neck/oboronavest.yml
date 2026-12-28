@@ -1,0 +1,229 @@
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaVestSun1A
+  name: TRAUMA Special Unit "Squad-2" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/vestsun1.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/vestsun1.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.4
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaVestSun2A
+  name: TRAUMA Special Unit "Squad-2" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/vestsun2.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/vestsun2.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.4
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaVestSun3
+  name: TRAUMA Special Unit "Squad-2" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/vestsun3.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/vestsun3.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.4
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaVest1A
+  name: TRAUMA Special Unit "Squad-2" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/vest1.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/vest1.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.4
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaVest2A
+  name: TRAUMA Special Unit "Squad-1" Patches
+  description: Armored plating designed for spacesuits, enhancing the user's protection. Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/vest2.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/vest2.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.4
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaVest3A
+  name: TRAUMA Special Unit "Squad-1" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/vest3.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/vest3.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.4
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaVest4
+  name: TRAUMA Special Unit "Squad-3" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/vest4.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/vest4.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.4
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaVest5A
+  name: TRAUMA Special Unit "Squad-1" Patches
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/vest5.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/vest5.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.4
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaMp1
+  name: Civilian-style grip panels manufactured by Oboronovich INC.
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/mp1.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/mp1.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.5
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+
+- type: entity
+  parent: ClothingNeckBase
+  id: FishTraumaMp2
+  name: Civilian-style grip panels manufactured by Oboronovich INC.
+  description: Produced and used by the Rescue and Resuscitation Operations division of the TRAUMA department at Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/mp2.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/mp2.rsi
+  - type: Pierceable
+    level: Metal
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.5
+        Heat: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.80

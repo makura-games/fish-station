@@ -1,6 +1,6 @@
 - type: gameMap
   id: FishBagel
-  mapName: 'Bagel'
+  mapName: 'Багель'
   mapPath: /Maps/_Fish/Station/bagel.yml
   maxRandomOffset: 0
   randomRotation: false
@@ -15,12 +15,6 @@
         nameGenerator:
           !type:NanotrasenNameGenerator
           prefixCreator: 'FH'
-      - type: SpawnGridAndDockToStation
-        grids:
-        - gridPath: /Maps/_Fish/Shuttles/mining.yml
-          priorityTag: DockMining
-        - gridPath: /Maps/_Fish/Shuttles/security_jay.yml
-          priorityTag: DockFishSecurity
       - type: StationEmergencyShuttle
         emergencyShuttlePath: /Maps/_Fish/Shuttles/emergency_delta.yml
       - type: StationGoal
@@ -54,7 +48,6 @@
         - Reconnaissance
         - Saboteurs
         - Crew
-        - CleaningUp
         - HumanitarianAid
         - PersonnelRecovery
         - CrewEducation
@@ -63,6 +56,8 @@
         - Examination
         - StationGoalPolymorph
         - VirusFlesh
+        - FishAutoinjectors
+        - FishAutoinjectorsHard
       - type: StationJobs
         availableJobs:
           #command
@@ -107,6 +102,7 @@
           Warden: [ 1, 1 ]
           SeniorOfficer: [ 1, 1 ]
           Detective: [ 1, 1 ]
+          FishInvestigativeOfficer: [ 1, 1 ]
           Brigmedic: [ 1, 1 ]
           SecurityPilot: [ 2, 2 ]
           SecurityOfficer: [ 4, 4 ]

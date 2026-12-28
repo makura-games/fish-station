@@ -14,9 +14,9 @@ using Robust.Shared.Random;
 namespace Content.Server.StationEvents.Events;
 
 [UsedImplicitly]
-public sealed class VentClogRule : StationEventSystem<VentClogRuleComponent>
+public sealed partial class VentClogRule : StationEventSystem<VentClogRuleComponent>
 {
-    [Dependency] private readonly SmokeSystem _smoke = default!;
+    [Dependency] private SmokeSystem _smoke = default!;
 
     protected override void Started(EntityUid uid, VentClogRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
@@ -26,12 +26,18 @@ public sealed class VentClogRule : StationEventSystem<VentClogRuleComponent>
             return;
 
         // TODO: "safe random" for chems. Right now this includes admin chemicals.
-        var allReagents = PrototypeManager.EnumeratePrototypes<ReagentPrototype>()
+        var allReagents = ProtoMan.EnumeratePrototypes<ReagentPrototype>()
             .Where(x => !x.Abstract)
             .Select(x => new ProtoId<ReagentPrototype>(x.ID)).ToList();
 
-        foreach (var (_, transform) in EntityQuery<GasVentPumpComponent, TransformComponent>())
+        var vents = EntityQueryEnumerator<GasVentPumpComponent, TransformComponent>(); // Fish-edit: перечислитель даёт UID вентиля.
+        while (vents.MoveNext(out var ventUid, out _, out var transform)) // Fish-edit: UID нужен для проверки карты ЦК.
         {
+            // Fish-start: не выбираем вентиляцию ЦК.
+            if (IsOnCentcomm(ventUid))
+                continue;
+            // Fish-end
+
             if (CompOrNull<StationMemberComponent>(transform.GridUid)?.Station != chosenStation)
             {
                 continue;

@@ -79,7 +79,7 @@ public sealed partial class ReplaySpectatorSystem
         if (_player.LocalUser != DefaultUser)
             return; // Already spectating some session.
 
-        if (_player.LocalEntity is not {} uid)
+        if (_player.LocalEntity is not { } uid)
             return;
 
         var netEnt = GetNetEntity(uid);
@@ -127,18 +127,15 @@ public sealed partial class ReplaySpectatorSystem
 
         if (data.Local != null && data.Local.Value.Coords.IsValid(EntityManager))
         {
-            var newXform = SpawnSpectatorGhost(data.Local.Value.Coords, false);
-            newXform.LocalRotation = data.Local.Value.Rot;
+            SpawnSpectatorGhost(data.Local.Value.Coords, false, data.Local.Value.Rot);
         }
         else if (data.World != null && data.World.Value.Coords.IsValid(EntityManager))
         {
-            var newXform = SpawnSpectatorGhost(data.World.Value.Coords, true);
-            newXform.LocalRotation = data.World.Value.Rot;
+            SpawnSpectatorGhost(data.World.Value.Coords, true, data.World.Value.Rot);
         }
         else if (TryFindFallbackSpawn(out var coords))
         {
-            var newXform = SpawnSpectatorGhost(coords, true);
-            newXform.LocalRotation = 0;
+            SpawnSpectatorGhost(coords, true);
         }
         else
         {
@@ -146,11 +143,13 @@ public sealed partial class ReplaySpectatorSystem
             return;
         }
 
-        if (data.Eye != null && TryComp(_player.LocalSession.AttachedEntity, out InputMoverComponent? newMover))
+        // Fish-start: регистрируем опорный грид наблюдателя для обработки сварки
+        if (data.Eye != null && _player.LocalSession.AttachedEntity is { } spectator && TryComp(spectator, out InputMoverComponent? newMover))
         {
-            newMover.RelativeEntity = data.Eye.Value.Ent;
+            _mover.SetRelativeEntity((spectator, newMover), data.Eye.Value.Ent);
             newMover.TargetRelativeRotation = newMover.RelativeRotation = data.Eye.Value.Rot;
         }
+        // Fish-end
     }
 
     private bool TryFindFallbackSpawn(out EntityCoordinates coords)
@@ -177,7 +176,7 @@ public sealed partial class ReplaySpectatorSystem
                 continue;
 
             if (!station && stationFound)
-               continue;
+                continue;
 
             maxUid = (uid, grid);
             maxSize = size;

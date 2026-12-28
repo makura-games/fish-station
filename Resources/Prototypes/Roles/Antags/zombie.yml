@@ -1,11 +1,17 @@
 - type: antag
   id: InitialInfected
+  # Fish-edit: правила роли хранятся в русской локализации.
+  rules: fish-antag-rules-zombie
   name: roles-antag-initial-infected-name
   antagonist: true
   setPreference: true
   playTimeTracker: AntagInitialInfected # Sunrise-Edit
   objective: roles-antag-initial-infected-objective
   guides: [ Zombies ]
+  tags:
+  - OnStation
+  - Roundstart
+  - Midround # Breakout event
   requirements:
   - !type:OverallPlaytimeRequirement
     time: 1h
@@ -15,8 +21,46 @@
     state: initial_infected
   storytellerStress: 1
 
+- type: antagSpecifier
+  parent: BaseAntagSpecifier # Sunrise-Edit — сохраняем разрешение для допустимых глав.
+  id: InitialInfected
+  pickCommandStaff: true # Sunrise-Edit
+  prefRoles: [ InitialInfected ]
+  blacklist:
+    components:
+    - ZombieImmune
+    - AntagImmune
+  briefing:
+    text: zombie-patientzero-role-greeting
+    color: Plum
+    sound: "/Audio/Ambience/Antag/zombie_start.ogg"
+  components:
+  - type: PendingZombie #less time to prepare than normal
+    minInitialInfectedGrace: 300
+    maxInitialInfectedGrace: 450
+  - type: ZombifyOnDeath
+  - type: IncurableZombie
+  - type: InitialInfected
+  mindRoles:
+  - MindRoleInitialInfected
+
+# Sunrise edit start - отдельные настройки начальных заражённых для вспышки
+- type: antagSpecifier
+  parent: InitialInfected
+  id: InitialInfectedOutbreak
+  ignoreJobRestrictions: true
+  components:
+  - type: PendingZombie
+    minInitialInfectedGrace: 300
+    maxInitialInfectedGrace: 450
+# Sunrise edit end
+
+# TODO: Make it so creating new zombies uses antag prototypes! This saves a *lot* of boilerplate for conversion antags.
+
 - type: antag
   id: Zombie
+  # Fish-edit: правила роли хранятся в русской локализации.
+  rules: fish-antag-rules-zombie
   name: roles-antag-zombie-name
   antagonist: true
   setPreference: false
@@ -24,3 +68,6 @@
   objective: roles-antag-zombie-objective
   guides: [ Zombies ]
   storytellerStress: 0.2 # Sunrise-Edit
+  tags:
+  - OnStation
+  - Converted

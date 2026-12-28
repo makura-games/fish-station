@@ -1,0 +1,43 @@
+# Цепочка настроек случайных гуманоидов с ограниченной рандомизацией для ОБР/РХБЗЗ/ЭС/МАРСОК.
+# Случайными остаются причёска, цвет волос, кожи и глаз; телосложение стандартное, TTS из списков ниже.
+
+- type: randomHumanoidSettings
+  id: FishEventHumanoid
+  parent: EventHumanoid
+  fishRestrictions:
+    markingLayers:
+    - Hair
+    maleVoices:
+    - Crysis2Operator3v1
+    - CRYSIS2AiUscaucasian03
+    - CRYSIS2AIuscaucasian02
+    - Crysis2Blackops01
+    - Crysis2Blackops02
+    - Crysis2Overlord1
+    - Crysis2Overlord2
+    - CRYSIS2AiUscaucasian01
+    - CRYSIS2AiBlackops04
+    - CRYSIS2AIUsafrician01v2
+    femaleVoices:
+    - VFemale
+    - Maiko
+    - NancyHartley
+    - Panam
+    - Astrid
+    - FemaleCommander
+    - Maven
+    - Elenwen
+    - Serana
+
+# Компоненты берутся из ванильной/Sunrise-цепочки, ограничения рандомизации — из FishEventHumanoid.
+- type: randomHumanoidSettings
+  id: FishEventHumanoidMindShielded
+  parent: [ EventHumanoidMindShielded, FishEventHumanoid ]
+
+- type: randomHumanoidSettings
+  id: FishEventHumanoidERT
+  parent: [ EventHumanoidERTSunrise, FishEventHumanoid ]
+
+- type: randomHumanoidSettings
+  id: FishEventHumanoidDeathSquad
+  parent: [ EventHumanoidDeathSquadSunrise, FishEventHumanoid ]

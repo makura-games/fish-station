@@ -36,22 +36,22 @@ namespace Content.Server._Sunrise.Tutorial;
 /// </summary>
 public sealed partial class TutorialSystem : SharedTutorialSystem
 {
-    [Dependency] private readonly TTSSystem _tts = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly IChatManager _chat = default!;
-    [Dependency] private readonly ISharedPlayerManager _player = default!;
-    [Dependency] private readonly GameTicker _ticker = default!;
-    [Dependency] private readonly IServerDbManager _db = default!;
-    [Dependency] private readonly AccountCreationManager _accountCreation = default!;
-    [Dependency] private readonly TutorialMetricsSystem _tutorialMetrics = default!;
-    [Dependency] private readonly SharedMapSystem _mapSystem = default!;
-    [Dependency] private readonly SharedMindSystem _mind = default!;
-    [Dependency] private readonly EuiManager _eui = default!;
-    [Dependency] private readonly MetaDataSystem _meta = default!;
-    [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly UserDbDataManager _userDb = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private TTSSystem _tts = default!;
+    [Dependency] private IChatManager _chat = default!;
+    [Dependency] private ISharedPlayerManager _player = default!;
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private AccountCreationManager _accountCreation = default!;
+    [Dependency] private TutorialMetricsSystem _tutorialMetrics = default!;
+    [Dependency] private SharedMapSystem _mapSystem = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private EuiManager _eui = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private MapLoaderSystem _mapLoader = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private UserDbDataManager _userDb = default!;
+    [Dependency] private IGameTiming _timing = default!;
+
     private TimeSpan _cooldown;
     private int _maxTutorials;
     private Dictionary<NetUserId, TimeSpan> _cooldownData = new();
@@ -70,20 +70,6 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         Subs.CVar(_cfg, SunriseCCVars.TutorialCooldown, v => _cooldown = v, true);
         Subs.CVar(_cfg, SunriseCCVars.TutorialMaxActive, v => _maxTutorials = v, true);
         _player.PlayerStatusChanged += OnPlayerStatusChanged;
-        SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
-        SubscribeLocalEvent<PlayerDetachedEvent>(OnPlayerDetached);
-        SubscribeLocalEvent<RoundEndMessageEvent>(OnRoundEnd);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
-
-        SubscribeLocalEvent<TutorialPlayerComponent, TutorialStepChangedEvent>(OnStepChanged);
-        SubscribeLocalEvent<TutorialPlayerComponent, TutorialStepsCompletedEvent>(OnStepsCompleted);
-        SubscribeLocalEvent<TutorialPlayerComponent, TutorialEndedEvent>(OnTutorialComplete);
-
-        SubscribeLocalEvent<TutorialPlayerComponent, ExpandPvsEvent>(OnExpandPvs);
-
-        SubscribeNetworkEvent<TutorialQuitRequestEvent>(OnTutorialQuitRequest);
-        SubscribeNetworkEvent<TutorialStartRequestEvent>(OnStartRequest);
-        SubscribeNetworkEvent<TutorialWindowDataRequestEvent>(OnWindowDataRequest);
     }
     public override void Shutdown()
     {
@@ -114,11 +100,13 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         TryQueueCompletedTutorialRespawn(args.Session);
     }
 
+    [SubscribeLocalEvent]
     private void OnPlayerAttached(PlayerAttachedEvent args)
     {
         SchedulePendingRespawnAfterAttach(args.Player);
     }
 
+    [SubscribeLocalEvent]
     private void OnPlayerDetached(PlayerDetachedEvent args)
     {
         if (_activeTutorialTransitions.Contains(args.Player.UserId))
@@ -133,6 +121,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         QueueDetachedTutorialLobby(args.Entity, args.Player);
     }
 
+    [SubscribeLocalEvent]
     private void OnRoundEnd(RoundEndMessageEvent args)
     {
         _pendingCompletionRespawns.Clear();
@@ -141,6 +130,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         _pendingDetachedTutorialLobbyBuffer.Clear();
     }
 
+    [SubscribeLocalEvent]
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent args)
     {
         _pendingCompletionRespawns.Clear();
@@ -149,6 +139,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         _pendingDetachedTutorialLobbyBuffer.Clear();
     }
 
+    [SubscribeLocalEvent]
     private void OnExpandPvs(Entity<TutorialPlayerComponent> ent, ref ExpandPvsEvent args)
     {
         args.Entities ??= [];
@@ -162,6 +153,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
             args.Entities.Add(ent.Comp.Target.Value);
     }
 
+    [SubscribeLocalEvent]
     private void OnStepsCompleted(Entity<TutorialPlayerComponent> ent, ref TutorialStepsCompletedEvent args)
     {
         if (!_player.TryGetSessionByEntity(ent, out var session) || session.Status != SessionStatus.InGame)
@@ -182,6 +174,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         ShowCompletionEui(ent.Owner, session);
     }
 
+    [SubscribeLocalEvent]
     private void OnTutorialComplete(Entity<TutorialPlayerComponent> ent, ref TutorialEndedEvent args)
     {
         var hasUserId = TryGetTutorialUserId(ent, out var userId);
@@ -329,7 +322,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
 
     private bool IsTutorialStepsCompleted(Entity<TutorialPlayerComponent> ent)
     {
-        return _proto.TryIndex(ent.Comp.SequenceId, out var sequence) &&
+        return ProtoMan.TryIndex(ent.Comp.SequenceId, out var sequence) &&
                ent.Comp.StepIndex >= sequence.Steps.Count;
     }
 
@@ -355,11 +348,9 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
     {
         try
         {
-            var createdTime = await _accountCreation.TryGetAccountCreatedTimeAsync(userId);
-
             TimeSpan? accountAge = null;
-            if (createdTime.HasValue)
-                accountAge = DateTimeOffset.UtcNow - createdTime.Value;
+            if (_accountCreation.TryGetAccountCreatedTime(userId, out var createdTime))
+                accountAge = DateTimeOffset.UtcNow - createdTime;
 
             await _db.AddTutorial(userId.UserId, sequenceId, accountAge);
         }
@@ -423,7 +414,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         if (!TryComp(player, out TutorialPlayerComponent? comp))
             return false;
 
-        return TutorialPrototypeOrdering.TryGetNextTutorial(_proto, comp.SequenceId, out nextTutorial);
+        return TutorialPrototypeOrdering.TryGetNextTutorial(ProtoMan, comp.SequenceId, out nextTutorial);
     }
 
     private bool TryStartNextTutorial(EntityUid player)
@@ -467,6 +458,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         return true;
     }
 
+    [SubscribeNetworkEvent]
     private async void OnWindowDataRequest(TutorialWindowDataRequestEvent msg, EntitySessionEventArgs args)
     {
         List<string>? completed = null;
@@ -484,9 +476,10 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
             Filter.SinglePlayer(args.SenderSession));
     }
 
+    [SubscribeNetworkEvent]
     private void OnStartRequest(TutorialStartRequestEvent msg, EntitySessionEventArgs args)
     {
-        if (!_proto.TryIndex(msg.SequenceId, out var sequence))
+        if (!ProtoMan.TryIndex(msg.SequenceId, out var sequence))
             return;
 
         if (!CanStartTutorial(args.SenderSession, out var reason))
@@ -502,8 +495,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
 
         var spawnPoint = GetSpawnPoint(gridUid);
         if (spawnPoint == EntityUid.Invalid ||
-            !TrySpawnNextTo(sequence.PlayerEntity, spawnPoint, out var uid) ||
-            uid is not { } playerUid)
+            !TrySpawnTutorialPlayer(sequence.PlayerEntity, spawnPoint, out var playerUid))
         {
             QueueDel(gridUid);
             return;
@@ -537,17 +529,16 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
 
         var spawnPoint = GetSpawnPoint(grid);
         if (spawnPoint == EntityUid.Invalid ||
-            !TrySpawnNextTo(sequence.PlayerEntity, spawnPoint, out var spawned) ||
-            spawned is not { } spawnedPlayer)
+            !TrySpawnTutorialPlayer(sequence.PlayerEntity, spawnPoint, out player))
         {
             QueueDel(grid);
             return false;
         }
 
-        player = spawnedPlayer;
         return true;
     }
 
+    [SubscribeNetworkEvent]
     private void OnTutorialQuitRequest(TutorialQuitRequestEvent msg, EntitySessionEventArgs args)
     {
         if (args.SenderSession.AttachedEntity is not { } entity)
@@ -604,30 +595,34 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
         return true;
     }
 
+    [SubscribeLocalEvent]
     private async void OnStepChanged(EntityUid uid, TutorialPlayerComponent comp, TutorialStepChangedEvent args)
     {
+        // Async-обработчик не может принимать ref, поэтому подписка идёт через uid и компонент.
+        var ent = new Entity<TutorialPlayerComponent>(uid, comp);
+
         try
         {
-            if (!_player.TryGetSessionByEntity(uid, out var session))
+            if (!_player.TryGetSessionByEntity(ent, out var session))
                 return;
 
             var ttsRevision = StopTutorialTts(session);
 
-            if (!TryGetCurrentStep((uid, comp), out var step))
+            if (!TryGetCurrentStep(ent, out var step))
                 return;
 
-            if (!_proto.TryIndex(step.VoiceId, out var voice))
+            if (!ProtoMan.TryIndex(step.VoiceId, out var voice))
                 return;
 
-            var sequenceId = comp.SequenceId;
-            var stepIndex = comp.StepIndex;
+            var sequenceId = ent.Comp.SequenceId;
+            var stepIndex = ent.Comp.StepIndex;
             var senderText = Loc.GetString(step.Sender);
             var messageText = Loc.GetString(step.ChatMessage);
             var plainMessage = $"{senderText} {messageText}";
             var wrappedMessage = $"[color=#B8860B][bold]{FormattedMessage.EscapeText(senderText)}[/bold][/color] {FormattedMessage.EscapeText(messageText)}";
             _chat.ChatMessageToOne(ChatChannel.Emotes, plainMessage, wrappedMessage, EntityUid.Invalid, false, session.Channel);
 
-            RemComp<TutorialDistanceTrackerComponent>(uid);
+            RemComp<TutorialDistanceTrackerComponent>(ent);
 
             var tts = await GenerateTtsForTutorial(step.TtsMessage, voice);
             if (tts == null)
@@ -636,7 +631,7 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
             if (!IsCurrentTutorialTts(session.UserId, ttsRevision))
                 return;
 
-            if (!TryComp(uid, out TutorialPlayerComponent? currentComp))
+            if (!TryComp(ent, out TutorialPlayerComponent? currentComp))
                 return;
 
             if (!currentComp.TutorialInitialized ||
@@ -774,6 +769,20 @@ public sealed partial class TutorialSystem : SharedTutorialSystem
             comp.LoadedGrids.RemoveAt(i);
             comp.GridOffsets.Remove(grid);
         }
+    }
+
+    private bool TrySpawnTutorialPlayer(EntProtoId prototype, EntityUid spawnPoint, out EntityUid player)
+    {
+        player = EntityUid.Invalid;
+
+        if (!TryComp(spawnPoint, out TransformComponent? spawnXform) ||
+            !spawnXform.Coordinates.IsValid(EntityManager))
+        {
+            return false;
+        }
+
+        player = SpawnAttachedTo(prototype, spawnXform.Coordinates);
+        return true;
     }
 
     private readonly record struct DetachedTutorialLobbyRequest(NetUserId UserId, EntityUid TutorialEntity);

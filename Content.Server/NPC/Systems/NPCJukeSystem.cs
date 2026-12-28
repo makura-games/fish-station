@@ -1,39 +1,31 @@
 using System.Numerics;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Events;
-using Content.Server.NPC.HTN.PrimitiveTasks.Operators.Combat;
 using Content.Server.Weapons.Melee;
 using Content.Shared.NPC;
-using Content.Shared.Weapons.Melee;
-using Robust.Shared.Collections;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
-using Robust.Shared.Physics.Systems;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Server.NPC.Systems;
 
-public sealed class NPCJukeSystem : EntitySystem
+public sealed partial class NPCJukeSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly MeleeWeaponSystem _melee = default!;
-    [Dependency] private readonly SharedMapSystem _mapSystem = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private MeleeWeaponSystem _melee = default!;
+    [Dependency] private SharedMapSystem _mapSystem = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
-    private EntityQuery<NPCMeleeCombatComponent> _npcMeleeQuery;
-    private EntityQuery<NPCRangedCombatComponent> _npcRangedQuery;
-    private EntityQuery<PhysicsComponent> _physicsQuery;
+    [Dependency] private EntityQuery<NPCMeleeCombatComponent> _npcMeleeQuery = default!;
+    [Dependency] private EntityQuery<NPCRangedCombatComponent> _npcRangedQuery = default!;
+    [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
 
     public override void Initialize()
     {
         base.Initialize();
-        _npcMeleeQuery = GetEntityQuery<NPCMeleeCombatComponent>();
-        _npcRangedQuery = GetEntityQuery<NPCRangedCombatComponent>();
-        _physicsQuery = GetEntityQuery<PhysicsComponent>();
-
         SubscribeLocalEvent<NPCJukeComponent, NPCSteeringEvent>(OnJukeSteering);
     }
 
@@ -148,7 +140,13 @@ public sealed class NPCJukeSystem : EntitySystem
                     return;
 
                 var cdRemaining = weapon.NextAttack - _timing.CurTime;
-                var attackCooldown = TimeSpan.FromSeconds(1f / _melee.GetAttackRate(weaponUid, uid, weapon));
+                // Sunrise added start - деление на нулевую скорость атаки прерывало расчёт движения остальных NPC
+                var attackRate = _melee.GetAttackRate(weaponUid, uid, weapon);
+                if (attackRate <= 0f)
+                    return;
+                // Sunrise added end
+
+                var attackCooldown = TimeSpan.FromSeconds(1f / attackRate); // Sunrise edit - скорость уже посчитана и проверена
 
                 // Might as well get in range.
                 if (cdRemaining < attackCooldown * 0.45f)

@@ -1,3 +1,4 @@
+using Content.Shared._Fish.Ipc;
 using Content.Shared.Examine;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
@@ -7,12 +8,12 @@ using Robust.Shared.Player;
 
 namespace Content.Shared.Mind;
 
-public sealed class MindExamineSystem : EntitySystem
+public sealed partial class MindExamineSystem : EntitySystem
 {
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly SharedMindSystem _mind = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly ISharedPlayerManager _player = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private ISharedPlayerManager _player = default!;
 
     public override void Initialize()
     {
@@ -43,8 +44,14 @@ public sealed class MindExamineSystem : EntitySystem
             _ => null,
         };
 
-        if (message != null)
-            args.PushMarkup(message);
+        if (message == null)
+            return;
+
+        // Fish-edit: у КПБ нет кататонии «от стресса глубокого космоса»
+        if (ent.Comp.State == MindState.Catatonic && HasComp<FishIpcComponent>(ent.Owner))
+            return;
+
+        args.PushMarkup(message);
     }
 
     private void OnPlayerAttached(PlayerAttachedEvent args)

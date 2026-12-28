@@ -1,0 +1,109 @@
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: FishTraumaHardhelmet1
+  name: TRAUMA Special Unit Squad-1 spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/hhelm1.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: FishTraumaHardhelmet2
+  name: TRAUMA Special Unit Squad-2 spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/hhelm2.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: FishTraumaHardhelmet3
+  name: TRAUMA Special Unit Squad-3 spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/hhelm3.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: FishTraumaCivHardhelmet1
+  name: Advanced medical spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/chh1.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: FishTraumaCivHardhelmet2
+  name: Basic medical spacesuit helmet
+  description: Oboronovich Inc. All rights reserved.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hardsuits/chh2.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+  - type: PressureProtection
+    highPressureMultiplier: 0.1
+    lowPressureMultiplier: 1000
+  - type: EyeProtection
+  - type: FlashImmunity

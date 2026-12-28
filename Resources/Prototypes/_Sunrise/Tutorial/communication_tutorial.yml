@@ -377,6 +377,13 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: TelecomExempt
+  # Fish-start - явно задаём ключи общей и инженерной частот
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyEngineering
+      - EncryptionKeyCommon
+  # Fish-end
 
 - type: entity
   parent: MessengerServer

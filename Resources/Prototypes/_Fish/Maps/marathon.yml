@@ -1,6 +1,6 @@
 - type: gameMap
   id: FishMarathon
-  mapName: 'Marathon'
+  mapName: 'Марафон'
   mapPath: /Maps/_Fish/Station/marathon.yml
   maxRandomOffset: 0
   randomRotation: false
@@ -17,12 +17,6 @@
             prefixCreator: 'FH'
         - type: StationEmergencyShuttle
           emergencyShuttlePath: /Maps/_Fish/Shuttles/emergency_delta.yml
-        - type: SpawnGridAndDockToStation
-          grids:
-          - gridPath: /Maps/_Fish/Shuttles/mining.yml
-            priorityTag: DockMining
-          - gridPath: /Maps/_Fish/Shuttles/security_jay.yml
-            priorityTag: DockFishSecurity
         - type: StationGoal
           goals:
           - Shuttle
@@ -54,7 +48,6 @@
           - Reconnaissance
           - Saboteurs
           - Crew
-          - CleaningUp
           - HumanitarianAid
           - PersonnelRecovery
           - CrewEducation
@@ -63,6 +56,8 @@
           - Examination
           - StationGoalPolymorph
           - VirusFlesh
+          - FishAutoinjectors
+          - FishAutoinjectorsHard
         - type: StationJobs
           availableJobs:
             #command
@@ -107,6 +102,7 @@
             Warden: [ 1, 1 ]
             SeniorOfficer: [ 1, 1 ]
             Detective: [ 2, 2 ]
+            FishInvestigativeOfficer: [ 1, 1 ]
             Brigmedic: [ 2, 2 ]
             SecurityPilot: [ 1, 1 ]
             SecurityOfficer: [ 4, 4 ]

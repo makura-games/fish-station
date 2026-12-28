@@ -1,6 +1,6 @@
 - type: gameMap
   id: FishTerraIsland
-  mapName: 'Terra Island'
+  mapName: 'Остров Терра'
   mapPath: /Maps/_Fish/Station/terraIsland.yml 
   maxRandomOffset: 0
   randomRotation: false
@@ -17,10 +17,6 @@
             prefixCreator: 'MT'
         - type: StationEmergencyShuttle
           emergencyShuttlePath: /Maps/_Fish/Shuttles/emergency_Case.yml
-        - type: SpawnGridAndDockToStation
-          grids:
-          - gridPath: /Maps/_Fish/Shuttles/mining.yml
-            priorityTag: DockMining
         - type: StationJobs
           availableJobs:
             # service
@@ -73,6 +69,7 @@
             SeniorOfficer: [ 1, 1 ]
             Warden: [ 1, 1 ]
             Detective: [ 1, 1 ]
+            FishInvestigativeOfficer: [ 1, 1 ]
             SecurityOfficer: [ 2, 2 ]
             SecurityCadet: [ 2, 2 ]
             # cargo

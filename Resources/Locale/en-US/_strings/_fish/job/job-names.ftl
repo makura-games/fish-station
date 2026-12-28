@@ -5,6 +5,8 @@ job-name-centcomtr = стажер Центком
 job-name-centcom-blueshield = оперативник «Синий щит»
 job-name-oversightofficer = офицер внутреннего надзора
 job-name-specopsofficer = офицер специальных операций
+job-name-centcom-maid = горничная Центком
+job-name-investigative-officer = investigative officer
 # Перевод трекеров времени
 JobCentcommSectoralJudge = секторальный судья
 jobCentCommOfficer = офицер Центком
@@ -13,3 +15,5 @@ JobCentcomBlueShield = оперативник «Синий щит»
 JobRepresentativeBlueShield = оперативник «Синий щит»
 JobOversightOfficer = оперативник «Синий щит»
 JobSpecOpsOfficer = special operations officer
+JobBlueShieldEnsign = горничная Центком
+FishJobInvestigativeOfficer = investigative officer

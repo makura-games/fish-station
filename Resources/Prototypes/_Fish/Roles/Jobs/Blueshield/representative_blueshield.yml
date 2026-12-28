@@ -4,34 +4,35 @@
   description: job-description-blueshield-operative
   playTimeTracker: JobRepresentativeBlueShield
   requirements:
+   - !type:DiscordRoleRequirement
    - !type:DepartmentTimeRequirement
      department: BlueShield
-     time: 62000 # 20 hrs
+     time: 7200 # 2 hrs
    - !type:DepartmentTimeRequirement
      department: Command
-     time: 62000 # 20 hrs
+     time: 7200 # 2 hrs
    - !type:AgeRequirement
      requiredAge: 25
   startingGear: RepresentativeBlueShieldGear
   icon: NTR_operative
 
   supervisors: job-supervisors-representative
-  canBeAntag: false
+  # canBeAntag: false # Fish-edit
   accessGroups:
   - AllAccess
   special:
    - !type:AddImplantSpecial
-     implants: [ MindShieldImplant, BluespaceImplant ]
+     implants: [ MindShieldImplant, BluespaceImplant, ReviverImplant, ProtoAdrenalImplant, DeathRattleImplantBlueShield ] # Fish-edit
 
 - type: startingGear
   id: RepresentativeBlueShieldGear
   equipment:
    shoes: ClothingShoesBootsBlueShieldFilled
    eyes: ClothingEyesGlassesBlueShield
+   id: FishRepresentativeBlueShieldPDA
    # head через BlueShieldHead loadout # Fish-edit
-   # outerClothing: ClothingOuterArmorBlueShield # Fish edit - commented out, managed via loadout
-   id: BlueShieldOperativePDA
-   ears: ClothingHeadsetBlueShield # Fish edit
+   # outerClothing: ClothingOuterArmorBlueShield # Fish-edit - commented out, managed via loadout
+   ears: ClothingHeadsetBlueShield # Fish-edit
    gloves: ClothingHandsGlovesCombat
   storage:
    back:
