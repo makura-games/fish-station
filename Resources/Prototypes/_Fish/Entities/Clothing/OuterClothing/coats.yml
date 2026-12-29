@@ -28,6 +28,9 @@
     sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
   - type: Clothing
     sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
+  - type: FoldableClothing
+    foldedEquippedPrefix: ""
+    foldedHeldPrefix: null
   - type: Armor
     modifiers:
       coefficients:
@@ -46,6 +49,15 @@
   name: investigative officer's trenchcoat
   suffix: Fish, opened
   components:
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Coats/investigative_officer.rsi
+    equippedPrefix: ""
+  - type: Item
+    heldPrefix: null
+  # FoldableClothing с первого родителя уже содержит open-префиксы, второй родитель их не перезапишет.
+  - type: FoldableClothing
+    foldedEquippedPrefix: ""
+    foldedHeldPrefix: null
   - type: Tag
     tags:
     - Vest

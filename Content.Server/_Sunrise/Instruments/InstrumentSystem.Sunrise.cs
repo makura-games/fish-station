@@ -27,6 +27,7 @@ public sealed partial class InstrumentSystem
     private void OnCleanUp(RoundRestartCleanupEvent ev)
     {
         _sessionMidiRateLimits.Clear();
+        ClearFishInstrumentControlRateLimits(); // Fish-edit: очищаем кулдауны управляющих команд при рестарте раунда
     }
 
     private bool TryValidateInstrumentRequest(
