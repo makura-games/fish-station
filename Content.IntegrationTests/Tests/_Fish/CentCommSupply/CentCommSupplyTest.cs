@@ -14,6 +14,7 @@ using Content.Server.Gravity;
 using Content.Server.Physics.Controllers;
 using Content.Server.Station.Systems;
 using Content.Server.Storage.EntitySystems;
+using Content.Shared._Sunrise.AlwaysPoweredMap;
 using Content.Shared._Fish.CentCommSupply;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
@@ -1711,7 +1712,9 @@ public sealed class CentCommSupplyTest
             firstNet = entMan.GetNetEntity(firstStation);
             secondNet = entMan.GetNetEntity(secondStation);
 
-            mapSystem.CreateMap(out consoleMap);
+            var consoleMapUid = mapSystem.CreateMap(out consoleMap);
+            // Обесточенную консоль сервер не даёт открыть.
+            entMan.EnsureComponent<AlwaysPoweredMapComponent>(consoleMapUid);
             var consoleCoords = new MapCoordinates(0, 0, consoleMap);
             requester = entMan.SpawnEntity(null, consoleCoords);
             spectator = entMan.SpawnEntity(null, consoleCoords);
@@ -2115,7 +2118,9 @@ public sealed class CentCommSupplyTest
             station = stationSystem.InitializeNewStation(stationConfig, [grid.Owner]);
             stationNet = entMan.GetNetEntity(station);
 
-            mapSystem.CreateMap(out consoleMap);
+            var consoleMapUid = mapSystem.CreateMap(out consoleMap);
+            // Обесточенную консоль сервер не даёт открыть.
+            entMan.EnsureComponent<AlwaysPoweredMapComponent>(consoleMapUid);
             var consoleCoords = new MapCoordinates(0, 0, consoleMap);
             actor = entMan.SpawnEntity(null, consoleCoords);
             entMan.EnsureComponent<EyeComponent>(actor);
