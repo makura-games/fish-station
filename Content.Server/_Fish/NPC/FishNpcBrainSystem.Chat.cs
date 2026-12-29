@@ -44,7 +44,7 @@ public sealed partial class FishNpcBrainSystem
     private void Speak(EntityUid uid, FishNpcBrainComponent brain, string key)
     {
         var curTime = _timing.CurTime;
-        if (brain.LastSpokenKey == key && curTime < brain.NextSpeak)
+        if (curTime < brain.NextSpeak)
             return;
 
         brain.LastSpokenKey = key;
@@ -55,6 +55,6 @@ public sealed partial class FishNpcBrainSystem
             message,
             InGameICChatType.Speak,
             hideChat: false,
-            ignoreActionBlocker: true);
+            ignoreActionBlocker: false);
     }
 }

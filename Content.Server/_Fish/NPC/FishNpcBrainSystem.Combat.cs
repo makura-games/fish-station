@@ -75,7 +75,7 @@ public sealed partial class FishNpcBrainSystem
             return;
 
         var canSee = brain.Target != null && HasLos(uid, brain.Target.Value);
-        if (brain.Target != null && TargetInSmoke(uid, brain.Target.Value))
+        if (brain.Target != null && TargetInSmoke(uid, brain, brain.Target.Value))
         {
             // В дыму не стреляем вслепую, а обходим облако.
             ExecuteFlank(uid, brain, xform, curTime);
@@ -433,6 +433,12 @@ public sealed partial class FishNpcBrainSystem
 
     private void SteerTo(EntityUid uid, EntityCoordinates coordinates)
     {
+        if (TryComp<NPCSteeringComponent>(uid, out var current) && current.Coordinates.Equals(coordinates))
+        {
+            current.Flags |= PathFlags.Climbing | PathFlags.Smashing | PathFlags.Prying | PathFlags.Interact;
+            return;
+        }
+
         LowerShields(uid);
         var steering = _steering.Register(uid, coordinates);
         steering.Flags |= PathFlags.Climbing | PathFlags.Smashing | PathFlags.Prying | PathFlags.Interact;

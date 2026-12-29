@@ -11,7 +11,7 @@ public sealed partial class FishNpcVirtualStorageComponent : Component
     public const string ContainerId = "fish_npc_virtual";
 
     /// <summary>
-    /// Слоты снаряжения. Если список пуст, система заполняет стандартный набор экспедиции.
+    /// Слоты снаряжения. Пустой список означает, что моб не получает виртуальный набор.
     /// </summary>
     [DataField]
     public List<FishNpcVirtualSlot> Slots = new();

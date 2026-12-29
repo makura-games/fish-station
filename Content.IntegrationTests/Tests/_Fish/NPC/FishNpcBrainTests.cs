@@ -52,23 +52,55 @@ public sealed class FishNpcBrainTests : GameTest
     }
 
     [Test]
-    public async Task BaseMechHasNanotrasenFaction()
+    public async Task MechFactionFollowsCurrentPilot()
     {
         var server = Pair.Server;
         var entMan = server.ResolveDependency<IEntityManager>();
         var testMap = await Pair.CreateTestMap();
         EntityUid mech = default;
+        EntityUid pilot = default;
+        var entered = false;
+        var left = false;
 
         await server.WaitPost(() =>
         {
             mech = entMan.SpawnEntity("MechRipley", testMap.GridCoords);
+            pilot = entMan.SpawnEntity("MobHuman", testMap.GridCoords);
+            server.System<NpcFactionSystem>().AddFaction(pilot, NanotrasenFaction);
         });
 
         await server.WaitAssertion(() =>
         {
-            var faction = server.System<NpcFactionSystem>();
-            Assert.That(entMan.HasComponent<NpcFactionMemberComponent>(mech), Is.True);
-            Assert.That(faction.IsMember(mech, NanotrasenFaction), Is.True);
+            Assert.That(server.System<NpcFactionSystem>().IsMember(mech, NanotrasenFaction), Is.False,
+                "Пустой мех не должен получать постоянную фракцию NanoTrasen");
+        });
+
+        await server.WaitPost(() =>
+        {
+            var vehicles = server.System<Content.Shared.Vehicle.Systems.VehicleSystem>();
+            entered = entMan.TryGetComponent<Content.Shared.Vehicle.Components.VehicleComponent>(mech, out var vehicle) &&
+                      vehicles.TrySetOperator((mech, vehicle), pilot);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entered, Is.True, "Пилот должен сесть в мех");
+            Assert.That(server.System<NpcFactionSystem>().IsMember(mech, NanotrasenFaction), Is.True,
+                "Фракция меха должна совпадать с фракцией текущего пилота");
+        });
+
+        await server.WaitPost(() =>
+        {
+            var vehicles = server.System<Content.Shared.Vehicle.Systems.VehicleSystem>();
+            left = entMan.TryGetComponent<Content.Shared.Vehicle.Components.VehicleComponent>(mech, out var vehicle) &&
+                   vehicles.TryRemoveOperator((mech, vehicle));
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(left, Is.True);
+            Assert.That(server.System<NpcFactionSystem>().IsMember(mech, NanotrasenFaction), Is.False,
+                "После выхода пилота мех снова должен быть без фракции");
         });
     }
 
@@ -138,7 +170,11 @@ public sealed class FishNpcBrainTests : GameTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.TryGetComponent<FishNpcVirtualStorageComponent>(pirate, out var storage), Is.True);
-            Assert.That(storage!.Slots, Has.Count.EqualTo(7));
+            Assert.That(storage!.Slots, Has.Count.EqualTo(3),
+                "Рядовой пистолетный пират получает патроны, дым и бинт, без полного спецнабора");
+            Assert.That(storage.Slots.Exists(slot => slot.Kind == FishNpcVirtualItemKind.Shield), Is.False);
+            Assert.That(storage.Slots.Exists(slot => slot.Kind == FishNpcVirtualItemKind.Bola), Is.False);
+            Assert.That(storage.Slots.Exists(slot => slot.Kind == FishNpcVirtualItemKind.Grenade), Is.False);
             foreach (var slot in storage.Slots)
                 Assert.That(slot.Charges, Is.EqualTo(slot.MaxCharges));
         });
@@ -185,14 +221,23 @@ public sealed class FishNpcBrainTests : GameTest
 
         await server.WaitRunTicks(2);
 
+        var medicalFound = false;
         await server.WaitPost(() =>
         {
             var storage = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
             var medical = storage.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
-            Assert.That(medical, Is.Not.Null);
-            medical!.Charges = 0;
+            medicalFound = medical != null;
+            if (medical == null)
+                return;
+
+            medical.Charges = 0;
             medical.RechargeSeconds = 0.2f;
             medical.NextRecharge = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime;
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(medicalFound, Is.True);
         });
 
         await server.WaitRunTicks(20);
@@ -217,17 +262,25 @@ public sealed class FishNpcBrainTests : GameTest
 
         await server.WaitPost(() =>
         {
-            pirate = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords);
+            pirate = entMan.SpawnEntity("MobPirateT3Bola", testMap.GridCoords);
         });
 
         await server.WaitRunTicks(2);
 
+        var held = false;
+        var thrown = false;
         await server.WaitPost(() =>
         {
             var storage = server.System<FishNpcVirtualStorageSystem>();
-            Assert.That(storage.TryHoldItem(pirate, FishNpcVirtualItemKind.Bola, out bola), Is.True);
+            held = storage.TryHoldItem(pirate, FishNpcVirtualItemKind.Bola, out bola);
             target = entMan.SpawnEntity("MobHuman", testMap.GridCoords.Offset(new System.Numerics.Vector2(2f, 0f)));
-            Assert.That(storage.TryThrowHeldBola(pirate, bola, target), Is.True);
+            thrown = held && storage.TryThrowHeldBola(pirate, bola, target);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(held, Is.True);
+            Assert.That(thrown, Is.True);
         });
 
         await server.WaitRunTicks(5);
@@ -257,20 +310,33 @@ public sealed class FishNpcBrainTests : GameTest
 
         await server.WaitRunTicks(2);
 
+        var medicalFound = false;
+        var held = false;
+        var spent = false;
         await server.WaitPost(() =>
         {
             var storageComp = entMan.GetComponent<FishNpcVirtualStorageComponent>(pirate);
             var medical = storageComp.Slots.Find(slot => slot.Kind == FishNpcVirtualItemKind.Medical);
-            Assert.That(medical, Is.Not.Null);
-            medical!.Charges = 1;
+            medicalFound = medical != null;
+            if (medical == null)
+                return;
+
+            medical.Charges = 1;
 
             var storage = server.System<FishNpcVirtualStorageSystem>();
-            Assert.That(storage.TryHoldItem(pirate, FishNpcVirtualItemKind.Medical, out gauze), Is.True);
-            Assert.That(storage.TrySpend(pirate, FishNpcVirtualItemKind.Medical), Is.True);
+            held = storage.TryHoldItem(pirate, FishNpcVirtualItemKind.Medical, out gauze);
+            spent = held && storage.TrySpend(pirate, FishNpcVirtualItemKind.Medical);
 
             // Пока идёт перевязка, мозг не должен убрать последний бинт из руки.
             var brain = entMan.GetComponent<FishNpcBrainComponent>(pirate);
             brain.HealBusyUntil = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime + TimeSpan.FromSeconds(5);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(medicalFound, Is.True);
+            Assert.That(held, Is.True);
+            Assert.That(spent, Is.True);
         });
 
         await server.WaitRunTicks(3);
@@ -329,7 +395,7 @@ public sealed class FishNpcBrainTests : GameTest
 
         await server.WaitPost(() =>
         {
-            pirate = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords);
+            pirate = entMan.SpawnEntity("MobPirateT3Shield1984", testMap.GridCoords);
         });
 
         await server.WaitRunTicks(2);
@@ -440,10 +506,16 @@ public sealed class FishNpcBrainTests : GameTest
 
         await server.WaitRunTicks(40);
 
+        var squadBeforeDeath = 0;
         await server.WaitPost(() =>
         {
-            Assert.That(entMan.GetComponent<FishNpcBrainComponent>(first).SquadId, Is.Not.EqualTo(0));
+            squadBeforeDeath = entMan.GetComponent<FishNpcBrainComponent>(first).SquadId;
             server.System<MobStateSystem>().ChangeMobState(first, MobState.Dead);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(squadBeforeDeath, Is.Not.EqualTo(0));
         });
 
         await server.WaitRunTicks(5);

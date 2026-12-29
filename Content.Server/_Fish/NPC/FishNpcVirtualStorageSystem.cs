@@ -41,7 +41,9 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
     [Dependency] private EntityQuery<FishNpcVirtualItemComponent> _virtualItemQuery = default!;
 
     private const float ThrownLifetimeSeconds = 18f;
+    private const float MaintenanceInterval = 1f;
     private bool _allowVirtualMove;
+    private TimeSpan _nextMaintenance;
 
     public override void Initialize()
     {
@@ -56,8 +58,8 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
 
     private void OnMapInit(Entity<FishNpcVirtualStorageComponent> ent, ref MapInitEvent args)
     {
-        EnsureDefaultSlots(ent.Comp);
-        EnsureHands(ent);
+        if (NeedsHeldGear(ent.Comp))
+            EnsureHands(ent);
         _container.EnsureContainer<Container>(ent, FishNpcVirtualStorageComponent.ContainerId);
         foreach (var slot in ent.Comp.Slots)
         {
@@ -119,6 +121,11 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
             TryRestoreInnateAmmo(uid, storage, curTime);
             CleanupSpentItems(uid, storage);
         }
+
+        if (curTime < _nextMaintenance)
+            return;
+
+        _nextMaintenance = curTime + TimeSpan.FromSeconds(MaintenanceInterval);
 
         var items = EntityQueryEnumerator<FishNpcVirtualItemComponent>();
         while (items.MoveNext(out var itemUid, out var item))
@@ -485,7 +492,10 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
         _hands.TryDrop(uid, item, checkActionBlocker: false);
         // Нулевой вектор броска TryThrow отвергает: заряд и реплику тратим только после успешного броска.
         if (!_throwing.TryThrow(item, new EntityCoordinates(target, Vector2.Zero), baseThrowSpeed: 8f, user: uid))
+        {
+            ReturnVirtualItem(uid, item);
             return false;
+        }
 
         if (_virtualItemQuery.TryComp(item, out var marker))
             marker.DeleteAt = _timing.CurTime + TimeSpan.FromSeconds(ThrownLifetimeSeconds);
@@ -644,59 +654,40 @@ public sealed partial class FishNpcVirtualStorageSystem : EntitySystem
                !prototypeId.Contains("Smoke", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void EnsureDefaultSlots(FishNpcVirtualStorageComponent storage)
+    private static bool NeedsHeldGear(FishNpcVirtualStorageComponent storage)
     {
-        if (storage.Slots.Count > 0)
+        foreach (var slot in storage.Slots)
+        {
+            if (slot.Kind is FishNpcVirtualItemKind.Medical or FishNpcVirtualItemKind.Shield
+                or FishNpcVirtualItemKind.Bola or FishNpcVirtualItemKind.Stun)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Возвращает виртуальный предмет владельцу, если бросок не состоялся.
+    /// </summary>
+    private void ReturnVirtualItem(EntityUid uid, EntityUid item)
+    {
+        if (!Exists(item))
             return;
 
-        storage.Slots.Add(new FishNpcVirtualSlot
+        if (_hands.IsHolding(uid, item))
+            return;
+
+        var container = _container.EnsureContainer<Container>(uid, FishNpcVirtualStorageComponent.ContainerId);
+        _allowVirtualMove = true;
+        try
         {
-            Kind = FishNpcVirtualItemKind.Ammo,
-            MaxCharges = 12,
-            RechargeSeconds = 3f,
-        });
-        storage.Slots.Add(new FishNpcVirtualSlot
+            if (!_container.TryGetContainingContainer(item, out var current) || current.Owner != uid)
+                _container.Insert(item, container, force: true);
+        }
+        finally
         {
-            Kind = FishNpcVirtualItemKind.Grenade,
-            Projectile = "BulletGrenadeShrapnel",
-            MaxCharges = 1,
-            RechargeSeconds = 180f,
-        });
-        storage.Slots.Add(new FishNpcVirtualSlot
-        {
-            Kind = FishNpcVirtualItemKind.Smoke,
-            Projectile = "BulletSmokeGrenadeQuick",
-            MaxCharges = 1,
-            RechargeSeconds = 120f,
-        });
-        storage.Slots.Add(new FishNpcVirtualSlot
-        {
-            Kind = FishNpcVirtualItemKind.Medical,
-            Item = "Gauze1",
-            MaxCharges = 2,
-            RechargeSeconds = 25f,
-        });
-        storage.Slots.Add(new FishNpcVirtualSlot
-        {
-            Kind = FishNpcVirtualItemKind.Shield,
-            Item = "RiotShield",
-            MaxCharges = 1,
-            RechargeSeconds = 40f,
-        });
-        storage.Slots.Add(new FishNpcVirtualSlot
-        {
-            Kind = FishNpcVirtualItemKind.Bola,
-            Item = "Bola",
-            MaxCharges = 1,
-            RechargeSeconds = 35f,
-        });
-        storage.Slots.Add(new FishNpcVirtualSlot
-        {
-            Kind = FishNpcVirtualItemKind.Stun,
-            Item = "Stunbaton",
-            MaxCharges = 3,
-            RechargeSeconds = 20f,
-        });
+            _allowVirtualMove = false;
+        }
     }
 
     private void CleanupSpentItems(EntityUid uid, FishNpcVirtualStorageComponent storage)

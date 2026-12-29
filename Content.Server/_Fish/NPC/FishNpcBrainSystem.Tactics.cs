@@ -256,13 +256,23 @@ public sealed partial class FishNpcBrainSystem
         Speak(uid, brain, "fish-npc-brain-drag");
     }
 
-    private bool TargetInSmoke(EntityUid uid, EntityUid target)
+    private bool TargetInSmoke(EntityUid uid, FishNpcBrainComponent brain, EntityUid target)
     {
+        var curTime = _timing.CurTime;
+        if (brain.CachedSmokeTarget == target && curTime < brain.NextSmokeCheck)
+            return brain.CachedTargetInSmoke;
+
+        brain.CachedSmokeTarget = target;
+        brain.NextSmokeCheck = curTime + TimeSpan.FromSeconds(GearCheckInterval);
         if (HasComp<SmokeAffectedComponent>(uid) || HasComp<SmokeAffectedComponent>(target))
+        {
+            brain.CachedTargetInSmoke = true;
             return true;
+        }
 
         // Дым мешает только когда он реально закрывает линию до цели.
-        return !HasLos(uid, target) && (HasComp<SmokeAffectedComponent>(uid) || NearbySmoke(uid));
+        brain.CachedTargetInSmoke = !HasLos(uid, target) && NearbySmoke(uid);
+        return brain.CachedTargetInSmoke;
     }
 
     private bool NearbySmoke(EntityUid uid)
@@ -293,7 +303,10 @@ public sealed partial class FishNpcBrainSystem
         {
             _hands.TryDrop((uid, null), bola, checkActionBlocker: false);
             if (!_throwing.TryThrow(bola, new EntityCoordinates(target, Vector2.Zero), baseThrowSpeed: 8f, user: uid))
+            {
+                _hands.TryPickupAnyHand(uid, bola, checkActionBlocker: false);
                 return;
+            }
 
             Speak(uid, brain, "fish-npc-brain-bola");
             return;

@@ -96,7 +96,8 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     private int _nextSquadId = 1;
     private TimeSpan _nextSquadTick;
 
-    private const float ThinkInterval = 0.2f;
+    private const float ThinkInterval = 5f;
+    private const float GearCheckInterval = 5f;
     private const int MaxTargetLosChecks = 12;
     private const float BlindMemorySeconds = 8f;
     private const CollisionGroup CoverMask =
@@ -171,6 +172,8 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
         var attacker = ResolveAttacker(origin);
         RememberAttacker(ent.Comp, attacker, _timing.CurTime);
+        // Урон должен сразу пересобрать режим, не дожидаясь следующего пятисекундного шага.
+        ent.Comp.NextThink = _timing.CurTime;
         if (_xformQuery.TryComp(attacker, out var attackerXform))
             ent.Comp.ThreatCoordinates = AnchorPoint(ent.Owner, _transform.GetMapCoordinates(attackerXform));
 
@@ -365,7 +368,6 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             ClearCombat(uid);
 
         brain.Mode = mode;
-        Dirty(uid, brain);
         SpeakAction(uid, brain, mode);
 
         if (mode is not (FishNpcMode.Suppress or FishNpcMode.HoldChoke))
@@ -378,7 +380,6 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             return;
 
         brain.Role = role;
-        Dirty(uid, brain);
     }
 
     private bool CanFightAtRange(EntityUid uid)
@@ -404,10 +405,15 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
     private void Execute(EntityUid uid, FishNpcBrainComponent brain, TransformComponent xform, float frameTime, TimeSpan curTime)
     {
-        TryReadyShield(uid, brain);
-        StowUnusedVirtualGear(uid, brain);
-        if (IsFireMode(brain.Mode) || brain.Mode == FishNpcMode.CqcMelee)
-            TryUseUtilityGear(uid, brain, curTime);
+        if (curTime >= brain.NextGearCheck)
+        {
+            brain.NextGearCheck = curTime + TimeSpan.FromSeconds(GearCheckInterval);
+            TryReadyShield(uid, brain);
+            StowUnusedVirtualGear(uid, brain);
+            if (IsFireMode(brain.Mode) || brain.Mode == FishNpcMode.CqcMelee)
+                TryUseUtilityGear(uid, brain, curTime);
+        }
+
         EnsureCombatHandFree(uid);
 
         switch (brain.Mode)

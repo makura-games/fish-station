@@ -227,11 +227,7 @@ public sealed partial class FishNpcBrainSystem
         if (!HasComp<BorgChassisComponent>(candidate))
             return false;
 
-        if (IsHostileFaction(npc, candidate))
-            return true;
-
-        // Некоторые шасси теряют фракцию, но продолжают убивать NPC.
-        return !_factionQuery.HasComp(candidate);
+        return IsHostileFaction(npc, candidate);
     }
 
     private bool IsHostileFaction(EntityUid npc, EntityUid other)

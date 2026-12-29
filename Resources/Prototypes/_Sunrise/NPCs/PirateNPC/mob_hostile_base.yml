@@ -263,6 +263,11 @@
     visionRadius: 30
     aggroVisionRadius: 35
   - type: FishNpcVirtualStorage
+    slots:
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
   # Fish-end
   - type: HTN
     rootTask:
@@ -291,6 +296,18 @@
     visionRadius: 30
     aggroVisionRadius: 35
   - type: FishNpcVirtualStorage
+    slots:
+    - kind: Ammo
+      maxCharges: 12
+      rechargeSeconds: 3
+    - kind: Smoke
+      projectile: BulletSmokeGrenadeQuick
+      maxCharges: 1
+      rechargeSeconds: 120
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
   # Fish-end
   - type: HTN
     rootTask:
@@ -321,6 +338,18 @@
     visionRadius: 28
     aggroVisionRadius: 35
   - type: FishNpcVirtualStorage
+    slots:
+    - kind: Ammo
+      maxCharges: 12
+      rechargeSeconds: 3
+    - kind: Smoke
+      projectile: BulletSmokeGrenadeQuick
+      maxCharges: 1
+      rechargeSeconds: 120
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
   - type: HTN
     rootTask:
        task: PirateSimpleHumanoidHostileCompound

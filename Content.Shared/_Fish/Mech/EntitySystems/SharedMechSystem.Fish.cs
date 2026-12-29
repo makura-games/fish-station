@@ -2,7 +2,9 @@ using Content.Shared.ActionBlocker;
 using Content.Shared.Interaction;
 using Content.Shared.Mech;
 using Content.Shared.Mech.Components;
+using Content.Shared.NPC.Systems;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.Vehicle;
 using Content.Shared.Vehicle.Components;
 using Content.Shared._Fish.Mech.Components;
 
@@ -11,6 +13,7 @@ namespace Content.Shared.Mech.EntitySystems;
 public abstract partial class SharedMechSystem
 {
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
+    [Dependency] private NpcFactionSystem _faction = default!;
 
     // Допуск пилотов, ручные взаимодействия и дополнительные действия мехов Fish.
     private void InitializeFish()
@@ -115,5 +118,19 @@ public abstract partial class SharedMechSystem
             return;
 
         _actions.AddAction(pilot, ref component.MechMassScannerActionEntity, action, mech);
+    }
+
+    /// <summary>
+    /// Мех получает фракцию пилота на время управления и теряет её после выхода.
+    /// </summary>
+    private void SyncFishMechFaction(Entity<MechComponent> ent, VehicleOperatorSetEvent args)
+    {
+        if (args.NewOperator is { } pilot)
+        {
+            _faction.CopyFactionsFrom(pilot, ent.Owner);
+            return;
+        }
+
+        _faction.ClearFactions(ent.Owner);
     }
 }

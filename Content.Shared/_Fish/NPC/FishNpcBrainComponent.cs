@@ -1,4 +1,3 @@
-using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Serialization;
 
@@ -7,26 +6,27 @@ namespace Content.Shared._Fish.NPC;
 /// <summary>
 /// Режимный мозг враждебного NPC: отряд, CQB/CQC, укрытия, слух и связь.
 /// Старый HTN остаётся на сущности и выключается, пока мозг активен.
+/// Состояние нужно только серверу, поэтому компонент не реплицируется.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent]
 public sealed partial class FishNpcBrainComponent : Component
 {
     /// <summary>
     /// Базовая доктрина до назначения роли в отряде.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField]
     public FishNpcDoctrine Doctrine = FishNpcDoctrine.Assault;
 
     /// <summary>
     /// Текущий боевой режим мозга.
     /// </summary>
-    [ViewVariables, AutoNetworkedField]
+    [ViewVariables]
     public FishNpcMode Mode = FishNpcMode.Idle;
 
     /// <summary>
     /// Роль бойца в отряде.
     /// </summary>
-    [ViewVariables, AutoNetworkedField]
+    [ViewVariables]
     public FishNpcSquadRole Role = FishNpcSquadRole.Rifleman;
 
     /// <summary>
@@ -88,6 +88,30 @@ public sealed partial class FishNpcBrainComponent : Component
     /// </summary>
     [ViewVariables]
     public TimeSpan NextThink;
+
+    /// <summary>
+    /// Когда снова проверять щит, утилиты и дым. Эти обходы дороже самого движения.
+    /// </summary>
+    [ViewVariables]
+    public TimeSpan NextGearCheck;
+
+    /// <summary>
+    /// Когда можно снова проверять, закрывает ли дым линию до цели.
+    /// </summary>
+    [ViewVariables]
+    public TimeSpan NextSmokeCheck;
+
+    /// <summary>
+    /// Цель, для которой посчитан <see cref="CachedTargetInSmoke"/>.
+    /// </summary>
+    [ViewVariables]
+    public EntityUid? CachedSmokeTarget;
+
+    /// <summary>
+    /// Кэшированный результат проверки дыма до текущей цели.
+    /// </summary>
+    [ViewVariables]
+    public bool CachedTargetInSmoke;
 
     /// <summary>
     /// Мозг сам выключил HTN, поэтому при снятии компонента планировщик нужно вернуть.
@@ -273,7 +297,7 @@ public sealed partial class FishNpcBrainComponent : Component
     /// Пауза между репликами NPC.
     /// </summary>
     [DataField]
-    public float SpeakCooldownSeconds = 3.5f;
+    public float SpeakCooldownSeconds = 60f;
 
     /// <summary>
     /// Отключать планировщик HTN, пока мозг активен. Сам компонент HTN остаётся.

@@ -8,6 +8,7 @@
   - type: FishNpcBrain
     doctrine: Assault
   - type: FishNpcVirtualStorage
+    slots: []
   # Fish-end
   - type: HTN
     rootTask:
@@ -32,6 +33,10 @@
   - type: FishNpcBrain
     doctrine: Defense
   - type: FishNpcVirtualStorage
+    slots:
+    - kind: Ammo
+      maxCharges: 12
+      rechargeSeconds: 3
   # Fish-end
   - type: HTN
     rootTask:
