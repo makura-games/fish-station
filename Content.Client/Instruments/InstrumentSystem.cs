@@ -377,10 +377,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         else
         {
             // if we haven't started or finished some sequence
-            // Fish-start: не создаём FluidSynth-рендерер на SystemReset/AllNotesOff и на неиграющем инструменте
-            // if (instrument.SequenceStartTick == 0)
-            if (CanFishSetupRendererFromMidiEvent(instrument, midiEv.MidiEvent))
-            // Fish-end
+            if (ShouldCreateRenderer(instrument, midiEv.MidiEvent)) // Sunrise edit - не создаём синтезатор ради служебных событий
             {
                 // we may have arrived late
                 SetupRenderer(uid, true, instrument);
