@@ -5,6 +5,8 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Item;
 using Content.Shared.Popups;
+using Content.Shared.Storage;
+using Robust.Shared.Containers;
 
 namespace Content.Shared._Fish.ItemSlots;
 
@@ -15,6 +17,7 @@ namespace Content.Shared._Fish.ItemSlots;
 public sealed partial class FishItemSlotReverseInsertSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private ItemSlotsSystem _itemSlots = default!;
@@ -37,17 +40,27 @@ public sealed partial class FishItemSlotReverseInsertSystem : EntitySystem
         if (!_actionBlocker.CanInteract(args.User, ent) || !_hands.IsHolding(args.User, args.Used, out _))
             return;
 
-        foreach (var slot in slots.Slots.Values)
-        {
-            if (!slot.InsertOnInteract || !_itemSlots.CanInsert(args.Used, slot, ent, args.User))
-                continue;
-
-            if (!_itemSlots.TryInsert(args.Used, slot, ent, args.User))
-                continue;
-
-            args.Handled = true;
-            _popup.PopupEntity(Loc.GetString("fish-slot-reverse-insert", ("item", ent.Owner), ("device", args.Used)), args.Used, args.User);
+        // Предмет можно забрать только из доступного хранилища, а не из чужого слота или с пола.
+        if (!_actionBlocker.CanPickup(args.User, ent) || !CanTakeFromStorage(ent))
             return;
-        }
+
+        if (!_itemSlots.TryInsertByPriority(args.Used, slots, ent, args.User))
+            return;
+
+        args.Handled = true;
+        _popup.PopupEntity(Loc.GetString("fish-slot-reverse-insert", ("item", ent.Owner), ("device", args.Used)), args.Used, args.User);
+    }
+
+    private bool CanTakeFromStorage(EntityUid item)
+    {
+        if (!_containers.TryGetContainingContainer((item, null, null), out var container))
+            return false;
+
+        if (!HasComp<StorageComponent>(container.Owner))
+            return false;
+
+        var ev = new StorageInteractAttemptEvent(true);
+        RaiseLocalEvent(container.Owner, ref ev);
+        return !ev.Cancelled;
     }
 }

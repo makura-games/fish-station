@@ -17,6 +17,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Kitchen;
 using Content.Shared.Kitchen.Components;
 using Content.Shared.Kitchen.EntitySystems;
+using Content.Shared.Lock;
 using Content.Shared.Materials;
 using Content.Shared.Power;
 using Content.Shared.Stacks;
@@ -550,6 +551,126 @@ public sealed class FishQolExpansionTest : GameTest
         {
             Assert.That(SEntMan.System<ItemSlotsSystem>().GetItemOrNull(flashlight, "cell_slot"), Is.EqualTo(cell));
             Assert.That(SEntMan.GetComponent<StorageComponent>(backpack).Container.ContainedEntities, Does.Not.Contain(cell));
+        });
+    }
+
+    /// <summary>
+    /// Батарейку с пола нельзя вставить в фонарик обратным кликом.
+    /// </summary>
+    [Test]
+    public async Task ReverseSlotInsert_IgnoresCellOutsideStorage()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid flashlight = default;
+        EntityUid cell = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            flashlight = SSpawnAtPosition("FlashlightLantern", map.GridCoords);
+            cell = SSpawnAtPosition("PowerCellMedium", map.GridCoords);
+
+            SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, flashlight);
+
+            var slots = SEntMan.System<ItemSlotsSystem>();
+            slots.TryEject(flashlight, "cell_slot", user, out var starting);
+            if (starting != null)
+                SEntMan.DeleteEntity(starting.Value);
+
+            var interact = new InteractUsingEvent(user, flashlight, cell, SEntMan.GetComponent<TransformComponent>(cell).Coordinates);
+            SEntMan.EventBus.RaiseLocalEvent(cell, interact);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<ItemSlotsSystem>().GetItemOrNull(flashlight, "cell_slot"), Is.Null);
+            Assert.That(SEntMan.Deleted(cell), Is.False);
+        });
+    }
+
+    /// <summary>
+    /// Из запертого хранилища батарейку нельзя выдернуть в фонарик.
+    /// </summary>
+    [Test]
+    public async Task ReverseSlotInsert_IgnoresLockedStorage()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid lockbox = default;
+        EntityUid flashlight = default;
+        EntityUid cell = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            lockbox = SSpawnAtPosition("Lockbox", map.GridCoords);
+            flashlight = SSpawnAtPosition("FlashlightLantern", map.GridCoords);
+            cell = SSpawnAtPosition("PowerCellMedium", map.GridCoords);
+
+            var locks = SEntMan.System<LockSystem>();
+            locks.Unlock(lockbox, user);
+            SEntMan.System<SharedStorageSystem>().Insert(lockbox, cell, out _, user: user);
+            locks.Lock(lockbox, user);
+
+            SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, flashlight);
+            var slots = SEntMan.System<ItemSlotsSystem>();
+            slots.TryEject(flashlight, "cell_slot", user, out var starting);
+            if (starting != null)
+                SEntMan.DeleteEntity(starting.Value);
+
+            var interact = new InteractUsingEvent(user, flashlight, cell, SEntMan.GetComponent<TransformComponent>(cell).Coordinates);
+            SEntMan.EventBus.RaiseLocalEvent(cell, interact);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<ItemSlotsSystem>().GetItemOrNull(flashlight, "cell_slot"), Is.Null);
+            Assert.That(SEntMan.GetComponent<StorageComponent>(lockbox).Container.ContainedEntities, Does.Contain(cell));
+        });
+    }
+
+    /// <summary>
+    /// Обесточенный процессор не принимает руду из сумки и не предсказывает вставку.
+    /// </summary>
+    [Test]
+    public async Task OreBagDump_RejectsUnpoweredProcessor()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid bag = default;
+        EntityUid processor = default;
+        EntityUid ore = default;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            AttachQolUser(user);
+            bag = SSpawnAtPosition("OreBag", map.GridCoords);
+            processor = SSpawnAtPosition("OreProcessor", map.GridCoords);
+            ore = SSpawnAtPosition("SteelOre1", map.GridCoords);
+
+            SEntMan.System<SharedStorageSystem>().Insert(bag, ore, out _, user: user);
+            Dump(bag, processor, user);
+        });
+
+        await RunUntilSynced();
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SharedMaterialStorageSystem>().GetMaterialAmount(processor, "RawIron"), Is.EqualTo(0));
+            Assert.That(SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities, Does.Contain(ore));
+        });
+
+        await Client.WaitAssertion(() =>
+        {
+            var clientProcessor = CEntMan.GetEntity(SEntMan.GetNetEntity(processor));
+            var clientOre = CEntMan.GetEntity(SEntMan.GetNetEntity(ore));
+            var clientBag = CEntMan.GetEntity(SEntMan.GetNetEntity(bag));
+            Assert.That(CEntMan.System<SharedMaterialStorageSystem>().GetMaterialAmount(clientProcessor, "RawIron"), Is.EqualTo(0));
+            Assert.That(CEntMan.GetComponent<StorageComponent>(clientBag).Container.ContainedEntities, Does.Contain(clientOre));
         });
     }
 

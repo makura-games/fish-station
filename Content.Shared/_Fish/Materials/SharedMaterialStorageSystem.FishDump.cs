@@ -103,6 +103,10 @@ public abstract partial class SharedMaterialStorageSystem
         if (_whitelistSystem.IsWhitelistFail(machine.Comp.Whitelist, toInsert) || HasComp<UnremoveableComponent>(toInsert))
             return false;
 
+        // Питание проверяется до полной вставки: иначе клиент предсказывает успех на обесточенной машине.
+        if (!HasMaterialInsertPower(machine))
+            return false;
+
         var count = _fishDumpStack.GetCount(toInsert);
         if (TryInsertMaterialEntity(user, toInsert, machine, machine.Comp, feedback: false))
         {
@@ -124,7 +128,7 @@ public abstract partial class SharedMaterialStorageSystem
             return false;
         }
 
-        if (fit >= count || !HasMaterialInsertPower(machine))
+        if (fit >= count)
             return false;
 
         // Частичная загрузка стека без спавна новой сущности, чтобы клиент и сервер совпали.
