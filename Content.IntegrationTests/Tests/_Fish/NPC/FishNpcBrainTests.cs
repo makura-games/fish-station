@@ -102,6 +102,17 @@ public sealed class FishNpcBrainTests : GameTest
 
         await server.WaitPost(() =>
         {
+            server.System<NpcFactionSystem>().AddFaction(pilot, NanotrasenFaction);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<NpcFactionSystem>().IsMember(mech, NanotrasenFaction), Is.True,
+                "Возврат фракции пилоту должен снова дать её меху до выхода");
+        });
+
+        await server.WaitPost(() =>
+        {
             var vehicles = server.System<Content.Shared.Vehicle.Systems.VehicleSystem>();
             left = entMan.TryGetComponent<Content.Shared.Vehicle.Components.VehicleComponent>(mech, out var vehicle) &&
                    vehicles.TryRemoveOperator((mech, vehicle));
