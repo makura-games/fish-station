@@ -61,3 +61,7 @@ ent-FishClothingOuterCoatInvestigativeOfficer = тренч офицера СК
 ent-FishClothingOuterCoatInvestigativeOfficerOpen = тренч офицера СК
     .desc = { ent-FishClothingOuterCoatInvestigativeOfficer.desc }
     .suffix = Fish, открытый
+
+ent-FishClothingOuterCoatEmpireSith = плащ ситхов
+    .desc = Этот плащ придаёт мощь, которая и не снилась вам. Вся сила в нём. Ситх не даст вам помешать Империи.
+    .suffix = Fish

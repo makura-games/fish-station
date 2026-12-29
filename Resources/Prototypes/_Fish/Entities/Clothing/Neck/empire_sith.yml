@@ -1,0 +1,11 @@
+- type: entity
+  parent: [ ClothingCloakBase, BaseMajorContraband ]
+  id: FishClothingNeckCloakEmpireSith
+  name: sith mantle
+  description: A long-worn elegant cloak. Now it looks like rags, and it literally is rags.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Neck/Cloaks/PalpatinOther.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Neck/Cloaks/PalpatinOther.rsi

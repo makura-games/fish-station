@@ -1,0 +1,59 @@
+- type: entity
+  parent: [ ClothingOuterArmorBase, ClothingOuterStorageBase, AllowSuitStorageClothing, BaseMajorContraband ]
+  id: FishClothingOuterCoatEmpireSith
+  name: sith cloak
+  description: This cloak grants power you could not even dream of. All the power is in it. A sith will not let you hinder the Empire.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/OuterClothing/Coats/PalpatinCloak.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/OuterClothing/Coats/PalpatinCloak.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.33
+        Slash: 0.37
+        Piercing: 0.48
+        Heat: 0.47
+        Radiation: 0.65
+        Caustic: 0.22
+  - type: StaminaResistance
+    damageCoefficient: 0.20
+  - type: Reflect
+    reflectProb: 0.95
+    reflects:
+    - Energy
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+        ents: []
+      cell_slot: !type:ContainerSlot
+      toggleable-clothing: !type:ContainerSlot
+  - type: PowerCellSlot
+    cellSlotId: cell_slot
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellSyndicate
+        whitelist:
+          tags:
+          - PowerCell
+  - type: EnergyDomeGenerator
+    damageEnergyDraw: 5
+    domePrototype: EnergyDomeSmallRed
+  - type: PowerCellDraw
+    drawRate: 0
+    useCharge: 0
+  - type: UseDelay
+    delay: 10.0
+  - type: ClothingSpeedModifier
+    walkModifier: 1.20
+    sprintModifier: 1.20
+  - type: Pierceable
+    level: Rock
+  - type: ToggleableClothing
+    clothingPrototype: FishClothingHeadHatEmpireSith
+    slot: head
+    verbText: toggle-clothing-verb-hood

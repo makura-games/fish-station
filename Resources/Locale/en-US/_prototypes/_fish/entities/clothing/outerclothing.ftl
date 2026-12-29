@@ -61,3 +61,7 @@ ent-FishClothingOuterCoatInvestigativeOfficer = investigative officer's trenchco
 ent-FishClothingOuterCoatInvestigativeOfficerOpen = investigative officer's trenchcoat
     .desc = { ent-FishClothingOuterCoatInvestigativeOfficer.desc }
     .suffix = Fish, opened
+
+ent-FishClothingOuterCoatEmpireSith = sith cloak
+    .desc = This cloak grants power you could not even dream of. All the power is in it. A sith will not let you hinder the Empire.
+    .suffix = Fish
