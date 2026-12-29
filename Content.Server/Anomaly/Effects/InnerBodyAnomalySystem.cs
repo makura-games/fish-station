@@ -3,6 +3,8 @@ using Content.Server.Chat.Managers;
 using Content.Server.Jittering;
 using Content.Server.Mind;
 using Content.Server.Stunnable;
+using Content.Shared._Fish.Ipc;
+using Content.Shared.Actions;
 using Content.Shared.Anomaly;
 using Content.Shared.Anomaly.Components;
 using Content.Shared.Anomaly.Effects;
@@ -15,6 +17,7 @@ using Content.Shared.Whitelist;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server.Anomaly.Effects;
 
@@ -31,8 +34,15 @@ public sealed partial class InnerBodyAnomalySystem : SharedInnerBodyAnomalySyste
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StunSystem _stun = default!;
+    // Fish-start: отдельная выдача импульса, чтобы не затирать чужой ActionGrant
+    [Dependency] private SharedActionsSystem _actions = default!;
+    // Fish-end
 
     private readonly Color _messageColor = Color.FromSrgb(new Color(201, 22, 94));
+
+    // Fish-start: прототип импульса из AnomalyInjectionBase
+    private static readonly EntProtoId PulseAction = "ActionAnomalyPulse";
+    // Fish-end
 
     public override void Initialize()
     {
@@ -91,7 +101,11 @@ public sealed partial class InnerBodyAnomalySystem : SharedInnerBodyAnomalySyste
 
         ent.Comp.Injected = true;
 
-        EntityManager.AddComponents(ent, injectedAnom.Components);
+        // Fish-start: не перезаписываем уже существующие компоненты, импульс выдаём отдельно
+        ApplyInjectionComponents(ent, injectedAnom);
+        GrantPulseAction(ent);
+        // Fish-end
+        // Fish-edit: было EntityManager.AddComponents(ent, injectedAnom.Components);
 
         _stun.TryUpdateParalyzeDuration(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration));
         _jitter.DoJitter(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration), true);
@@ -204,8 +218,11 @@ public sealed partial class InnerBodyAnomalySystem : SharedInnerBodyAnomalySyste
         if (!ent.Comp.Injected)
             return;
 
-        if (ProtoMan.Resolve(ent.Comp.InjectionProto, out var injectedAnom))
-            EntityManager.RemoveComponents(ent, injectedAnom.Components);
+        // Fish-start: снимаем только импульс и компоненты, которые аномалия добавила сама
+        RemovePulseAction(ent);
+        RemoveAddedComponents(ent);
+        // Fish-end
+        // Fish-edit: раньше снимался весь список инъекции, включая чужой ActionGrant
 
         _stun.TryUpdateParalyzeDuration(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration));
 
@@ -231,5 +248,82 @@ public sealed partial class InnerBodyAnomalySystem : SharedInnerBodyAnomalySyste
 
         ent.Comp.Injected = false;
         RemCompDeferred<AnomalyComponent>(ent);
+
+        // Fish-start: сообщаем, что аномалия уже сняла свои компоненты
+        var removedEv = new FishIpcAnomalyRemovedEvent();
+        RaiseLocalEvent(ent.Owner, ref removedEv);
+        // Fish-end
     }
+
+    // Fish-start: инъекция без перезаписи чужих компонентов
+    /// <summary>
+    /// Добавляет компоненты прототипа инъекции, только если такого компонента на носителе ещё нет.
+    /// ActionGrant не добавляется и не перезаписывается: импульс выдаётся отдельно.
+    /// </summary>
+    private void ApplyInjectionComponents(Entity<InnerBodyAnomalyComponent> ent, EntityPrototype injectedAnom)
+    {
+        ent.Comp.AddedComponents.Clear();
+        var actionGrantName = Factory.GetComponentName<ActionGrantComponent>();
+        var toAdd = new ComponentRegistry();
+
+        foreach (var (name, entry) in injectedAnom.Components)
+        {
+            if (name == actionGrantName)
+                continue;
+
+            if (!Factory.TryGetRegistration(name, out var registration))
+                continue;
+
+            if (HasComp(ent.Owner, registration.Type))
+                continue;
+
+            toAdd.Add(name, entry);
+            ent.Comp.AddedComponents.Add(name);
+        }
+
+        if (toAdd.Count > 0)
+            EntityManager.AddComponents(ent.Owner, toAdd, removeExisting: false);
+    }
+
+    /// <summary>
+    /// Выдаёт действие аномального импульса и запоминает его сущность.
+    /// </summary>
+    private void GrantPulseAction(Entity<InnerBodyAnomalyComponent> ent)
+    {
+        if (ent.Comp.PulseAction is { } existing && Exists(existing))
+            return;
+
+        EntityUid? action = null;
+        _actions.AddAction(ent.Owner, ref action, PulseAction);
+        ent.Comp.PulseAction = action;
+    }
+
+    /// <summary>
+    /// Снимает только действие импульса, выданное этой аномалией.
+    /// </summary>
+    private void RemovePulseAction(Entity<InnerBodyAnomalyComponent> ent)
+    {
+        if (ent.Comp.PulseAction is not { } action)
+            return;
+
+        _actions.RemoveAction(ent.Owner, action);
+        ent.Comp.PulseAction = null;
+    }
+
+    /// <summary>
+    /// Снимает только компоненты, которые аномалия добавила носителю.
+    /// </summary>
+    private void RemoveAddedComponents(Entity<InnerBodyAnomalyComponent> ent)
+    {
+        foreach (var name in ent.Comp.AddedComponents)
+        {
+            if (!Factory.TryGetRegistration(name, out var registration))
+                continue;
+
+            RemComp(ent.Owner, registration.Type);
+        }
+
+        ent.Comp.AddedComponents.Clear();
+    }
+    // Fish-end
 }
