@@ -90,8 +90,9 @@ public sealed partial class MagnetPickupSystem : EntitySystem
             // No space
             // Fish-start - полный контейнер сканируется только если у владельца есть звёздочки
             var fishHasSpace = _storage.HasSpace((uid, storage));
+            EntityUid? fishOwner = null;
             if (!fishHasSpace
-                && (!_fishItemPriority.TryGetPriorityOwner(uid, parentUid, out var fishOwner)
+                && (!_fishItemPriority.TryGetPriorityOwner(uid, parentUid, out fishOwner)
                     || !_fishItemPriority.HasAnyPriority(fishOwner.Value)))
                 continue;
             // Fish-end
@@ -122,13 +123,16 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                 var nearMap = _transform.GetMapCoordinates(near, xform: nearXform);
                 var nearCoords = _transform.ToCoordinates(moverCoords.EntityId, nearMap);
 
-                // Fish-start - без свободного места магнит берёт только приоритетные предметы владельца
-                if (!fishHasSpace && !_fishItemPriority.IsPriority(parentUid, near))
+                // Fish-start - без свободного места магнит берёт только приоритетные предметы владельца, а не родителя контейнера
+                if (!fishHasSpace && (fishOwner is not { } priorityOwner || !_fishItemPriority.IsPriority(priorityOwner, near)))
                     continue;
                 // Fish-end
 
-                if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound))
+                // Fish-start - вставка от владельца приоритета, чтобы вложенный магнит видел его звёздочки
+                var fishInsertUser = fishOwner ?? parentUid;
+                if (!_storage.Insert(uid, near, out var stacked, user: fishInsertUser, storageComp: storage, playSound: !playedSound))
                     continue;
+                // Fish-end
 
                 // Play pickup animation for either the stack entity or the original entity.
                 if (stacked != null)

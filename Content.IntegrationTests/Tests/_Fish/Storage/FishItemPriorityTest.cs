@@ -4,6 +4,7 @@ using Content.Shared._Fish.Storage;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Item;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Containers;
@@ -523,6 +524,38 @@ public sealed class FishItemPriorityTest : GameTest
             Assert.That(inserted, Is.False);
             Assert.That(countAfter, Is.EqualTo(countBefore));
             Assert.That(server.EntMan.EntityExists(incoming), Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Площадь предмета с включительными границами Box2i больше нуля даже для узкой формы.
+    /// </summary>
+    [Test]
+    public async Task ItemShape_InclusiveBoundsHavePositiveArea()
+    {
+        var server = Pair.Server;
+        var map = await Pair.CreateTestMap();
+        EntityUid crowbar = default;
+        var area = 0;
+
+        await server.WaitPost(() =>
+        {
+            crowbar = server.EntMan.SpawnEntity("Crowbar", map.GridCoords);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            var item = server.EntMan.GetComponent<ItemComponent>(crowbar);
+            var shape = server.EntMan.System<SharedItemSystem>().GetItemShape((crowbar, item));
+            var naive = 0;
+            foreach (var box in shape)
+            {
+                naive += box.Width * box.Height;
+            }
+
+            area = shape.GetArea();
+            Assert.That(naive, Is.EqualTo(0));
+            Assert.That(area, Is.GreaterThan(naive));
         });
     }
 

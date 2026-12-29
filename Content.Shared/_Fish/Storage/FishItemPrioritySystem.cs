@@ -5,6 +5,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
+using Content.Shared.Lock;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
@@ -26,6 +27,7 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedItemSystem _item = default!;
+    [Dependency] private LockSystem _lock = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -42,8 +44,9 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
 
     /// <summary>
     ///     Пользователь текущей вставки. Нужен <see cref="SharedStorageSystem.CanInsert"/>, куда user не передаётся.
+    ///     Стек возвращает внешнего пользователя после вложенной вставки.
     /// </summary>
-    private EntityUid? _insertUser;
+    private readonly Stack<EntityUid?> _insertUsers = new();
     private int _insertDepth;
 
     private readonly List<EntityUid> _evictionOrder = new();
@@ -106,9 +109,8 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
     /// </summary>
     public void BeginPriorityInsert(EntityUid? user)
     {
-        if (_insertDepth == 0 || user != null)
-            _insertUser = user ?? _insertUser;
-
+        var inherited = _insertUsers.Count > 0 ? _insertUsers.Peek() : null;
+        _insertUsers.Push(user ?? inherited);
         _insertDepth++;
     }
 
@@ -120,9 +122,11 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         if (_insertDepth > 0)
             _insertDepth--;
 
-        if (_insertDepth == 0)
-            _insertUser = null;
+        if (_insertUsers.Count > 0)
+            _insertUsers.Pop();
     }
+
+    private EntityUid? InsertUser => _insertUsers.Count > 0 ? _insertUsers.Peek() : null;
 
     /// <summary>
     ///     Помечен ли предмет звёздочкой у этого персонажа.
@@ -199,7 +203,7 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         StorageComponent storage,
         ItemComponent item)
     {
-        if (!TryGetPriorityOwner(storageUid, _insertUser, out var owner))
+        if (!TryGetPriorityOwner(storageUid, InsertUser, out var owner))
             return false;
 
         if (!IsPriority(owner.Value, insertEnt))
@@ -227,7 +231,7 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         if (storage.StoredItems.ContainsKey(insertEnt))
             return;
 
-        if (!TryGetPriorityOwner(storageUid, user ?? _insertUser, out var owner))
+        if (!TryGetPriorityOwner(storageUid, user ?? InsertUser, out var owner))
             return;
 
         if (!IsPriority(owner.Value, insertEnt))
@@ -239,7 +243,12 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         if (!TryBuildEvictionPlan(storageUid, insertEnt, storage, item, owner.Value, out var plan))
             return;
 
+        // Глубину ставим до снятия предметов: RestoreEvicted снова входит в Insert.
         _evicted.Clear();
+        _evictStorage = storageUid;
+        _evictOwner = owner;
+        _evictionDepth = _insertDepth == 0 ? 1 : _insertDepth;
+
         foreach (var candidate in plan)
         {
             if (!storage.StoredItems.TryGetValue(candidate, out var location))
@@ -260,12 +269,8 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         if (_evicted.Count == 0 || !_storage.TryGetAvailableGridSpace((storageUid, storage), (insertEnt, item), out _))
         {
             RestoreEvicted(storageUid, storage);
-            return;
+            ClearEviction();
         }
-
-        _evictStorage = storageUid;
-        _evictOwner = owner;
-        _evictionDepth = _insertDepth;
     }
 
     /// <summary>
@@ -273,7 +278,8 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
     /// </summary>
     public void FinishPriorityInsert(bool success)
     {
-        if (_evictionDepth == 0 || _evictionDepth != _insertDepth)
+        // Вложенный Insert не должен закрывать внешнее вытеснение.
+        if (_evictionDepth == 0 || _insertDepth > _evictionDepth)
             return;
 
         if (_evictStorage is not { } storageUid || !_storageQuery.TryComp(storageUid, out var storage))
@@ -394,13 +400,13 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
 
     private void RestoreEvicted(EntityUid storageUid, StorageComponent storage)
     {
-        foreach (var (evicted, location) in _evicted)
+        var pending = _evicted.ToArray();
+        _evicted.Clear();
+        foreach (var (evicted, location) in pending)
         {
             if (!_storage.InsertAt((storageUid, storage), (evicted, null), location, out _))
                 _storage.Insert(storageUid, evicted, out _, user: null, storage, playSound: false);
         }
-
-        _evicted.Clear();
     }
 
     private void ClearEviction()
@@ -450,13 +456,8 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
         if (!_itemQuery.TryComp(item, out var itemComp))
             return int.MaxValue;
 
-        var area = 0;
-        foreach (var box in _item.GetItemShape((item, itemComp)))
-        {
-            area += box.Width * box.Height;
-        }
-
-        return area;
+        // Box2i хранит границы включительно, площадь считает StorageHelper.GetArea.
+        return _item.GetItemShape((item, itemComp)).GetArea();
     }
 
     /// <summary>
@@ -497,13 +498,23 @@ public sealed partial class FishItemPrioritySystem : EntitySystem
             if (container.Owner == user)
                 return true;
 
-            // Предмет в открытом хранилище, которое носит или держит сам персонаж.
-            if (_storageQuery.HasComp(container.Owner) && IsHeldBy(user, container.Owner))
-                return true;
+            // Закрытое или запрещённое хранилище не считается открытым для смены приоритета.
+            if (_storageQuery.HasComp(container.Owner) && !CanAccessHeldStorage(container.Owner))
+                return false;
 
             current = container.Owner;
         }
 
         return false;
+    }
+
+    private bool CanAccessHeldStorage(EntityUid storage)
+    {
+        if (_lock.IsLocked(storage))
+            return false;
+
+        var ev = new StorageInteractAttemptEvent(true);
+        RaiseLocalEvent(storage, ref ev);
+        return !ev.Cancelled;
     }
 }

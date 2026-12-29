@@ -16,6 +16,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
     private readonly IEntityManager _entityManager;
     private readonly StorageUIController _storageController;
     private readonly IPlayerManager _player; // Fish-edit - владелец звёздочки приоритета
+    private readonly FishItemPrioritySystem _fishItemPriority; // Fish-edit - система приоритета для отрисовки звёздочки
 
     private readonly List<(Texture, Vector2)> _texturesPositions = new();
 
@@ -61,6 +62,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
         _entityManager = entityManager;
         _storageController = UserInterfaceManager.GetUIController<StorageUIController>();
         _player = IoCManager.Resolve<IPlayerManager>(); // Fish-edit - локальный игрок для звёздочки
+        _fishItemPriority = entityManager.System<FishItemPrioritySystem>(); // Fish-edit - кэш системы приоритета
 
         Entity = entity.Owner;
         Location = location;
@@ -249,7 +251,7 @@ public sealed class ItemGridPiece : Control, IEntityControl
         if (_player.LocalEntity is not { } local)
             return false;
 
-        return _entityManager.System<FishItemPrioritySystem>().IsPriority(local, Entity);
+        return _fishItemPriority.IsPriority(local, Entity);
     }
     // Fish-end
 
