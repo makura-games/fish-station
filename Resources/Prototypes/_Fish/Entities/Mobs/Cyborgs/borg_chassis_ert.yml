@@ -1,10 +1,8 @@
 - type: entity
-  id: FishBorgChassisErtHeavy
+  id: FishBaseBorgChassisERT
   parent: [BaseBorgChassisNotIonStormable, BaseBorgTransponder]
-  name: ERT heavy cyborg
-  suffix: Fish, Battery, Tools
+  abstract: true
   components:
-  - type: IonStormTarget
   - type: NpcFactionMember
     factions:
     - NanoTrasen
@@ -41,11 +39,42 @@
   - type: Access
     groups: [AllAccess]
     tags: [Borg, CentralCommand] # Borg - турели не должны стрелять по боргу
+  - type: AccessReader
+    access: [["CentralCommand"]]
   - type: PowerCellDraw
     drawRate: 0.5
   - type: NightVision
     enabled: false
     action: ActionToggleNightVision
+  - type: BorgChassis
+    maxModules: 4
+    moduleWhitelist:
+      tags:
+      - BorgModuleERT
+      - BorgModuleSecurity
+  - type: RandomMetadata
+    nameSegments: [NamesBorg]
+  - type: InnateItem
+    instantActions:
+    - PortableSurveillanceCameraMonitorUnpowered
+    - HandheldStationMapUnpowered
+    - HandheldEmergencyCrewMonitorBorg
+    - HandHeldMassScannerBorg
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellNanoTrasen
+  - type: StartingMindRole
+    mindRole: "MindRoleSiliconBrain"
+    silent: true
+
+- type: entity
+  id: FishBorgChassisErtHeavy
+  parent: FishBaseBorgChassisERT
+  name: ERT heavy cyborg
+  suffix: Fish, Battery, Tools
+  components:
   - type: Loadout
     prototypes: [ BorgArmorSiliconLoadoutMk2 ]
   - type: Sprite
@@ -72,32 +101,17 @@
       state: heavy
     name: ERT heavy cyborg
   - type: BorgChassis
-    maxModules: 4
-    moduleWhitelist:
-      tags:
-      - BorgModuleERT
-      - BorgModuleSecurity
     hasMindState: heavy_e
     noMindState: heavy_e_r
-  - type: AccessReader
-    access: [["CentralCommand"]]
   - type: PointLight
     color: "#5786ec"
     radius: 12
     energy: 8
   - type: TTS
     voice: Crysis2AICostume
-  - type: RandomMetadata
-    nameSegments: [NamesBorg]
   - type: MovementSpeedModifier
     baseWalkSpeed : 2
     baseSprintSpeed : 3
-  - type: InnateItem
-    instantActions:
-    - PortableSurveillanceCameraMonitorUnpowered
-    - HandheldStationMapUnpowered
-    - HandheldEmergencyCrewMonitorBorg
-    - HandHeldMassScannerBorg
   - type: MobThresholds
     thresholds:
       0: Alive
@@ -137,22 +151,44 @@
       - BorgERTModuleStandard
       - FishBorgHeavyCombatModuleERT
       - BorgToolModuleERT
-  - type: ItemSlots
-    slots:
-      cell_slot:
-        name: power-cell-slot-component-slot-name-default
-        startingItem: PowerCellNanoTrasen
-  - type: StartingMindRole
-    mindRole: "MindRoleSiliconBrain"
-    silent: true
 
 - type: entity
   id: FishBorgChassisMarsocReaper
-  parent: BorgChassisERT
+  parent: FishBaseBorgChassisERT
   name: MARSOC reaper cyborg
   description: A MARSOC reaper cyborg designed for special tasks where a human would be powerless.
   suffix: Fish, Battery, Tools
   components:
+  - type: GhostTakeoverAvailable
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 4.5
+  - type: Destructible
+    generateOverkillThreshold: false
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 75
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Machines/warning_buzzer.ogg
+          params:
+            volume: 5
+    - trigger:
+        !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:EmptyContainersBehaviour
+        containers:
+        - borg_brain
+        - borg_module
+        - cell_slot
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
   - type: MeleeWeapon
     altDisarm: false
     soundHit:
@@ -189,11 +225,6 @@
     - map: ["pocket1"]
     - map: ["pocket2"]
   - type: BorgChassis
-    maxModules: 4
-    moduleWhitelist:
-      tags:
-      - BorgModuleERT
-      - BorgModuleSecurity
     hasMindState: marsoc_reaper_e
     noMindState: marsoc_reaper_e_r
   - type: BorgTransponder
@@ -212,9 +243,16 @@
   - type: NameIdentifier
     group:
   - type: GhostRole
+    makeSentient: true
+    allowMovement: true
     name: ghost-role-information-marsoc-reaper-cyborg-name
     description: ghost-role-information-marsoc-description
     rules: ghost-role-information-silicon-rules
+    raffle:
+      settings: default
+    mindRoles:
+    - MindRoleGhostRoleSilicon
+    job: Borg # Fish-edit - проверка запрета профессии Borg для гостроли борга ОБР
   - type: DamageStateVisuals
     states:
       Alive:
@@ -223,8 +261,6 @@
         Base: marsoc_reaper_critical
       Dead:
         Base: marsoc_reaper
-  - type: AccessReader
-    access: [["CentralCommand"]]
   - type: PointLight
     color: "#9857ec"
     radius: 12
@@ -254,8 +290,6 @@
       collection: Footstep2CyborgLegs
       params:
         volume: -3
-  - type: RandomMetadata
-    nameSegments: [NamesBorg]
   - type: Pierceable
     level: Metal
   - type: Damageable
@@ -266,14 +300,6 @@
       - Boris
       borg_module:
       - BorgERTModuleStandard
-  - type: ItemSlots
-    slots:
-      cell_slot:
-        name: power-cell-slot-component-slot-name-default
-        startingItem: PowerCellNanoTrasen
-  - type: StartingMindRole
-    mindRole: "MindRoleSiliconBrain"
-    silent: true
 
 - type: startingGear
   id: FishMarsocReaperGear
@@ -286,4 +312,3 @@
     belt: ClothingBeltSecurityFilledERT
     neck: HandheldCamera
     suitstorage: WeaponSniperPulseCarbine
-
