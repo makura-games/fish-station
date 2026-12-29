@@ -10,6 +10,9 @@
     whitelist:
       components:
       - MobState
+    blacklist:
+      components:
+      - FishIpc
   - type: ZeusLightningImplant
 
 - type: entity
@@ -24,6 +27,9 @@
     whitelist:
       components:
       - MobState
+    blacklist:
+      components:
+      - FishIpc
   - type: ZeusLightningImplant
 
 - type: entity
@@ -38,4 +44,7 @@
     whitelist:
       components:
       - MobState
+    blacklist:
+      components:
+      - FishIpc
   - type: ZeusLightningImplant

@@ -1,11 +1,15 @@
 #nullable enable
 using Content.IntegrationTests.Fixtures;
+using Content.Server._Fish.Zeus;
 using Content.Server.Electrocution;
 using Content.Shared._Fish.Zeus;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Electrocution;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants;
 using Content.Shared.Implants.Components;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -37,14 +41,23 @@ public sealed class ZeusLightningImplantTest : GameTest
             "FishLightningZeusAnchor",
         ];
 
+        var spawned = new EntityUid[prototypes.Length];
         await Server.WaitPost(() =>
         {
-            foreach (var proto in prototypes)
-            {
-                var uid = SSpawnAtPosition(proto, map.GridCoords);
-                Assert.That(SEntMan.EntityExists(uid), Is.True, proto);
+            for (var i = 0; i < prototypes.Length; i++)
+                spawned[i] = SSpawnAtPosition(prototypes[i], map.GridCoords);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            for (var i = 0; i < prototypes.Length; i++)
+                Assert.That(SEntMan.EntityExists(spawned[i]), Is.True, prototypes[i]);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            foreach (var uid in spawned)
                 SEntMan.DeleteEntity(uid);
-            }
         });
     }
 
@@ -54,26 +67,61 @@ public sealed class ZeusLightningImplantTest : GameTest
         var map = await Pair.CreateTestMap();
         EntityUid user = default;
         EntityUid implant = default;
+        var pickedUp = false;
+        var handled = false;
 
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
             implant = SSpawnAtPosition("FishZeusLightningBurstImplant", map.GridCoords);
-            Assert.That(Server.System<Content.Shared.Hands.EntitySystems.SharedHandsSystem>()
-                .TryPickupAnyHand(user, implant), Is.True);
+            pickedUp = Server.System<SharedHandsSystem>().TryPickupAnyHand(user, implant);
 
             var use = new UseInHandEvent(user);
             SEntMan.EventBus.RaiseLocalEvent(implant, use);
-            Assert.That(use.Handled, Is.True);
+            handled = use.Handled;
         });
 
         await Server.WaitAssertion(() =>
         {
+            Assert.That(pickedUp, Is.True);
+            Assert.That(handled, Is.True);
             Assert.That(SEntMan.EntityExists(implant), Is.True);
             Assert.That(SEntMan.HasComponent<ImplantedComponent>(user), Is.True);
             Assert.That(SEntMan.HasComponent<ZeusElectricityImmunityComponent>(user), Is.True);
             var implanted = SEntMan.GetComponent<ImplantedComponent>(user);
             Assert.That(implanted.ImplantContainer.ContainedEntities, Does.Contain(implant));
+        });
+    }
+
+    [Test]
+    public async Task UseInHand_DoesNotImplantIpc()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid ipc = default;
+        EntityUid implant = default;
+        var pickedUp = false;
+        var handled = false;
+
+        await Server.WaitPost(() =>
+        {
+            ipc = SSpawnAtPosition("MobIpc", map.GridCoords);
+            implant = SSpawnAtPosition("FishZeusLightningBurstImplant", map.GridCoords);
+            pickedUp = Server.System<SharedHandsSystem>().TryPickupAnyHand(ipc, implant);
+
+            var use = new UseInHandEvent(ipc);
+            SEntMan.EventBus.RaiseLocalEvent(implant, use);
+            handled = use.Handled;
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(pickedUp, Is.True);
+            Assert.That(handled, Is.False);
+            Assert.That(SEntMan.EntityExists(implant), Is.True);
+            Assert.That(SEntMan.HasComponent<ZeusElectricityImmunityComponent>(ipc), Is.False);
+            Assert.That(Server.System<SharedHandsSystem>().IsHolding(ipc, implant), Is.True);
+            if (SEntMan.TryGetComponent(ipc, out ImplantedComponent? implanted))
+                Assert.That(implanted.ImplantContainer.ContainedEntities, Does.Not.Contain(implant));
         });
     }
 
@@ -84,6 +132,11 @@ public sealed class ZeusLightningImplantTest : GameTest
         EntityUid user = default;
         EntityUid burst = default;
         EntityUid bolt = default;
+        var immuneAfterInstall = false;
+        var blockedWhileImplanted = false;
+        var immuneAfterFirstRemoval = false;
+        var immuneAfterLastRemoval = true;
+        var shockedAfterLastRemoval = false;
 
         await Server.WaitPost(() =>
         {
@@ -95,24 +148,44 @@ public sealed class ZeusLightningImplantTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.HasComponent<ZeusElectricityImmunityComponent>(user), Is.True);
-            var electrocution = Server.System<ElectrocutionSystem>();
-            Assert.That(electrocution.TryDoElectrocution(user, null, 20, System.TimeSpan.FromSeconds(2), true), Is.False);
+            immuneAfterInstall = SEntMan.HasComponent<ZeusElectricityImmunityComponent>(user);
+        });
 
+        await Server.WaitPost(() =>
+        {
+            blockedWhileImplanted = !Server.System<ElectrocutionSystem>()
+                .TryDoElectrocution(user, null, 20, System.TimeSpan.FromSeconds(2), true);
             Server.System<SharedSubdermalImplantSystem>().ForceRemove(user, burst);
         });
 
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.HasComponent<ZeusElectricityImmunityComponent>(user), Is.True);
+            immuneAfterFirstRemoval = SEntMan.HasComponent<ZeusElectricityImmunityComponent>(user);
+        });
+
+        await Server.WaitPost(() =>
+        {
             Server.System<SharedSubdermalImplantSystem>().ForceRemove(user, bolt);
         });
 
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.HasComponent<ZeusElectricityImmunityComponent>(user), Is.False);
-            var electrocution = Server.System<ElectrocutionSystem>();
-            Assert.That(electrocution.TryDoElectrocution(user, null, 10, System.TimeSpan.FromSeconds(2), true), Is.True);
+            immuneAfterLastRemoval = SEntMan.HasComponent<ZeusElectricityImmunityComponent>(user);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            shockedAfterLastRemoval = Server.System<ElectrocutionSystem>()
+                .TryDoElectrocution(user, null, 10, System.TimeSpan.FromSeconds(2), true);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(immuneAfterInstall, Is.True);
+            Assert.That(blockedWhileImplanted, Is.True);
+            Assert.That(immuneAfterFirstRemoval, Is.True);
+            Assert.That(immuneAfterLastRemoval, Is.False);
+            Assert.That(shockedAfterLastRemoval, Is.True);
         });
     }
 
@@ -120,25 +193,70 @@ public sealed class ZeusLightningImplantTest : GameTest
     public async Task ZeusLightning_IgnoresInsulatedGloves()
     {
         var map = await Pair.CreateTestMap();
+        EntityUid insulatedUser = default;
+        EntityUid controlUser = default;
+        EntityUid zeusLightning = default;
+        EntityUid normalLightning = default;
+        var zeusShocked = false;
+        var normalShocked = true;
+        float zeusShockDamage = 0f;
+
+        await Server.WaitPost(() =>
+        {
+            insulatedUser = SSpawnAtPosition("MobHuman", map.GridCoords);
+            controlUser = SSpawnAtPosition("MobHuman", map.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
+            var glovesA = SSpawn("ClothingHandsGlovesColorYellow");
+            var glovesB = SSpawn("ClothingHandsGlovesColorYellow");
+            Assert.That(Server.System<InventorySystem>().TryEquip(insulatedUser, glovesA, "gloves", force: true), Is.True);
+            Assert.That(Server.System<InventorySystem>().TryEquip(controlUser, glovesB, "gloves", force: true), Is.True);
+
+            zeusLightning = SSpawnAtPosition("FishLightningZeus", map.GridCoords);
+            normalLightning = SSpawnAtPosition("Lightning", map.GridCoords);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var electrocution = Server.System<ElectrocutionSystem>();
+            zeusShocked = electrocution.TryDoElectrifiedAct(zeusLightning, insulatedUser);
+            normalShocked = electrocution.TryDoElectrifiedAct(normalLightning, controlUser);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var damage = Server.System<DamageableSystem>().GetAllDamage(insulatedUser);
+            zeusShockDamage = damage.DamageDict.TryGetValue("Shock", out var shock) ? shock.Float() : 0f;
+            Assert.That(zeusShocked, Is.True);
+            Assert.That(zeusShockDamage, Is.GreaterThan(0f));
+            Assert.That(normalShocked, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task Strike_HitsOccludingTarget_AndRejectsZeroDistance()
+    {
+        var map = await Pair.CreateTestMap();
         EntityUid user = default;
-        EntityUid gloves = default;
-        EntityUid lightning = default;
+        EntityUid wall = default;
+        var hitWall = false;
+        var zeroDistance = true;
 
         await Server.WaitPost(() =>
         {
             user = SSpawnAtPosition("MobHuman", map.GridCoords);
-            gloves = SSpawnAtPosition("ClothingHandsGlovesColorYellow", map.GridCoords);
-            Assert.That(Server.System<Content.Shared.Inventory.InventorySystem>()
-                .TryEquip(user, gloves, "gloves", force: true), Is.True);
+            wall = SSpawnAtPosition("WallSolid", map.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
+        });
 
-            lightning = SSpawnAtPosition("FishLightningZeus", map.GridCoords);
-            var electrified = SEntMan.GetComponent<ElectrifiedComponent>(lightning);
-            Assert.That(electrified.IgnoreInsulation, Is.True);
-            Assert.That(electrified.IgnoreResistances, Is.True);
+        await Server.WaitPost(() =>
+        {
+            var zeus = Server.System<ZeusLightningSystem>();
+            hitWall = zeus.TryStrikeAt(user, SEntMan.GetComponent<TransformComponent>(wall).Coordinates, wall, 8f);
+            zeroDistance = zeus.TryStrikeAt(user, SEntMan.GetComponent<TransformComponent>(user).Coordinates, null, 8f);
+        });
 
-            var electrocution = Server.System<ElectrocutionSystem>();
-            Assert.That(electrocution.TryDoElectrocution(user, lightning, 15, System.TimeSpan.FromSeconds(2), true,
-                ignoreInsulation: true, ignoreResistances: true), Is.True);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(hitWall, Is.True);
+            Assert.That(zeroDistance, Is.False);
         });
     }
 }

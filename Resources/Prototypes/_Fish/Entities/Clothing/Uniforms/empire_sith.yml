@@ -1,5 +1,5 @@
 - type: entity
-  parent: [ ClothingUniformBase, ClothingUniformFoldableBase, BaseMajorContraband ]
+  parent: [ ClothingUniformBase, BaseMajorContraband ]
   id: FishClothingUniformJumpsuitEmpireSith
   name: sith jumpsuit
   description: A strict black jumpsuit that every cool guy needs.

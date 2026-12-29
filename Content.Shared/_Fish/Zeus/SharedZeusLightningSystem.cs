@@ -6,6 +6,7 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
 using Content.Shared.Whitelist;
+using Robust.Shared.Containers;
 using Robust.Shared.Network;
 
 namespace Content.Shared._Fish.Zeus;
@@ -16,9 +17,9 @@ namespace Content.Shared._Fish.Zeus;
 public sealed partial class SharedZeusLightningSystem : EntitySystem
 {
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
-    [Dependency] private SharedSubdermalImplantSystem _implants = default!;
     [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
@@ -40,6 +41,25 @@ public sealed partial class SharedZeusLightningSystem : EntitySystem
             args.Handled = true;
     }
 
+    private void OnImplanted(Entity<ZeusLightningImplantComponent> ent, ref ImplantImplantedEvent args)
+    {
+        EnsureComp<ZeusElectricityImmunityComponent>(args.Implanted);
+    }
+
+    private void OnRemoved(Entity<ZeusLightningImplantComponent> ent, ref ImplantRemovedEvent args)
+    {
+        if (TerminatingOrDeleted(args.Implanted))
+            return;
+
+        if (!HasAnyZeusImplant(args.Implanted, ent.Owner))
+            RemComp<ZeusElectricityImmunityComponent>(args.Implanted);
+    }
+
+    private void OnImmuneElectrocution(Entity<ZeusElectricityImmunityComponent> ent, ref ElectrocutionAttemptEvent args)
+    {
+        args.Cancel();
+    }
+
     /// <summary>
     /// Пытается мгновенно вживить имплант Зевса в пользователя.
     /// </summary>
@@ -55,7 +75,26 @@ public sealed partial class SharedZeusLightningSystem : EntitySystem
         if (!TryComp<SubdermalImplantComponent>(implant, out var subdermal))
             return false;
 
-        _implants.ForceImplant(user, (implant.Owner, subdermal));
+        var implantedComp = EnsureComp<ImplantedComponent>(user);
+        subdermal.ImplantedEntity = user;
+        Dirty(implant.Owner, subdermal);
+
+        if (!_container.Insert(implant.Owner, implantedComp.ImplantContainer))
+        {
+            subdermal.ImplantedEntity = null;
+            Dirty(implant.Owner, subdermal);
+            _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-insert"), user, user);
+            return false;
+        }
+
+        if (!implantedComp.ImplantContainer.Contains(implant.Owner))
+        {
+            subdermal.ImplantedEntity = null;
+            Dirty(implant.Owner, subdermal);
+            _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-insert"), user, user);
+            return false;
+        }
+
         _popup.PopupEntity(Loc.GetString("fish-zeus-implant-success"), user, user);
         return true;
     }
@@ -79,21 +118,22 @@ public sealed partial class SharedZeusLightningSystem : EntitySystem
             return false;
         }
 
-        if (TryComp<SubdermalImplantComponent>(implant, out var subdermal))
+        if (TryComp<SubdermalImplantComponent>(implant, out var subdermal) &&
+            !_whitelist.CheckBoth(user, subdermal.Blacklist, subdermal.Whitelist))
         {
-            if (subdermal.Whitelist != null && !_whitelist.IsValid(subdermal.Whitelist, user))
-            {
-                if (!quiet)
-                    _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-whitelist"), user, user);
-                return false;
-            }
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-whitelist"), user, user);
+            return false;
+        }
 
-            if (subdermal.Blacklist != null && _whitelist.IsValid(subdermal.Blacklist, user))
-            {
-                if (!quiet)
-                    _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-whitelist"), user, user);
-                return false;
-            }
+        // Та же отменяемая проверка, что у обычного имплантера: КПБ запрещает установку.
+        var attempt = new AddImplantAttemptEvent(user, user, implant.Owner, implant.Owner);
+        RaiseLocalEvent(user, attempt);
+        if (attempt.Cancelled)
+        {
+            if (!quiet)
+                _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-whitelist"), user, user);
+            return false;
         }
 
         if (HasSameImplant(user, implant.Owner))
@@ -104,25 +144,6 @@ public sealed partial class SharedZeusLightningSystem : EntitySystem
         }
 
         return true;
-    }
-
-    private void OnImplanted(Entity<ZeusLightningImplantComponent> ent, ref ImplantImplantedEvent args)
-    {
-        EnsureComp<ZeusElectricityImmunityComponent>(args.Implanted);
-    }
-
-    private void OnRemoved(Entity<ZeusLightningImplantComponent> ent, ref ImplantRemovedEvent args)
-    {
-        if (TerminatingOrDeleted(args.Implanted))
-            return;
-
-        if (!HasAnyZeusImplant(args.Implanted, ent.Owner))
-            RemComp<ZeusElectricityImmunityComponent>(args.Implanted);
-    }
-
-    private void OnImmuneElectrocution(Entity<ZeusElectricityImmunityComponent> ent, ref ElectrocutionAttemptEvent args)
-    {
-        args.Cancel();
     }
 
     private bool HasSameImplant(EntityUid user, EntityUid implant)

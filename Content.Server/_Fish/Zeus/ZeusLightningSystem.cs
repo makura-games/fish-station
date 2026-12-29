@@ -103,19 +103,51 @@ public sealed partial class ZeusLightningSystem : EntitySystem
         if (!CanStrike(user))
             return false;
 
-        if (!_interaction.InRangeUnobstructed(user, coordinates, range))
-            return false;
-
         if (entity is { } target && target != user && Exists(target))
         {
+            // Цель не должна считаться препятствием для луча видимости.
+            if (!_interaction.InRangeUnobstructed(user, coordinates, range, predicate: uid => uid == target))
+                return false;
+
+            if (!HasBeamDistance(user, target))
+                return false;
+
             _lightning.ShootLightning(user, target, LightningPrototype);
             return true;
         }
+
+        if (!_interaction.InRangeUnobstructed(user, coordinates, range))
+            return false;
+
+        if (!HasBeamDistance(user, coordinates))
+            return false;
 
         var anchor = Spawn(AnchorPrototype, coordinates);
         EnsureComp<TimedDespawnComponent>(anchor).Lifetime = 3.5f;
         _lightning.ShootLightning(user, anchor, LightningPrototype);
         return true;
+    }
+
+    /// <summary>
+    /// Луч не создаётся при нулевом расстоянии между источником и целью.
+    /// </summary>
+    private bool HasBeamDistance(EntityUid user, EntityUid target)
+    {
+        var userPos = _transform.GetMapCoordinates(user);
+        var targetPos = _transform.GetMapCoordinates(target);
+        return userPos.MapId == targetPos.MapId &&
+               (targetPos.Position - userPos.Position).LengthSquared() > 0f;
+    }
+
+    /// <summary>
+    /// Луч не создаётся при нулевом расстоянии между источником и точкой.
+    /// </summary>
+    private bool HasBeamDistance(EntityUid user, EntityCoordinates coordinates)
+    {
+        var userPos = _transform.GetMapCoordinates(user);
+        var targetPos = _transform.ToMapCoordinates(coordinates);
+        return userPos.MapId == targetPos.MapId &&
+               (targetPos.Position - userPos.Position).LengthSquared() > 0f;
     }
 
     /// <summary>
