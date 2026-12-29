@@ -3,7 +3,6 @@ using Content.Shared._Fish.ObrNadzor; // Fish-edit: оператор надзо�
 using Content.Shared._Sunrise.TTS;
 using Content.Shared.Implants.Components;
 using Content.Shared.Clothing;
-using Content.Shared.Inventory; // Fish-edit - доступ к слотам экипировки для проверки надетой маски
 using Content.Shared.VoiceMask;
 using Content.Shared.Silicons.StationAi;
 
@@ -12,8 +11,6 @@ namespace Content.Server.VoiceMask;
 
 public partial class VoiceMaskSystem
 {
-    [Dependency] private InventorySystem _inventory = default!; // Fish-edit - проверка активности надетой маски голоса
-
     private void InitializeSunriseVoiceMask()
     {
         SubscribeLocalEvent<TTSComponent, TransformSpeakerVoiceEvent>(OnSpeakerVoiceTransform);
@@ -45,13 +42,7 @@ public partial class VoiceMaskSystem
 
     private void OnSpeakerVoiceTransform(EntityUid uid, TTSComponent component, TransformSpeakerVoiceEvent args)
     {
-        // Fish-start - поддержка смены TTS-голоса для врождённой маски и учёт активности надетой маски
-        if (TryComp<VoiceMaskComponent>(uid, out var innateMask) && innateMask.IsInnate && innateMask.Active)
-            args.VoiceId = innateMask.VoiceId;
-
-        if (TryGetActiveWornVoiceMaskVoiceId(uid, out var wornVoiceId))
-            args.VoiceId = wornVoiceId;
-        // Fish-end
+        ApplyVoiceMaskTtsFish(uid, args); // Fish-edit - поддержка TTS для врождённой и активной надетой маски голоса
 
         // Голосовой имплант находится в отдельном контейнере и не получает TTS-событие через общий implant relay.
         if (!_container.TryGetContainer(uid, ImplanterComponent.ImplantSlotId, out var implantContainer))
@@ -83,52 +74,10 @@ public partial class VoiceMaskSystem
 
         component.VoiceId = message.Voice;
 
-        // Fish-start - не перезаписываем голос надетой маски при смене врождённого или имплантированного голоса
-        if (!component.IsInnate
-            && !HasComp<SubdermalImplantComponent>(uid)
-            && TryComp<VoiceMaskerComponent>(message.Actor, out var maskerComponent))
-        {
-            maskerComponent.VoiceId = message.Voice;
-        }
-        // Fish-end
+        TryUpdateWornVoiceMaskerFish(uid, component, message.Actor, message.Voice); // Fish-edit - не перезаписываем голос надетой маски при смене врождённого или имплантированного голоса
 
         _popupSystem.PopupEntity(Loc.GetString("voice-mask-voice-popup-success"), uid);
 
         UpdateUI((uid, component));
     }
-
-    // Fish-start - получаем голос активной надетой маски, чтобы выключенная маска не перекрывала врождённый голос
-    private bool TryGetActiveWornVoiceMaskVoiceId(EntityUid uid, out string voiceId)
-    {
-        voiceId = string.Empty;
-        if (!TryComp<VoiceMaskerComponent>(uid, out var maskerComponent))
-            return false;
-
-        if (!_inventory.TryGetContainerSlotEnumerator(uid, out var enumerator))
-        {
-            voiceId = maskerComponent.VoiceId;
-            return true;
-        }
-
-        var hasWornMask = false;
-        while (enumerator.NextItem(out var item))
-        {
-            if (!TryComp<VoiceMaskComponent>(item, out var wornMask))
-                continue;
-
-            hasWornMask = true;
-            if (wornMask.Active)
-            {
-                voiceId = wornMask.VoiceId;
-                return true;
-            }
-        }
-
-        if (hasWornMask)
-            return false;
-
-        voiceId = maskerComponent.VoiceId;
-        return true;
-    }
-    // Fish-end
 }

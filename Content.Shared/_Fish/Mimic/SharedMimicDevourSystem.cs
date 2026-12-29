@@ -1,16 +1,19 @@
 using Content.Shared.Devour;
+using Content.Shared.Devour.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
+using Robust.Shared.Containers;
 
 namespace Content.Shared._Fish.Mimic;
 
 /// <summary>
-/// Ограничивает способность пожирания мимиков только мёртвыми целями (трупами),
-/// чтобы мимик не проглатывал живых игроков в критическом состоянии.
+/// Ограничивает способность пожирания мимиков только мёртвыми целями (трупами) вне желудка,
+/// чтобы мимик не проглатывал живых игроков в критическом состоянии и не лечился повторно уже проглоченным трупом.
 /// </summary>
 public sealed partial class SharedMimicDevourSystem : EntitySystem
 {
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
 
@@ -43,12 +46,18 @@ public sealed partial class SharedMimicDevourSystem : EntitySystem
     }
 
     /// <summary>
-    /// Проверяет, допустимо ли мимику пожирать указанную цель: живые и критические существа отклоняются.
+    /// Проверяет, допустимо ли мимику пожирать указанную цель: живые, критические и уже находящиеся в желудке существа отклоняются.
     /// </summary>
     public bool CanDevourTarget(Entity<MimicComponent?> ent, EntityUid target, bool quiet = false)
     {
         if (!Resolve(ent, ref ent.Comp, false))
             return true;
+
+        if (_container.TryGetContainer(ent.Owner, DevourerComponent.StomachContainerId, out var stomach)
+            && stomach.Contains(target))
+        {
+            return false;
+        }
 
         if (!_mobStateQuery.TryComp(target, out var targetState)
             || targetState.CurrentState == MobState.Dead)

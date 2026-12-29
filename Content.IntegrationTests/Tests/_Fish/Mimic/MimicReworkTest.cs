@@ -544,6 +544,8 @@ public sealed class MimicReworkTest
         bool hasDoAfterOnDead = false;
         bool victimInStomachAfterDevour = false;
         bool victimDeletedAfterDevour = true;
+        bool repeatDevourHandled = false;
+        bool hasDoAfterOnRepeatDevour = true;
         bool victimReleasedAfterGib = false;
 
         await server.WaitPost(() =>
@@ -610,6 +612,13 @@ public sealed class MimicReworkTest
             victimInStomachAfterDevour = containers.TryGetContainer(devourMimic, DevourerComponent.StomachContainerId, out var stomach)
                 && stomach.Contains(victim);
 
+            // Повторное пожирание уже находящегося в желудке трупа должно отклоняться без запуска DoAfter.
+            var repeatDevourEv = new DevourActionEvent { Performer = devourMimic, Target = victim };
+            entMan.EventBus.RaiseLocalEvent(devourMimic, repeatDevourEv);
+            repeatDevourHandled = repeatDevourEv.Handled;
+            hasDoAfterOnRepeatDevour = entMan.TryGetComponent<DoAfterComponent>(devourMimic, out var repeatDoAfterComp)
+                && repeatDoAfterComp.DoAfters.Count > 0;
+
             gibbing.Gib(devourMimic);
             victimReleasedAfterGib = !entMan.Deleted(victim)
                 && (stomach == null || !stomach.Contains(victim));
@@ -628,6 +637,8 @@ public sealed class MimicReworkTest
                 Assert.That(hasDoAfterOnDead, Is.True);
                 Assert.That(victimDeletedAfterDevour, Is.False);
                 Assert.That(victimInStomachAfterDevour, Is.True);
+                Assert.That(repeatDevourHandled, Is.True);
+                Assert.That(hasDoAfterOnRepeatDevour, Is.False);
                 Assert.That(victimReleasedAfterGib, Is.True);
             });
         });
@@ -750,7 +761,9 @@ public sealed class MimicReworkTest
         var entMan = server.ResolveDependency<IEntityManager>();
 
         MapId mapId = default;
+        bool pocketEquipped = false;
         string voiceWithInactiveWornMask = string.Empty;
+        string voiceWithActivePocketMask = string.Empty;
         string voiceWithActiveWornMask = string.Empty;
         string wornMaskerVoiceAfterInnateChange = string.Empty;
 
@@ -763,6 +776,9 @@ public sealed class MimicReworkTest
             var coords = new MapCoordinates(0, 0, mapId);
 
             var human = entMan.SpawnEntity("MobHuman", coords);
+            var jumpsuit = entMan.SpawnEntity("ClothingUniformJumpsuitColorGrey", coords);
+            inventory.TryEquip(human, jumpsuit, "jumpsuit", silent: true, force: true);
+
             var innateMask = entMan.EnsureComponent<VoiceMaskComponent>(human);
             innateMask.IsInnate = true;
             innateMask.Active = true;
@@ -781,6 +797,17 @@ public sealed class MimicReworkTest
             entMan.EventBus.RaiseLocalEvent(human, inactiveEv);
             voiceWithInactiveWornMask = inactiveEv.VoiceId.Id;
 
+            // Активная маска в кармане не должна перекрывать врождённый голос, пока надетая маска выключена.
+            var pocketMask = entMan.SpawnEntity("ClothingMaskGasVoiceChameleon", coords);
+            var pocketMaskComp = entMan.GetComponent<VoiceMaskComponent>(pocketMask);
+            pocketMaskComp.Active = true;
+            pocketMaskComp.VoiceId = "Voljin";
+            pocketEquipped = inventory.TryEquip(human, pocketMask, "pocket1", silent: true, force: true);
+
+            var pocketEv = new TransformSpeakerVoiceEvent(human, "Default");
+            entMan.EventBus.RaiseLocalEvent(human, pocketEv);
+            voiceWithActivePocketMask = pocketEv.VoiceId.Id;
+
             // При включении надетой маски должен использоваться её собственный голос, не перезаписанный врождённым.
             entMan.EventBus.RaiseLocalEvent(maskItem, new VoiceMaskToggleMessage { Actor = human });
             var activeEv = new TransformSpeakerVoiceEvent(human, "Default");
@@ -794,6 +821,8 @@ public sealed class MimicReworkTest
             {
                 Assert.That(wornMaskerVoiceAfterInnateChange, Is.EqualTo("Voljin"));
                 Assert.That(voiceWithInactiveWornMask, Is.EqualTo("Charlotte"));
+                Assert.That(pocketEquipped, Is.True);
+                Assert.That(voiceWithActivePocketMask, Is.EqualTo("Charlotte"));
                 Assert.That(voiceWithActiveWornMask, Is.EqualTo("Voljin"));
             });
         });
