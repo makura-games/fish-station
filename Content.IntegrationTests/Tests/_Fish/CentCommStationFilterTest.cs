@@ -280,10 +280,15 @@ public sealed class CentCommStationFilterTest
             // с пеной давали hang/OOM (~6 мин, dump ~8.9GB).
             MapId centcommMapId = MapId.Nullspace;
             var smokeBefore = 0;
-            await server.WaitAssertion(() =>
+            EntityUid centcommGrid = default;
+            EntityUid ordinaryStation = default;
+            EntityUid vent = default;
+            EntityUid rule = default;
+            var ruleStarted = false;
+            var ruleActive = false;
+            await server.WaitPost(() =>
             {
-                var (_, ordinaryStation, centcommGrid, _, mapId) = GetStations(entityManager, stationSystem);
-                centcommMapId = mapId;
+                (_, ordinaryStation, centcommGrid, _, centcommMapId) = GetStations(entityManager, stationSystem);
                 SetOnlyEventEligibleStation(entityManager, stationSystem, ordinaryStation);
 
                 // Только грид ЦК остаётся членом eligible-станции: обычные венты
@@ -296,25 +301,31 @@ public sealed class CentCommStationFilterTest
 
                 SetStationMember(entityManager, centcommGrid, ordinaryStation);
 
-                var vent = entityManager.SpawnEntity(null, new EntityCoordinates(centcommGrid, Vector2.Zero));
+                vent = entityManager.SpawnEntity(null, new EntityCoordinates(centcommGrid, Vector2.Zero));
                 entityManager.EnsureComponent<GasVentPumpComponent>(vent);
-                var transform = entityManager.GetComponent<TransformComponent>(vent);
-                Assert.That(transform.GridUid, Is.EqualTo(centcommGrid));
-                Assert.That(transform.MapID, Is.EqualTo(centcommMapId));
-                Assert.That(server.System<FishCentcommCheckSystem>().IsOnCentcomm(vent), Is.True);
-                Assert.That(entityManager.GetComponent<StationMemberComponent>(centcommGrid).Station,
-                    Is.EqualTo(ordinaryStation));
 
                 smokeBefore = CountSmokeOnMap(entityManager, centcommMapId);
-                var rule = ticker.AddGameRule(VentClogRule);
+                rule = ticker.AddGameRule(VentClogRule);
                 var gameRule = entityManager.GetComponent<GameRuleComponent>(rule);
                 gameRule.Delay = null;
                 var random = server.ResolveDependency<IRobustRandom>();
                 // Одна eligible-станция → TryGetRandomStation делает Next(1); seed гарантирует Prob,
                 // чтобы при поломке IsOnCentcomm пена появилась на ЦК и тест упал, а не прошёл flaky.
                 random.SetSeed(FindVentClogSpawnSeed(random, stationCount: 1));
-                Assert.That(ticker.StartGameRule(rule, gameRule), Is.True);
-                Assert.That(entityManager.HasComponent<ActiveGameRuleComponent>(rule), Is.True,
+                ruleStarted = ticker.StartGameRule(rule, gameRule);
+                ruleActive = entityManager.HasComponent<ActiveGameRuleComponent>(rule);
+            });
+
+            await server.WaitAssertion(() =>
+            {
+                var transform = entityManager.GetComponent<TransformComponent>(vent);
+                Assert.That(transform.GridUid, Is.EqualTo(centcommGrid));
+                Assert.That(transform.MapID, Is.EqualTo(centcommMapId));
+                Assert.That(server.System<FishCentcommCheckSystem>().IsOnCentcomm(vent), Is.True);
+                Assert.That(entityManager.GetComponent<StationMemberComponent>(centcommGrid).Station,
+                    Is.EqualTo(ordinaryStation));
+                Assert.That(ruleStarted, Is.True);
+                Assert.That(ruleActive, Is.True,
                     "The rule must start immediately so its Started handler is exercised.");
             });
 

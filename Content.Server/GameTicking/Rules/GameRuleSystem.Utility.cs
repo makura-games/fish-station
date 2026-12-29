@@ -89,7 +89,7 @@ public abstract partial class GameRuleSystem<T> where T: IComponent
         out Vector2i tile,
         out EntityUid targetGrid,
         out EntityCoordinates targetCoords,
-        int numAttempts = 10)
+        int numAttempts = 100) // Fish-edit - 10 выборок не хватало на крупных станциях, полный перебор всех плиток не нужен
     {
         tile = default;
         targetCoords = EntityCoordinates.Invalid;
@@ -126,10 +126,7 @@ public abstract partial class GameRuleSystem<T> where T: IComponent
         }
 
         // Sunrise-Edit: выборка может исчерпать все плитки раньше числа попыток.
-        // Fish-start: не бросаем поиск после 10 неудачных плиток, пока на станции остаются кандидаты.
-        // Иначе спавн антагониста пишет ошибку, хотя подходящие плитки ещё есть. numAttempts оставлен в сигнатуре.
-        while (totalTiles > 0)
-        // Fish-end
+        for (var i = 0; i < numAttempts && totalTiles > 0; i++)
         {
             // Find random tile within list.
             var nextTileIndex = RobustRandom.Next(totalTiles);
