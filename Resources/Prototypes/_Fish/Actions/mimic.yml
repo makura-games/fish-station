@@ -1,6 +1,6 @@
 - type: entity
   parent: BaseAction
-  id: FishActionMimicJumpFish
+  id: FishActionMimicJump
   name: pounce
   description: Leap toward a target location, knocking down and biting the first creature you hit.
   suffix: Fish
@@ -20,8 +20,8 @@
     event: !type:MimicJumpActionEvent
 
 - type: entity
-  parent: FishActionMimicJumpFish
-  id: FishActionMimicJumpWeakFish
+  parent: FishActionMimicJump
+  id: FishActionMimicJumpWeak
   name: weak pounce
   description: Leap a short distance toward a target location, knocking down and biting the first creature you hit.
   suffix: Fish
@@ -29,7 +29,7 @@
 
 - type: entity
   parent: BaseAction
-  id: FishActionMimicDisguiseFish
+  id: FishActionMimicDisguise
   name: copy appearance
   description: Disguise yourself as a nearby storage or vending machine.
   suffix: Fish
@@ -50,7 +50,7 @@
 
 - type: entity
   parent: BaseAction
-  id: FishActionMimicReproduceFish
+  id: FishActionMimicReproduce
   name: reproduce
   description: Convert a random nearby storage or vending machine into a lesser mimic.
   suffix: Fish

@@ -8,11 +8,11 @@ namespace Content.Shared._Fish.Mimic;
 public sealed partial class MimicJumpActionEvent : WorldTargetActionEvent;
 
 /// <summary>
-/// Скопировать внешний вид, название и описание ближайшей структуры или хранилища.
+/// Скопировать внешний вид, название и описание ближайшего хранилища или торгового автомата.
 /// </summary>
 public sealed partial class MimicDisguiseActionEvent : EntityTargetActionEvent;
 
 /// <summary>
-/// Превратить ближайшую подходящую структуру или хранилище в обычного мимика.
+/// Превратить ближайшее подходящее хранилище или торговый автомат в обычного мимика.
 /// </summary>
 public sealed partial class MimicReproduceActionEvent : InstantActionEvent;

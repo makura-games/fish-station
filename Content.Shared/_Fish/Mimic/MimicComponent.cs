@@ -35,7 +35,7 @@ public sealed partial class MimicComponent : Component
     /// Прототип действия прыжка.
     /// </summary>
     [DataField]
-    public EntProtoId? JumpAction = "FishActionMimicJumpWeakFish";
+    public EntProtoId? JumpAction = "FishActionMimicJumpWeak";
 
     /// <summary>
     /// Сущность выданного действия прыжка.
@@ -98,7 +98,7 @@ public sealed partial class MimicComponent : Component
     };
 
     /// <summary>
-    /// Радиус поиска ближайшей структуры или хранилища для превращения в мимика.
+    /// Радиус поиска ближайшего хранилища или торгового автомата для превращения в мимика.
     /// </summary>
     [DataField]
     public float ReproduceRadius = 3f;
@@ -119,7 +119,7 @@ public sealed partial class MimicComponent : Component
     /// Прототип сущности, создаваемой способностью размножения.
     /// </summary>
     [DataField]
-    public EntProtoId SpawnedChildProto = "FishMobMimicFish";
+    public EntProtoId SpawnedChildProto = "FishMobMimic";
 
     /// <summary>
     /// Отслеживает, было ли уже обработано попадание по живому существу в текущем прыжке.

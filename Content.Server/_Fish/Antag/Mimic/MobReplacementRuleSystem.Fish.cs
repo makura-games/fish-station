@@ -20,6 +20,8 @@ public sealed partial class MobReplacementRuleSystem
     [Dependency] private LockSystem _lock = default!;
     [Dependency] private MimicSystem _mimic = default!;
     [Dependency] private StationSystem _station = default!;
+    [Dependency] private EntityQuery<EntityStorageComponent> _entityStorageQuery = default!;
+    [Dependency] private EntityQuery<MimicComponent> _mimicQuery = default!;
 
     /// <summary>
     /// Выбирает подходящие объекты на станциях (торговые автоматы и незапертые хранилища) и заменяет их на мимиков.
@@ -27,9 +29,10 @@ public sealed partial class MobReplacementRuleSystem
     private void StartedFish(MobReplacementRuleComponent component)
     {
         var candidates = new List<(EntityUid Entity, EntProtoId? ProtoId, string Name, string Desc)>();
+        var seen = new HashSet<EntityUid>();
 
-        CollectCandidates<VendingMachineComponent>(candidates);
-        CollectCandidates<EntityStorageComponent>(candidates);
+        CollectCandidates<VendingMachineComponent>(candidates, seen);
+        CollectCandidates<EntityStorageComponent>(candidates, seen);
 
         if (candidates.Count == 0)
             return;
@@ -51,7 +54,7 @@ public sealed partial class MobReplacementRuleSystem
                 continue;
             }
 
-            if (TryComp<EntityStorageComponent>(candidate.Entity, out var storage))
+            if (_entityStorageQuery.TryComp(candidate.Entity, out var storage))
             {
                 _entityStorage.EmptyContents(candidate.Entity, storage);
                 if (storage.Contents.ContainedEntities.Count > 0)
@@ -64,7 +67,7 @@ public sealed partial class MobReplacementRuleSystem
             var spawnProto = (spawnedCount == 0 && component.SpawnPrime) ? component.PrimeProto : component.Proto;
             var spawned = Spawn(spawnProto, spawnCoords);
 
-            if (candidate.ProtoId != null && TryComp<MimicComponent>(spawned, out var mimic))
+            if (candidate.ProtoId != null && _mimicQuery.TryComp(spawned, out var mimic))
                 _mimic.ApplyDisguise((spawned, mimic), candidate.ProtoId.Value, candidate.Name, candidate.Desc);
 
             spawnedCount++;
@@ -75,7 +78,8 @@ public sealed partial class MobReplacementRuleSystem
     /// Собирает подходящие цели заданного типа на активных станциях, исключая Центком.
     /// </summary>
     private void CollectCandidates<TComp>(
-        List<(EntityUid Entity, EntProtoId? ProtoId, string Name, string Desc)> candidates)
+        List<(EntityUid Entity, EntProtoId? ProtoId, string Name, string Desc)> candidates,
+        HashSet<EntityUid> seen)
         where TComp : IComponent
     {
         var query = AllEntityQuery<TComp, TransformComponent, MetaDataComponent>();
@@ -88,6 +92,9 @@ public sealed partial class MobReplacementRuleSystem
                 continue;
 
             if (!_mimic.IsValidMimicTarget(ent))
+                continue;
+
+            if (!seen.Add(ent))
                 continue;
 
             candidates.Add((ent, meta.EntityPrototype?.ID, meta.EntityName, meta.EntityDescription));

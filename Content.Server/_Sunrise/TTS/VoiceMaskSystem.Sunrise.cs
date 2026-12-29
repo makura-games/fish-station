@@ -3,7 +3,7 @@ using Content.Shared._Fish.ObrNadzor; // Fish-edit: оператор надзо�
 using Content.Shared._Sunrise.TTS;
 using Content.Shared.Implants.Components;
 using Content.Shared.Clothing;
-using Content.Shared.Inventory;
+using Content.Shared.Inventory; // Fish-edit - доступ к слотам экипировки для проверки надетой маски
 using Content.Shared.VoiceMask;
 using Content.Shared.Silicons.StationAi;
 
@@ -49,8 +49,8 @@ public partial class VoiceMaskSystem
         if (TryComp<VoiceMaskComponent>(uid, out var innateMask) && innateMask.IsInnate && innateMask.Active)
             args.VoiceId = innateMask.VoiceId;
 
-        if (TryComp<VoiceMaskerComponent>(uid, out var maskerComponent) && IsWornVoiceMaskActive(uid))
-            args.VoiceId = maskerComponent.VoiceId;
+        if (TryGetActiveWornVoiceMaskVoiceId(uid, out var wornVoiceId))
+            args.VoiceId = wornVoiceId;
         // Fish-end
 
         // Голосовой имплант находится в отдельном контейнере и не получает TTS-событие через общий implant relay.
@@ -83,19 +83,32 @@ public partial class VoiceMaskSystem
 
         component.VoiceId = message.Voice;
 
-        if (TryComp<VoiceMaskerComponent>(message.Actor, out var maskerComponent))
+        // Fish-start - не перезаписываем голос надетой маски при смене врождённого или имплантированного голоса
+        if (!component.IsInnate
+            && !HasComp<SubdermalImplantComponent>(uid)
+            && TryComp<VoiceMaskerComponent>(message.Actor, out var maskerComponent))
+        {
             maskerComponent.VoiceId = message.Voice;
+        }
+        // Fish-end
 
         _popupSystem.PopupEntity(Loc.GetString("voice-mask-voice-popup-success"), uid);
 
         UpdateUI((uid, component));
     }
 
-    // Fish-start - проверяем, активна ли надетая маска голоса, чтобы выключенная маска не перекрывала врождённый голос
-    private bool IsWornVoiceMaskActive(EntityUid uid)
+    // Fish-start - получаем голос активной надетой маски, чтобы выключенная маска не перекрывала врождённый голос
+    private bool TryGetActiveWornVoiceMaskVoiceId(EntityUid uid, out string voiceId)
     {
+        voiceId = string.Empty;
+        if (!TryComp<VoiceMaskerComponent>(uid, out var maskerComponent))
+            return false;
+
         if (!_inventory.TryGetContainerSlotEnumerator(uid, out var enumerator))
+        {
+            voiceId = maskerComponent.VoiceId;
             return true;
+        }
 
         var hasWornMask = false;
         while (enumerator.NextItem(out var item))
@@ -105,10 +118,17 @@ public partial class VoiceMaskSystem
 
             hasWornMask = true;
             if (wornMask.Active)
+            {
+                voiceId = wornMask.VoiceId;
                 return true;
+            }
         }
 
-        return !hasWornMask;
+        if (hasWornMask)
+            return false;
+
+        voiceId = maskerComponent.VoiceId;
+        return true;
     }
     // Fish-end
 }

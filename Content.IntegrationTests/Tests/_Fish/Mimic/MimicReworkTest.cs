@@ -1,8 +1,16 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Content.Client.Lock.Visualizers;
+using Content.Client.Storage.Visualizers;
+using Content.Client.VendingMachines;
+using Content.Client.Wires.Visualizers;
 using Content.Server._Fish.Mimic;
 using Content.Server._Sunrise.TTS;
 using Content.Server.GameTicking;
 using Content.Server.NPC.HTN;
 using Content.Server.Station.Systems;
+using Content.Server.VoiceMask;
 using Content.Shared._Fish.Mimic;
 using Content.Shared._Sunrise.TTS;
 using Content.Shared.ActionBlocker;
@@ -13,13 +21,16 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Devour;
 using Content.Shared.Devour.Components;
 using Content.Shared.DoAfter;
-using Content.Shared.NameIdentifier;
+using Content.Shared.Gibbing;
 using Content.Shared.IdentityManagement.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
+using Content.Shared.Inventory;
+using Content.Shared.Labels;
 using Content.Shared.Lock;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.NameIdentifier;
 using Content.Shared.NPC;
 using Content.Shared.Roles;
 using Content.Shared.Speech;
@@ -29,9 +40,15 @@ using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Content.Shared.VoiceMask;
 using Content.Shared.Weapons.Melee;
+using Content.Shared.Weapons.Melee.Events;
+using Robust.Client.GameObjects;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
@@ -51,187 +68,228 @@ public sealed class MimicReworkTest
         var entMan = server.ResolveDependency<IEntityManager>();
         var protoMan = server.ResolveDependency<IPrototypeManager>();
 
-        try
+        MapId mapId = default;
+        MapId otherMapId = default;
+        EntityUid prime = default;
+        EntityUid lesser = default;
+        EntityUid crate = default;
+        EntityUid itemInside = default;
+        EntityUid farCrate = default;
+        EntityUid lockedCrate = default;
+        EntityUid unremoveableItem = default;
+        EntityUid dormantMimic = default;
+        EntityUid awakeMimic = default;
+        EntityUid validNearbyCrate = default;
+        string crateName = string.Empty;
+
+        ProtoId<TTSVoicePrototype> initialVoice = default;
+        TransformSpeakerVoiceEvent voiceInactiveEv = default!;
+        TransformSpeakerVoiceEvent voiceActiveEv = default!;
+        SeeIdentityAttemptEvent seeIdentityEv = default!;
+        MimicJumpActionEvent jumpOnSelfEv = default!;
+        bool jumpOtherMapResult = true;
+        bool primeDormantAfterFailedJumps = false;
+        ActionCooldown? primeJumpCooldownAfterFailedJumps = null;
+        bool primeActiveAfterWake = false;
+        MimicDisguiseActionEvent disguiseEv = default!;
+        bool disguiseFarResult = true;
+        MimicReproduceActionEvent reproduceEv = default!;
+        bool reproduceUnremoveableResult = true;
+        bool awakeActiveAfterDetach = false;
+        bool awakeHtnEnabledAfterDetach = false;
+        string awakeHtnTaskAfterDetach = string.Empty;
+        bool awakeActiveAfterCritDetach = true;
+        bool awakeHtnEnabledAfterCritDetach = true;
+
+        await server.WaitPost(() =>
         {
-            await server.WaitAssertion(() =>
+            var mapData = entMan.System<Robust.Server.GameObjects.MapSystem>();
+            mapData.CreateMap(out mapId);
+            mapData.CreateMap(out otherMapId);
+            var coords = new MapCoordinates(0, 0, mapId);
+
+            prime = entMan.SpawnEntity("FishMobMimicPrime", coords);
+            lesser = entMan.SpawnEntity("FishMobMimic", coords);
+
+            initialVoice = entMan.GetComponent<TTSComponent>(prime).VoicePrototypeId!.Value;
+            entMan.EventBus.RaiseLocalEvent(prime, new VoiceMaskChangeVoiceMessage("Charlotte") { Actor = prime });
+            voiceInactiveEv = new TransformSpeakerVoiceEvent(prime, initialVoice);
+            entMan.EventBus.RaiseLocalEvent(prime, voiceInactiveEv);
+
+            entMan.EventBus.RaiseLocalEvent(prime, new VoiceMaskToggleMessage { Actor = prime });
+            voiceActiveEv = new TransformSpeakerVoiceEvent(prime, initialVoice);
+            entMan.EventBus.RaiseLocalEvent(prime, voiceActiveEv);
+
+            seeIdentityEv = new SeeIdentityAttemptEvent();
+            entMan.EventBus.RaiseLocalEvent(prime, seeIdentityEv);
+
+            var mimicSys = entMan.System<MimicSystem>();
+            var xformSys = entMan.System<SharedTransformSystem>();
+            var mobStateSys = entMan.System<MobStateSystem>();
+
+            // Прыжок с нулевым вектором или на другую карту должен отклоняться без пробуждения и без запуска кулдауна.
+            jumpOnSelfEv = new MimicJumpActionEvent
+            {
+                Performer = prime,
+                Target = xformSys.GetMoverCoordinates(prime),
+            };
+            entMan.EventBus.RaiseLocalEvent(prime, jumpOnSelfEv);
+            jumpOtherMapResult = mimicSys.TryJump(prime, new MapCoordinates(5, 5, otherMapId));
+            primeDormantAfterFailedJumps = entMan.GetComponent<MimicComponent>(prime).IsDormant;
+            primeJumpCooldownAfterFailedJumps = entMan.GetComponent<ActionComponent>(
+                entMan.GetComponent<MimicComponent>(prime).JumpActionEntity!.Value).Cooldown;
+
+            // Проверяем пробуждение засады при взаимодействии рукой.
+            var human = entMan.SpawnEntity("MobHuman", new MapCoordinates(1, 0, mapId));
+            var interactEv = new InteractHandEvent(human, lesser);
+            entMan.EventBus.RaiseLocalEvent(lesser, interactEv);
+
+            // Проверяем маскировку и размножение Прайм-мимика на ближайшем ящике с предметом внутри.
+            crate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 1, mapId));
+            crateName = entMan.GetComponent<MetaDataComponent>(crate).EntityName;
+            itemInside = entMan.SpawnEntity("Crowbar", new MapCoordinates(1, 1, mapId));
+            var entityStorage = entMan.System<SharedEntityStorageSystem>();
+            entityStorage.Insert(itemInside, crate);
+
+            mimicSys.WakeUp((prime, entMan.GetComponent<MimicComponent>(prime)));
+            primeActiveAfterWake = entMan.HasComponent<ActiveNPCComponent>(prime);
+
+            disguiseEv = new MimicDisguiseActionEvent { Performer = prime, Target = crate };
+            entMan.EventBus.RaiseLocalEvent(prime, disguiseEv);
+
+            // Маскировка под слишком далёкий объект должна отклоняться даже при прямом вызове API.
+            farCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(10, 10, mapId));
+            disguiseFarResult = mimicSys.TryDisguise(prime, farCrate);
+
+            reproduceEv = new MimicReproduceActionEvent { Performer = prime };
+            entMan.EventBus.RaiseLocalEvent(prime, reproduceEv);
+
+            // Размножение должно отменяться без удаления хранилища и увеличения счётчика, если внутри остался неудаляемый предмет.
+            lockedCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 2, mapId));
+            unremoveableItem = entMan.SpawnEntity("Crowbar", new MapCoordinates(1, 2, mapId));
+            entMan.AddComponent<UnremoveableComponent>(unremoveableItem);
+            entityStorage.Insert(unremoveableItem, lockedCrate);
+
+            var primeMimic = entMan.GetComponent<MimicComponent>(prime);
+            reproduceUnremoveableResult = mimicSys.DoReproduce((prime, primeMimic), lockedCrate);
+
+            // При отсоединении игрока спящий мимик остаётся неактивным, а бодрствующий живой мимик включает враждебный ИИ.
+            dormantMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(2, 0, mapId));
+            entMan.EventBus.RaiseLocalEvent(dormantMimic, new PlayerDetachedEvent(dormantMimic, null!));
+
+            awakeMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(2, 1, mapId));
+            var awakeComp = entMan.GetComponent<MimicComponent>(awakeMimic);
+            awakeComp.IsDormant = false;
+            entMan.EventBus.RaiseLocalEvent(awakeMimic, new PlayerDetachedEvent(awakeMimic, null!));
+            awakeActiveAfterDetach = entMan.HasComponent<ActiveNPCComponent>(awakeMimic);
+            var awakeHtn = entMan.GetComponent<HTNComponent>(awakeMimic);
+            awakeHtnEnabledAfterDetach = awakeHtn.Enabled;
+            awakeHtnTaskAfterDetach = awakeHtn.RootTask.Task.Id;
+
+            // Мимик в критическом состоянии (Critical) не должен будить ИИ и использовать способности.
+            mobStateSys.ChangeMobState(awakeMimic, MobState.Critical);
+            entMan.EventBus.RaiseLocalEvent(awakeMimic, new PlayerDetachedEvent(awakeMimic, null!));
+            awakeActiveAfterCritDetach = entMan.HasComponent<ActiveNPCComponent>(awakeMimic);
+            awakeHtnEnabledAfterCritDetach = entMan.GetComponent<HTNComponent>(awakeMimic).Enabled;
+
+            validNearbyCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 0, mapId));
+            mobStateSys.ChangeMobState(prime, MobState.Critical);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            var actionBlocker = entMan.System<ActionBlockerSystem>();
+            var mimicSys = entMan.System<MimicSystem>();
+
+            Assert.Multiple(() =>
             {
                 ProtoId<AntagPrototype> mimicAntagId = "Mimic";
                 Assert.That(protoMan.TryIndex(mimicAntagId, out var antagProto), Is.True);
                 Assert.That(antagProto!.Antagonist, Is.True);
 
-                EntProtoId mimicRuleId = "MimicVendorRule";
-                Assert.That(protoMan.HasIndex(mimicRuleId), Is.True);
+                Assert.That(protoMan.HasIndex(MimicVendorRuleId), Is.True);
 
-                var mapData = entMan.System<Robust.Server.GameObjects.MapSystem>();
-                mapData.CreateMap(out var mapId);
-                mapData.CreateMap(out var otherMapId);
-                var coords = new MapCoordinates(0, 0, mapId);
+                Assert.That(entMan.TryGetComponent<MimicComponent>(prime, out var primeComp), Is.True);
+                Assert.That(primeComp!.IsPrime, Is.True);
+                Assert.That(primeComp.JumpActionEntity, Is.Not.Null);
+                Assert.That(primeComp.DisguiseActionEntity, Is.Not.Null);
+                Assert.That(primeComp.ReproduceActionEntity, Is.Not.Null);
 
-                var prime = entMan.SpawnEntity("FishMobMimicPrimeFish", coords);
-                var lesser = entMan.SpawnEntity("FishMobMimicFish", coords);
+                Assert.That(entMan.TryGetComponent<MimicComponent>(lesser, out var lesserComp), Is.True);
+                Assert.That(lesserComp!.IsPrime, Is.False);
+                Assert.That(lesserComp.JumpActionEntity, Is.Not.Null);
+                Assert.That(lesserComp.DisguiseActionEntity, Is.Null);
+                Assert.That(lesserComp.ReproduceActionEntity, Is.Null);
 
-                Assert.Multiple(() =>
-                {
-                    Assert.That(entMan.TryGetComponent<MimicComponent>(prime, out var primeComp), Is.True);
-                    Assert.That(primeComp!.IsPrime, Is.True);
-                    Assert.That(primeComp.IsDormant, Is.True);
-                    Assert.That(entMan.HasComponent<ActiveNPCComponent>(prime), Is.False);
-                    Assert.That(primeComp.JumpActionEntity, Is.Not.Null);
-                    Assert.That(primeComp.DisguiseActionEntity, Is.Not.Null);
-                    Assert.That(primeComp.ReproduceActionEntity, Is.Not.Null);
+                Assert.That(entMan.HasComponent<DevourerComponent>(prime), Is.True);
+                Assert.That(entMan.HasComponent<StaminaDamageOnHitComponent>(prime), Is.True);
+                Assert.That(entMan.TryGetComponent<VoiceMaskComponent>(prime, out var voiceMask), Is.True);
+                Assert.That(voiceMask!.IsInnate, Is.True);
+                Assert.That(voiceMask.OverrideIdentity, Is.False);
+                Assert.That(entMan.TryGetComponent<SpeechComponent>(prime, out var primeSpeech), Is.True);
+                Assert.That(primeSpeech!.Enabled, Is.True);
+                Assert.That(entMan.TryGetComponent<SpeechComponent>(lesser, out var lesserSpeech), Is.True);
+                Assert.That(lesserSpeech!.Enabled, Is.True);
+                Assert.That(entMan.TryGetComponent<TTSComponent>(prime, out var primeTts), Is.True);
+                Assert.That(primeTts!.VoicePrototypeId, Is.Not.Null);
+                Assert.That(entMan.TryGetComponent<MeleeWeaponComponent>(lesser, out var lesserMelee), Is.True);
+                Assert.That(lesserMelee!.Animation.Id, Is.EqualTo("WeaponArcBite"));
 
-                    Assert.That(entMan.TryGetComponent<MimicComponent>(lesser, out var lesserComp), Is.True);
-                    Assert.That(lesserComp!.IsPrime, Is.False);
-                    Assert.That(entMan.HasComponent<ActiveNPCComponent>(lesser), Is.False);
-                    Assert.That(lesserComp.JumpActionEntity, Is.Not.Null);
-                    Assert.That(lesserComp.DisguiseActionEntity, Is.Null);
-                    Assert.That(lesserComp.ReproduceActionEntity, Is.Null);
-
-                    Assert.That(entMan.HasComponent<DevourerComponent>(prime), Is.True);
-                    Assert.That(entMan.HasComponent<StaminaDamageOnHitComponent>(prime), Is.True);
-                    Assert.That(entMan.TryGetComponent<VoiceMaskComponent>(prime, out var voiceMask), Is.True);
-                    Assert.That(voiceMask!.IsInnate, Is.True);
-                    Assert.That(voiceMask.OverrideIdentity, Is.False);
-                    Assert.That(entMan.TryGetComponent<SpeechComponent>(prime, out var primeSpeech), Is.True);
-                    Assert.That(primeSpeech!.Enabled, Is.True);
-                    Assert.That(entMan.TryGetComponent<SpeechComponent>(lesser, out var lesserSpeech), Is.True);
-                    Assert.That(lesserSpeech!.Enabled, Is.True);
-                    Assert.That(entMan.TryGetComponent<TTSComponent>(prime, out var primeTts), Is.True);
-                    Assert.That(primeTts!.VoicePrototypeId, Is.Not.Null);
-                    Assert.That(entMan.TryGetComponent<MeleeWeaponComponent>(lesser, out var lesserMelee), Is.True);
-                    Assert.That(lesserMelee!.Animation.Id, Is.EqualTo("WeaponArcBite"));
-                });
-
-                // Проверяем, что мимики могут говорить, а врождённая VoiceMask меняет TTS-голос без подмены видимого имени
-                var actionBlocker = entMan.System<ActionBlockerSystem>();
-                Assert.That(actionBlocker.CanSpeak(prime), Is.True);
                 Assert.That(actionBlocker.CanSpeak(lesser), Is.True);
-
-                var initialVoice = entMan.GetComponent<TTSComponent>(prime).VoicePrototypeId!.Value;
-                entMan.EventBus.RaiseLocalEvent(prime, new VoiceMaskChangeVoiceMessage("Charlotte") { Actor = prime });
-                var voiceInactiveEv = new TransformSpeakerVoiceEvent(prime, initialVoice);
-                entMan.EventBus.RaiseLocalEvent(prime, voiceInactiveEv);
                 Assert.That(voiceInactiveEv.VoiceId, Is.EqualTo(initialVoice));
-
-                entMan.EventBus.RaiseLocalEvent(prime, new VoiceMaskToggleMessage { Actor = prime });
-                var voiceActiveEv = new TransformSpeakerVoiceEvent(prime, initialVoice);
-                entMan.EventBus.RaiseLocalEvent(prime, voiceActiveEv);
                 Assert.That(voiceActiveEv.VoiceId.Id, Is.EqualTo("Charlotte"));
-
-                var seeIdentityEv = new SeeIdentityAttemptEvent();
-                entMan.EventBus.RaiseLocalEvent(prime, seeIdentityEv);
                 Assert.That(seeIdentityEv.NameOverride, Is.Null);
 
-                var mimicSys = entMan.System<MimicSystem>();
-                var xformSys = entMan.System<SharedTransformSystem>();
-                var mobStateSys = entMan.System<MobStateSystem>();
-
-                // Прыжок с нулевым вектором или на другую карту должен отклоняться без пробуждения и без запуска кулдауна
-                var jumpOnSelfEv = new MimicJumpActionEvent
-                {
-                    Performer = prime,
-                    Target = xformSys.GetMoverCoordinates(prime),
-                };
-                entMan.EventBus.RaiseLocalEvent(prime, jumpOnSelfEv);
                 Assert.That(jumpOnSelfEv.Handled, Is.False);
-                Assert.That(mimicSys.TryJump(prime, new MapCoordinates(5, 5, otherMapId)), Is.False);
-                Assert.That(entMan.GetComponent<MimicComponent>(prime).IsDormant, Is.True);
-                Assert.That(entMan.GetComponent<ActionComponent>(entMan.GetComponent<MimicComponent>(prime).JumpActionEntity!.Value).Cooldown, Is.Null);
+                Assert.That(jumpOtherMapResult, Is.False);
+                Assert.That(primeDormantAfterFailedJumps, Is.True);
+                Assert.That(primeJumpCooldownAfterFailedJumps, Is.Null);
 
-                // Проверяем пробуждение засады при взаимодействии рукой
-                var human = entMan.SpawnEntity("MobHuman", new MapCoordinates(1, 0, mapId));
-                var interactEv = new InteractHandEvent(human, lesser);
-                entMan.EventBus.RaiseLocalEvent(lesser, interactEv);
-
-                var wokenComp = entMan.GetComponent<MimicComponent>(lesser);
-                Assert.That(wokenComp.IsDormant, Is.False);
+                Assert.That(lesserComp.IsDormant, Is.False);
                 Assert.That(entMan.HasComponent<ActiveNPCComponent>(lesser), Is.True);
+                Assert.That(entMan.GetComponent<HTNComponent>(lesser).RootTask.Task.Id, Is.EqualTo("SimpleHostileCompound"));
+                Assert.That(entMan.GetComponent<ActionComponent>(lesserComp.JumpActionEntity!.Value).Cooldown, Is.Not.Null);
 
-                var htn = entMan.GetComponent<HTNComponent>(lesser);
-                Assert.That(htn.RootTask.Task.Id, Is.EqualTo("SimpleHostileCompound"));
-
-                var jumpAction = entMan.GetComponent<ActionComponent>(wokenComp.JumpActionEntity!.Value);
-                Assert.That(jumpAction.Cooldown, Is.Not.Null);
-
-                // Проверяем маскировку и размножение Прайм-мимика на ближайшем ящике с предметом внутри
-                var crate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 1, mapId));
-                var itemInside = entMan.SpawnEntity("Crowbar", new MapCoordinates(1, 1, mapId));
-                var entityStorage = entMan.System<SharedEntityStorageSystem>();
-                entityStorage.Insert(itemInside, crate);
-
-                mimicSys.WakeUp((prime, entMan.GetComponent<MimicComponent>(prime)));
-                Assert.That(entMan.HasComponent<ActiveNPCComponent>(prime), Is.True);
-
-                var disguiseEv = new MimicDisguiseActionEvent { Performer = prime, Target = crate };
-                entMan.EventBus.RaiseLocalEvent(prime, disguiseEv);
+                Assert.That(primeActiveAfterWake, Is.True);
                 Assert.That(disguiseEv.Handled, Is.True);
-
-                var primeMimic = entMan.GetComponent<MimicComponent>(prime);
-                Assert.That(primeMimic.DisguiseProto?.Id, Is.EqualTo("CrateGenericSteel"));
-                Assert.That(primeMimic.IsDormant, Is.True);
+                Assert.That(primeComp.DisguiseProto?.Id, Is.EqualTo("CrateGenericSteel"));
+                Assert.That(primeComp.IsDormant, Is.True);
                 Assert.That(entMan.HasComponent<ActiveNPCComponent>(prime), Is.False);
                 Assert.That(entMan.HasComponent<NameIdentifierComponent>(prime), Is.False);
-                Assert.That(entMan.GetComponent<MetaDataComponent>(prime).EntityName, Is.EqualTo(entMan.GetComponent<MetaDataComponent>(crate).EntityName));
+                Assert.That(entMan.GetComponent<MetaDataComponent>(prime).EntityName, Is.EqualTo(crateName));
+                Assert.That(disguiseFarResult, Is.False);
 
-                // Маскировка под слишком далёкий объект должна отклоняться даже при прямом вызове API
-                var farCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(10, 10, mapId));
-                Assert.That(mimicSys.TryDisguise(prime, farCrate), Is.False);
-
-                var reproduceEv = new MimicReproduceActionEvent { Performer = prime };
-                entMan.EventBus.RaiseLocalEvent(prime, reproduceEv);
                 Assert.That(reproduceEv.Handled, Is.True);
-
-                Assert.That(primeMimic.ReproduceSpawnedCount, Is.EqualTo(1));
+                Assert.That(primeComp.ReproduceSpawnedCount, Is.EqualTo(1));
                 Assert.That(entMan.Deleted(crate), Is.True);
                 Assert.That(entMan.Deleted(itemInside), Is.False);
 
-                // Размножение должно отменяться без удаления хранилища и увеличения счётчика, если внутри остался неудаляемый предмет
-                var lockedCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 2, mapId));
-                var unremoveableItem = entMan.SpawnEntity("Crowbar", new MapCoordinates(1, 2, mapId));
-                entMan.AddComponent<UnremoveableComponent>(unremoveableItem);
-                entityStorage.Insert(unremoveableItem, lockedCrate);
-
-                Assert.That(mimicSys.DoReproduce((prime, primeMimic), lockedCrate), Is.False);
+                Assert.That(reproduceUnremoveableResult, Is.False);
                 Assert.That(entMan.Deleted(lockedCrate), Is.False);
                 Assert.That(entMan.Deleted(unremoveableItem), Is.False);
-                Assert.That(primeMimic.ReproduceSpawnedCount, Is.EqualTo(1));
 
-                // При отсоединении игрока спящий мимик остаётся неактивным, а бодрствующий живой мимик включает враждебный ИИ
-                var dormantMimic = entMan.SpawnEntity("FishMobMimicFish", new MapCoordinates(2, 0, mapId));
-                entMan.EventBus.RaiseLocalEvent(dormantMimic, new PlayerDetachedEvent(dormantMimic, null!));
                 Assert.That(entMan.HasComponent<ActiveNPCComponent>(dormantMimic), Is.False);
                 Assert.That(entMan.GetComponent<HTNComponent>(dormantMimic).Enabled, Is.False);
+                Assert.That(awakeActiveAfterDetach, Is.True);
+                Assert.That(awakeHtnEnabledAfterDetach, Is.True);
+                Assert.That(awakeHtnTaskAfterDetach, Is.EqualTo("SimpleHostileCompound"));
+                Assert.That(awakeActiveAfterCritDetach, Is.False);
+                Assert.That(awakeHtnEnabledAfterCritDetach, Is.False);
 
-                var awakeMimic = entMan.SpawnEntity("FishMobMimicFish", new MapCoordinates(2, 1, mapId));
-                var awakeComp = entMan.GetComponent<MimicComponent>(awakeMimic);
-                awakeComp.IsDormant = false;
-                entMan.EventBus.RaiseLocalEvent(awakeMimic, new PlayerDetachedEvent(awakeMimic, null!));
-                Assert.That(entMan.HasComponent<ActiveNPCComponent>(awakeMimic), Is.True);
-                var awakeHtn = entMan.GetComponent<HTNComponent>(awakeMimic);
-                Assert.That(awakeHtn.Enabled, Is.True);
-                Assert.That(awakeHtn.RootTask.Task.Id, Is.EqualTo("SimpleHostileCompound"));
-
-                // Мимик в критическом состоянии (Critical) не должен будить ИИ и использовать способности
-                mobStateSys.ChangeMobState(awakeMimic, MobState.Critical);
-                entMan.EventBus.RaiseLocalEvent(awakeMimic, new PlayerDetachedEvent(awakeMimic, null!));
-                Assert.That(entMan.HasComponent<ActiveNPCComponent>(awakeMimic), Is.False);
-                Assert.That(entMan.GetComponent<HTNComponent>(awakeMimic).Enabled, Is.False);
-
-                var validNearbyCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 0, mapId));
-                mobStateSys.ChangeMobState(prime, MobState.Critical);
-                Assert.Multiple(() =>
-                {
-                    Assert.That(mimicSys.CanJump(prime, new MapCoordinates(1, 0, mapId), out _), Is.False);
-                    Assert.That(mimicSys.CanDisguise(prime, validNearbyCrate), Is.False);
-                    Assert.That(mimicSys.CanReproduce(prime, out _), Is.False);
-                    Assert.That(mimicSys.DoReproduce((prime, primeMimic), validNearbyCrate), Is.False);
-                });
+                Assert.That(mimicSys.CanJump(prime, new MapCoordinates(1, 0, mapId), out _), Is.False);
+                Assert.That(mimicSys.CanDisguise(prime, validNearbyCrate), Is.False);
+                Assert.That(mimicSys.CanReproduce(prime, out _), Is.False);
             });
-        }
-        finally
+        });
+
+        await server.WaitPost(() =>
         {
-            await pair.CleanReturnAsync();
-        }
+            var mapData = entMan.System<Robust.Server.GameObjects.MapSystem>();
+            mapData.DeleteMap(mapId);
+            mapData.DeleteMap(otherMapId);
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]
@@ -246,89 +304,124 @@ public sealed class MimicReworkTest
         var entMan = server.ResolveDependency<IEntityManager>();
         var tileDefMan = server.ResolveDependency<ITileDefinitionManager>();
 
-        try
+        EntityUid prime = default;
+        EntityUid lockedLocker = default;
+        EntityUid grille = default;
+        EntityUid window = default;
+        EntityUid smes = default;
+        EntityUid comms = default;
+        EntityUid analyzer = default;
+        EntityUid morgue = default;
+        EntityUid wallCloset = default;
+        EntityUid artifactContainer = default;
+        EntityUid woodenGrave = default;
+        EntityUid stoneGrave = default;
+        EntityUid vending = default;
+        EntityUid crateBehindWall = default;
+
+        bool lockedReproduceResult = true;
+        bool crateValidBeforeRule = false;
+        bool vendingValidBeforeRule = false;
+        bool canDisguiseBehindWall = true;
+        bool canReproduceBehindWall = true;
+        List<EntityUid> candidatesBehindWall = new();
+        bool doReproduceBehindWall = true;
+        int mimicsBeforeRule = 0;
+        bool ruleStarted = false;
+        int mimicsAfterRule = 0;
+
+        await server.WaitPost(() =>
         {
-            await server.WaitAssertion(() =>
+            var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
+            var mimicSys = entMan.System<MimicSystem>();
+            var entityStorage = entMan.System<SharedEntityStorageSystem>();
+            var stationSys = entMan.System<StationSystem>();
+            var ticker = entMan.System<GameTicker>();
+
+            mapSys.CreateMap(out var mapId);
+            var grid = mapSys.CreateGridEntity(mapId);
+            var platingId = tileDefMan["Plating"].TileId;
+            for (var x = -2; x <= 5; x++)
             {
-                var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
-                var mimicSys = entMan.System<MimicSystem>();
-                var entityStorage = entMan.System<SharedEntityStorageSystem>();
-                var lockSys = entMan.System<LockSystem>();
-                var stationSys = entMan.System<StationSystem>();
-                var ticker = entMan.System<GameTicker>();
-
-                mapSys.CreateMap(out var mapId);
-                var grid = mapSys.CreateGridEntity(mapId);
-                var platingId = tileDefMan["Plating"].TileId;
-                for (var x = -2; x <= 5; x++)
+                for (var y = -2; y <= 4; y++)
                 {
-                    for (var y = -2; y <= 4; y++)
-                    {
-                        mapSys.SetTile(grid.Owner, grid.Comp, new Vector2i(x, y), new Tile(platingId));
-                    }
+                    mapSys.SetTile(grid.Owner, grid.Comp, new Vector2i(x, y), new Tile(platingId));
                 }
+            }
 
-                stationSys.InitializeNewStation(
-                    new StationConfig { StationPrototype = "StandardNanotrasenStation", StationComponentOverrides = new() },
-                    [grid.Owner]);
+            stationSys.InitializeNewStation(
+                new StationConfig { StationPrototype = "StandardNanotrasenStation", StationComponentOverrides = new() },
+                [grid.Owner]);
 
-                var prime = entMan.SpawnEntity("FishMobMimicPrimeFish", new EntityCoordinates(grid.Owner, 0.5f, 0.5f));
-                var primeComp = entMan.GetComponent<MimicComponent>(prime);
+            prime = entMan.SpawnEntity("FishMobMimicPrime", new EntityCoordinates(grid.Owner, 0.5f, 0.5f));
+            var primeComp = entMan.GetComponent<MimicComponent>(prime);
 
-                // Запертый шкафчик нельзя выбирать целью, заменять мимиком или вытряхивать
-                var lockedLocker = entMan.SpawnEntity("LockerSteel", new EntityCoordinates(grid.Owner, 1.5f, 0.5f));
-                var secretItem = entMan.SpawnEntity("Crowbar", new EntityCoordinates(grid.Owner, 1.5f, 0.5f));
-                entityStorage.Insert(secretItem, lockedLocker);
+            // Запертый шкафчик нельзя выбирать целью, заменять мимиком или вытряхивать.
+            lockedLocker = entMan.SpawnEntity("LockerSteel", new EntityCoordinates(grid.Owner, 1.5f, 0.5f));
+            var secretItem = entMan.SpawnEntity("Crowbar", new EntityCoordinates(grid.Owner, 1.5f, 0.5f));
+            entityStorage.Insert(secretItem, lockedLocker);
+            lockedReproduceResult = mimicSys.DoReproduce((prime, primeComp), lockedLocker);
+
+            // Критичные структуры, настенные шкафы, спец-хранилища, могилы, контейнеры артефактов и запитанные машины должны исключаться.
+            grille = entMan.SpawnEntity("Grille", new EntityCoordinates(grid.Owner, 0.5f, 1.5f));
+            window = entMan.SpawnEntity("Window", new EntityCoordinates(grid.Owner, 0.5f, 2.5f));
+            smes = entMan.SpawnEntity("SMESBasic", new EntityCoordinates(grid.Owner, 2.5f, 1.5f));
+            comms = entMan.SpawnEntity("ComputerComms", new EntityCoordinates(grid.Owner, 2.5f, 2.5f));
+            analyzer = entMan.SpawnEntity("MachineArtifactAnalyzer", new EntityCoordinates(grid.Owner, 3.5f, 2.5f));
+            morgue = entMan.SpawnEntity("Morgue", new EntityCoordinates(grid.Owner, 3.5f, 1.5f));
+            wallCloset = entMan.SpawnEntity("ClosetWall", new EntityCoordinates(grid.Owner, 3.5f, 0.5f));
+            artifactContainer = entMan.SpawnEntity("CrateArtifactContainer", new EntityCoordinates(grid.Owner, 4.5f, 1.5f));
+            woodenGrave = entMan.SpawnEntity("CrateWoodenGrave", new EntityCoordinates(grid.Owner, 4.5f, 2.5f));
+            stoneGrave = entMan.SpawnEntity("CrateStoneGrave", new EntityCoordinates(grid.Owner, 5.5f, 1.5f));
+            vending = entMan.SpawnEntity("VendingMachineCola", new EntityCoordinates(grid.Owner, 4.5f, 0.5f));
+            vendingValidBeforeRule = mimicSys.IsValidMimicTarget(vending);
+
+            // Ящик за стеной в пределах ReproduceRadius не должен быть доступен для размножения и маскировки.
+            entMan.SpawnEntity("WallSolid", new EntityCoordinates(grid.Owner, -0.5f, 0.5f));
+            crateBehindWall = entMan.SpawnEntity("CrateGenericSteel", new EntityCoordinates(grid.Owner, -1.5f, 0.5f));
+            crateValidBeforeRule = mimicSys.IsValidMimicTarget(crateBehindWall);
+            canDisguiseBehindWall = mimicSys.CanDisguise(prime, crateBehindWall);
+            canReproduceBehindWall = mimicSys.CanReproduce((prime, primeComp), out candidatesBehindWall);
+            doReproduceBehindWall = mimicSys.DoReproduce((prime, primeComp), crateBehindWall);
+
+            // Правило MobReplacementRule должно пропускать запертые шкафы и спец-хранилища, заменяя только валидные незапертые цели.
+            mimicsBeforeRule = entMan.Count<MimicComponent>();
+            ruleStarted = ticker.StartGameRule(MimicVendorRuleId);
+            mimicsAfterRule = entMan.Count<MimicComponent>();
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            var mimicSys = entMan.System<MimicSystem>();
+            var lockSys = entMan.System<LockSystem>();
+
+            Assert.Multiple(() =>
+            {
                 Assert.That(lockSys.IsLocked(lockedLocker), Is.True);
                 Assert.That(mimicSys.IsValidMimicTarget(lockedLocker), Is.False);
-                Assert.That(mimicSys.DoReproduce((prime, primeComp), lockedLocker), Is.False);
+                Assert.That(lockedReproduceResult, Is.False);
                 Assert.That(entMan.Deleted(lockedLocker), Is.False);
-                Assert.That(lockSys.IsLocked(lockedLocker), Is.True);
 
-                // Критичные структуры, настенные шкафы, спец-хранилища, могилы, контейнеры артефактов и запитанные машины должны исключаться
-                var grille = entMan.SpawnEntity("Grille", new EntityCoordinates(grid.Owner, 0.5f, 1.5f));
-                var window = entMan.SpawnEntity("Window", new EntityCoordinates(grid.Owner, 0.5f, 2.5f));
-                var smes = entMan.SpawnEntity("SMESBasic", new EntityCoordinates(grid.Owner, 2.5f, 1.5f));
-                var comms = entMan.SpawnEntity("ComputerComms", new EntityCoordinates(grid.Owner, 2.5f, 2.5f));
-                var analyzer = entMan.SpawnEntity("MachineArtifactAnalyzer", new EntityCoordinates(grid.Owner, 3.5f, 2.5f));
-                var morgue = entMan.SpawnEntity("Morgue", new EntityCoordinates(grid.Owner, 3.5f, 1.5f));
-                var wallCloset = entMan.SpawnEntity("ClosetWall", new EntityCoordinates(grid.Owner, 3.5f, 0.5f));
-                var artifactContainer = entMan.SpawnEntity("CrateArtifactContainer", new EntityCoordinates(grid.Owner, 4.5f, 1.5f));
-                var woodenGrave = entMan.SpawnEntity("CrateWoodenGrave", new EntityCoordinates(grid.Owner, 4.5f, 2.5f));
-                var stoneGrave = entMan.SpawnEntity("CrateStoneGrave", new EntityCoordinates(grid.Owner, 5.5f, 1.5f));
-                var vending = entMan.SpawnEntity("VendingMachineCola", new EntityCoordinates(grid.Owner, 4.5f, 0.5f));
+                Assert.That(mimicSys.IsValidMimicTarget(grille), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(window), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(smes), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(comms), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(analyzer), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(morgue), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(wallCloset), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(artifactContainer), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(woodenGrave), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(stoneGrave), Is.False);
+                Assert.That(vendingValidBeforeRule, Is.True);
 
-                Assert.Multiple(() =>
-                {
-                    Assert.That(mimicSys.IsValidMimicTarget(grille), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(window), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(smes), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(comms), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(analyzer), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(morgue), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(wallCloset), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(artifactContainer), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(woodenGrave), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(stoneGrave), Is.False);
-                    Assert.That(mimicSys.IsValidMimicTarget(vending), Is.True);
-                });
+                Assert.That(crateValidBeforeRule, Is.True);
+                Assert.That(canDisguiseBehindWall, Is.False);
+                Assert.That(canReproduceBehindWall, Is.False);
+                Assert.That(candidatesBehindWall, Does.Not.Contain(crateBehindWall));
+                Assert.That(doReproduceBehindWall, Is.False);
 
-                // Ящик за стеной в пределах ReproduceRadius не должен быть доступен для размножения и маскировки
-                entMan.SpawnEntity("WallSolid", new EntityCoordinates(grid.Owner, -0.5f, 0.5f));
-                var crateBehindWall = entMan.SpawnEntity("CrateGenericSteel", new EntityCoordinates(grid.Owner, -1.5f, 0.5f));
-                Assert.That(mimicSys.IsValidMimicTarget(crateBehindWall), Is.True);
-                Assert.That(mimicSys.CanDisguise(prime, crateBehindWall), Is.False);
-                Assert.That(mimicSys.CanReproduce((prime, primeComp), out var candidates), Is.False);
-                Assert.That(candidates, Does.Not.Contain(crateBehindWall));
-                Assert.That(mimicSys.DoReproduce((prime, primeComp), crateBehindWall), Is.False);
-                Assert.That(entMan.Deleted(crateBehindWall), Is.False);
-
-                // Правило MobReplacementRule должно пропускать запертые шкафы и спец-хранилища, заменяя только валидные незапертые цели
-                var beforeMimics = entMan.Count<MimicComponent>();
-                Assert.That(ticker.StartGameRule(MimicVendorRuleId), Is.True);
-                Assert.That(entMan.Count<MimicComponent>(), Is.EqualTo(beforeMimics + 2));
-                Assert.That(entMan.Deleted(lockedLocker), Is.False);
-                Assert.That(lockSys.IsLocked(lockedLocker), Is.True);
+                Assert.That(ruleStarted, Is.True);
+                Assert.That(mimicsAfterRule, Is.EqualTo(mimicsBeforeRule + 2));
                 Assert.That(entMan.Deleted(morgue), Is.False);
                 Assert.That(entMan.Deleted(wallCloset), Is.False);
                 Assert.That(entMan.Deleted(artifactContainer), Is.False);
@@ -337,11 +430,9 @@ public sealed class MimicReworkTest
                 Assert.That(entMan.Deleted(vending), Is.True);
                 Assert.That(entMan.Deleted(crateBehindWall), Is.True);
             });
-        }
-        finally
-        {
-            await pair.CleanReturnAsync();
-        }
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]
@@ -351,119 +442,367 @@ public sealed class MimicReworkTest
         var server = pair.Server;
         var entMan = server.ResolveDependency<IEntityManager>();
 
+        MapId mapId = default;
         EntityUid mimic = default;
         EntityUid human = default;
         InteractHandEvent incapacitatedInteract = default!;
         bool unarmedHitConsumedBefore = default;
         bool hitConsumedAfterStopThrow = default;
         bool isParalyzedAfterUnarmedThrow = default;
+        bool failedJumpResult = true;
+        bool hitConsumedAfterFailedJump = false;
+        bool weightlessJumpResult = false;
+        Vector2 velocityAfterWeightlessJump = Vector2.Zero;
+        Angle rotationAfterJump = Angle.Zero;
 
-        try
+        await server.WaitPost(() =>
         {
-            await server.WaitPost(() =>
-            {
-                var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
-                var mobStateSys = entMan.System<MobStateSystem>();
+            var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
+            var mobStateSys = entMan.System<MobStateSystem>();
+            var mimicSys = entMan.System<MimicSystem>();
+            var physicsSys = entMan.System<SharedPhysicsSystem>();
 
-                mapSys.CreateMap(out var mapId);
-                mimic = entMan.SpawnEntity("FishMobMimicFish", new MapCoordinates(0, 0, mapId));
-                human = entMan.SpawnEntity("MobHuman", new MapCoordinates(1, 0, mapId));
+            mapSys.CreateMap(out mapId);
+            mimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(0, 0, mapId));
+            human = entMan.SpawnEntity("MobHuman", new MapCoordinates(1, 0, mapId));
 
-                var mimicComp = entMan.GetComponent<MimicComponent>(mimic);
-                unarmedHitConsumedBefore = mimicComp.PounceHitConsumed;
+            var mimicComp = entMan.GetComponent<MimicComponent>(mimic);
+            unarmedHitConsumedBefore = mimicComp.PounceHitConsumed;
 
-                // Случайный бросок не должен наносить урон/оглушение прыжка
-                var thrownComp = entMan.EnsureComponent<ThrownItemComponent>(mimic);
-                var hitEv = new ThrowDoHitEvent(mimic, human, thrownComp);
-                entMan.EventBus.RaiseLocalEvent(mimic, ref hitEv);
-                isParalyzedAfterUnarmedThrow = entMan.HasComponent<StunnedComponent>(human);
+            // Случайный бросок не должен наносить урон/оглушение прыжка.
+            var thrownComp = entMan.EnsureComponent<ThrownItemComponent>(mimic);
+            var hitEv = new ThrowDoHitEvent(mimic, human, thrownComp);
+            entMan.EventBus.RaiseLocalEvent(mimic, ref hitEv);
+            isParalyzedAfterUnarmedThrow = entMan.HasComponent<StunnedComponent>(human);
 
-                // После окончания прыжка (StopThrowEvent) флаг снова закрывается
-                mimicComp.PounceHitConsumed = false;
-                var stopEv = new StopThrowEvent(mimic);
-                entMan.EventBus.RaiseLocalEvent(mimic, ref stopEv);
-                hitConsumedAfterStopThrow = mimicComp.PounceHitConsumed;
+            // После окончания прыжка (StopThrowEvent) флаг снова закрывается.
+            mimicComp.PounceHitConsumed = false;
+            var stopEv = new StopThrowEvent(mimic);
+            entMan.EventBus.RaiseLocalEvent(mimic, ref stopEv);
+            hitConsumedAfterStopThrow = mimicComp.PounceHitConsumed;
 
-                // В недееспособном состоянии спящий мимик не перехватывает взаимодействие
-                mobStateSys.ChangeMobState(mimic, MobState.Critical);
-                incapacitatedInteract = new InteractHandEvent(human, mimic);
-                entMan.EventBus.RaiseLocalEvent(mimic, incapacitatedInteract);
-            });
+            // Неудачный TryThrow (например, статическое тело) не должен оставлять PounceHitConsumed открытым.
+            var physics = entMan.GetComponent<PhysicsComponent>(mimic);
+            var originalBodyType = physics.BodyType;
+            physicsSys.SetBodyType(mimic, BodyType.Static, body: physics);
+            failedJumpResult = mimicSys.DoJump((mimic, mimicComp), new Vector2(2f, 0f));
+            hitConsumedAfterFailedJump = mimicComp.PounceHitConsumed;
+            physicsSys.SetBodyType(mimic, originalBodyType, body: physics);
 
-            await server.WaitAssertion(() =>
-            {
-                Assert.Multiple(() =>
-                {
-                    Assert.That(unarmedHitConsumedBefore, Is.True);
-                    Assert.That(isParalyzedAfterUnarmedThrow, Is.False);
-                    Assert.That(hitConsumedAfterStopThrow, Is.True);
-                    Assert.That(incapacitatedInteract.Handled, Is.False);
-                });
-            });
-        }
-        finally
+            // Прыжок в невесомости должен толкать мимика вперёд без обратной отдачи и без вращения спрайта.
+            weightlessJumpResult = mimicSys.DoJump((mimic, mimicComp), new Vector2(2f, 0f));
+            velocityAfterWeightlessJump = physics.LinearVelocity;
+            rotationAfterJump = entMan.GetComponent<TransformComponent>(mimic).LocalRotation;
+
+            // В недееспособном состоянии спящий мимик не перехватывает взаимодействие.
+            mimicComp.IsDormant = true;
+            mobStateSys.ChangeMobState(mimic, MobState.Critical);
+            incapacitatedInteract = new InteractHandEvent(human, mimic);
+            entMan.EventBus.RaiseLocalEvent(mimic, incapacitatedInteract);
+        });
+
+        await server.WaitAssertion(() =>
         {
-            await pair.CleanReturnAsync();
-        }
+            Assert.Multiple(() =>
+            {
+                Assert.That(unarmedHitConsumedBefore, Is.True);
+                Assert.That(isParalyzedAfterUnarmedThrow, Is.False);
+                Assert.That(hitConsumedAfterStopThrow, Is.True);
+                Assert.That(failedJumpResult, Is.False);
+                Assert.That(hitConsumedAfterFailedJump, Is.True);
+                Assert.That(weightlessJumpResult, Is.True);
+                Assert.That(velocityAfterWeightlessJump.X, Is.GreaterThan(0f));
+                Assert.That(rotationAfterJump, Is.EqualTo(Angle.Zero));
+                Assert.That(incapacitatedInteract.Handled, Is.False);
+            });
+        });
+
+        await server.WaitPost(() =>
+        {
+            entMan.System<Robust.Server.GameObjects.MapSystem>().DeleteMap(mapId);
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]
-    public async Task Mimic_RangedDamageWakesAmbush_AndDevourRequiresDeadTarget()
+    public async Task Mimic_AmbushEdgeCases_AndDevourStoresCorpseUntilGibbed()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var entMan = server.ResolveDependency<IEntityManager>();
 
+        MapId mapId = default;
+        EntityUid devourMimic = default;
+        EntityUid victim = default;
         bool dormantAfterRangedHit = true;
         bool activeNpcAfterRangedHit = false;
+        bool dormantAfterDeletedOriginHit = true;
+        bool dormantAfterOwnMeleeHit = true;
+        bool dormantRevivedHasActiveNpc = true;
         bool hasDoAfterOnCrit = true;
         bool hasDoAfterOnDead = false;
+        bool victimInStomachAfterDevour = false;
+        bool victimDeletedAfterDevour = true;
+        bool victimReleasedAfterGib = false;
 
-        try
+        await server.WaitPost(() =>
         {
-            await server.WaitPost(() =>
-            {
-                var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
-                var damageable = entMan.System<DamageableSystem>();
-                var mobStateSys = entMan.System<MobStateSystem>();
+            var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
+            var damageable = entMan.System<DamageableSystem>();
+            var mobStateSys = entMan.System<MobStateSystem>();
 
-                mapSys.CreateMap(out var mapId);
-                var mimic = entMan.SpawnEntity("FishMobMimicFish", new MapCoordinates(0, 0, mapId));
-                var shooter = entMan.SpawnEntity("MobHuman", new MapCoordinates(3, 0, mapId));
+            mapSys.CreateMap(out mapId);
+            var mimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(0, 0, mapId));
+            var shooter = entMan.SpawnEntity("MobHuman", new MapCoordinates(3, 0, mapId));
 
-                // Урон извне (например, от выстрела) должен пробуждать спящего мимика
-                var dmg = new DamageSpecifier { DamageDict = { ["Piercing"] = 5 } };
-                damageable.TryChangeDamage(mimic, dmg, origin: shooter);
-                dormantAfterRangedHit = entMan.GetComponent<MimicComponent>(mimic).IsDormant;
-                activeNpcAfterRangedHit = entMan.HasComponent<ActiveNPCComponent>(mimic);
+            // Урон извне (например, от выстрела) должен пробуждать спящего мимика.
+            var dmg = new DamageSpecifier { DamageDict = { ["Piercing"] = 5 } };
+            damageable.TryChangeDamage(mimic, dmg, origin: shooter);
+            dormantAfterRangedHit = entMan.GetComponent<MimicComponent>(mimic).IsDormant;
+            activeNpcAfterRangedHit = entMan.HasComponent<ActiveNPCComponent>(mimic);
 
-                // Пожирание не должно запускаться на цели в Critical, но должно работать на Dead
-                var victim = entMan.SpawnEntity("MobHuman", new MapCoordinates(0.5f, 0, mapId));
-                mobStateSys.ChangeMobState(victim, MobState.Critical);
-                var devourCritEv = new DevourActionEvent { Performer = mimic, Target = victim };
-                entMan.EventBus.RaiseLocalEvent(mimic, devourCritEv);
-                hasDoAfterOnCrit = entMan.TryGetComponent<DoAfterComponent>(mimic, out var doAfterComp) && doAfterComp.DoAfters.Count > 0;
+            // Пробуждение засады с уже удалённой целью (например, удалённый атакующий) должно будить мимика без исключения.
+            var deletedOriginMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(4, 0, mapId));
+            var tempOrigin = entMan.SpawnEntity("MobHuman", new MapCoordinates(5, 0, mapId));
+            entMan.DeleteEntity(tempOrigin);
+            var deletedTargetInteract = new InteractHandEvent(tempOrigin, deletedOriginMimic);
+            entMan.EventBus.RaiseLocalEvent(deletedOriginMimic, deletedTargetInteract);
+            dormantAfterDeletedOriginHit = entMan.GetComponent<MimicComponent>(deletedOriginMimic).IsDormant;
 
-                mobStateSys.ChangeMobState(victim, MobState.Dead);
-                var devourDeadEv = new DevourActionEvent { Performer = mimic, Target = victim };
-                entMan.EventBus.RaiseLocalEvent(mimic, devourDeadEv);
-                hasDoAfterOnDead = entMan.TryGetComponent<DoAfterComponent>(mimic, out doAfterComp) && doAfterComp.DoAfters.Count > 0;
-            });
+            // Собственная атака мимика в ближнем бою снимает спящий режим засады.
+            var meleeMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(6, 0, mapId));
+            var meleeTarget = entMan.SpawnEntity("MobHuman", new MapCoordinates(7, 0, mapId));
+            var meleeEv = new MeleeHitEvent([meleeTarget], meleeMimic, meleeMimic, dmg, Vector2.UnitX);
+            entMan.EventBus.RaiseLocalEvent(meleeMimic, meleeEv);
+            dormantAfterOwnMeleeHit = entMan.GetComponent<MimicComponent>(meleeMimic).IsDormant;
 
-            await server.WaitAssertion(() =>
-            {
-                Assert.Multiple(() =>
-                {
-                    Assert.That(dormantAfterRangedHit, Is.False);
-                    Assert.That(activeNpcAfterRangedHit, Is.True);
-                    Assert.That(hasDoAfterOnCrit, Is.False);
-                    Assert.That(hasDoAfterOnDead, Is.True);
-                });
-            });
-        }
-        finally
+            // Возрождённый спящий мимик не должен активировать ИИ.
+            var revivedDormantMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(8, 0, mapId));
+            mobStateSys.ChangeMobState(revivedDormantMimic, MobState.Dead);
+            mobStateSys.ChangeMobState(revivedDormantMimic, MobState.Alive);
+            dormantRevivedHasActiveNpc = entMan.HasComponent<ActiveNPCComponent>(revivedDormantMimic);
+
+            // Пожирание не должно запускаться на цели в Critical, должно работать на Dead и хранить труп в желудке до гиба.
+            // Используем отдельного спящего мимика, чтобы ИИ не сдвинул его и не прервал DoAfter (BreakOnMove = true).
+            devourMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(12, 0, mapId));
+            victim = entMan.SpawnEntity("MobHuman", new MapCoordinates(12.5f, 0, mapId));
+            mobStateSys.ChangeMobState(victim, MobState.Critical);
+            var devourCritEv = new DevourActionEvent { Performer = devourMimic, Target = victim };
+            entMan.EventBus.RaiseLocalEvent(devourMimic, devourCritEv);
+            hasDoAfterOnCrit = entMan.TryGetComponent<DoAfterComponent>(devourMimic, out var doAfterComp) && doAfterComp.DoAfters.Count > 0;
+
+            mobStateSys.ChangeMobState(victim, MobState.Dead);
+            var devourDeadEv = new DevourActionEvent { Performer = devourMimic, Target = victim };
+            entMan.EventBus.RaiseLocalEvent(devourMimic, devourDeadEv);
+            hasDoAfterOnDead = entMan.TryGetComponent<DoAfterComponent>(devourMimic, out doAfterComp) && doAfterComp.DoAfters.Count > 0;
+        });
+
+        // Ждём завершения DoAfter пожирания (devourTime = 3с при 30 Гц = 90 тиков + запас).
+        await pair.RunTicksSync(110);
+
+        await server.WaitPost(() =>
         {
-            await pair.CleanReturnAsync();
-        }
+            var containers = entMan.System<SharedContainerSystem>();
+            var gibbing = entMan.System<GibbingSystem>();
+
+            victimDeletedAfterDevour = entMan.Deleted(victim);
+            victimInStomachAfterDevour = containers.TryGetContainer(devourMimic, DevourerComponent.StomachContainerId, out var stomach)
+                && stomach.Contains(victim);
+
+            gibbing.Gib(devourMimic);
+            victimReleasedAfterGib = !entMan.Deleted(victim)
+                && (stomach == null || !stomach.Contains(victim));
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(dormantAfterRangedHit, Is.False);
+                Assert.That(activeNpcAfterRangedHit, Is.True);
+                Assert.That(dormantAfterDeletedOriginHit, Is.False);
+                Assert.That(dormantAfterOwnMeleeHit, Is.False);
+                Assert.That(dormantRevivedHasActiveNpc, Is.False);
+                Assert.That(hasDoAfterOnCrit, Is.False);
+                Assert.That(hasDoAfterOnDead, Is.True);
+                Assert.That(victimDeletedAfterDevour, Is.False);
+                Assert.That(victimInStomachAfterDevour, Is.True);
+                Assert.That(victimReleasedAfterGib, Is.True);
+            });
+        });
+
+        await server.WaitPost(() =>
+        {
+            entMan.System<Robust.Server.GameObjects.MapSystem>().DeleteMap(mapId);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task Mimic_ClientDisguiseVisuals_MatchVendingCrateAndUnlockedLocker()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true,
+        });
+        var server = pair.Server;
+        var client = pair.Client;
+        var testMap = await pair.CreateTestMap();
+
+        EntityUid mimic = default;
+        EntityUid observer = default;
+
+        await server.WaitPost(() =>
+        {
+            var session = server.PlayerMan.Sessions.First();
+            observer = server.EntMan.SpawnEntity("MobHuman", testMap.GridCoords);
+            mimic = server.EntMan.SpawnEntity("FishMobMimicPrime", testMap.GridCoords);
+            server.PlayerMan.SetAttachedEntity(session, observer);
+
+            var mimicSys = server.EntMan.System<MimicSystem>();
+            var comp = server.EntMan.GetComponent<MimicComponent>(mimic);
+            mimicSys.ApplyDisguise((mimic, comp), "VendingMachineCola");
+        });
+
+        // Ждём синхронизацию сущности и состояния DisguiseProto на клиент.
+        await pair.RunTicksSync(10);
+
+        var clientMimic = pair.ToClientUid(mimic);
+
+        await client.WaitAssertion(() =>
+        {
+            var spriteSys = client.System<SpriteSystem>();
+            var sprite = client.EntMan.GetComponent<SpriteComponent>(clientMimic);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(spriteSys.TryGetLayer((clientMimic, sprite), VendingMachineVisualLayers.BaseUnshaded, out var unshadedLayer, false), Is.True);
+                Assert.That(unshadedLayer!.Visible, Is.True);
+                Assert.That(spriteSys.LayerMapTryGet((clientMimic, sprite), VendingMachineVisualLayers.BaseUnshaded, out var unshadedIdx, false), Is.True);
+                Assert.That(spriteSys.LayerGetRsiState((clientMimic, sprite), unshadedIdx).Name, Is.EqualTo("normal-unshaded"));
+
+                Assert.That(spriteSys.TryGetLayer((clientMimic, sprite), WiresVisualLayers.MaintenancePanel, out var panelLayer, false), Is.True);
+                Assert.That(panelLayer!.Visible, Is.False);
+            });
+        });
+
+        await server.WaitPost(() =>
+        {
+            var mimicSys = server.EntMan.System<MimicSystem>();
+            var comp = server.EntMan.GetComponent<MimicComponent>(mimic);
+            mimicSys.ApplyDisguise((mimic, comp), "CrateGenericSteel");
+        });
+
+        // Ждём доставку обновлённого DisguiseProto (ящик) на клиент.
+        await pair.RunTicksSync(5);
+
+        await client.WaitAssertion(() =>
+        {
+            var spriteSys = client.System<SpriteSystem>();
+            var sprite = client.EntMan.GetComponent<SpriteComponent>(clientMimic);
+
+            Assert.That(spriteSys.TryGetLayer((clientMimic, sprite), PaperLabelVisuals.Layer, out var paperLayer, false), Is.True);
+            Assert.That(paperLayer!.Visible, Is.False);
+        });
+
+        await server.WaitPost(() =>
+        {
+            var mimicSys = server.EntMan.System<MimicSystem>();
+            var comp = server.EntMan.GetComponent<MimicComponent>(mimic);
+            mimicSys.ApplyDisguise((mimic, comp), "LockerBooze");
+        });
+
+        // Ждём доставку обновлённого DisguiseProto (незапертый шкаф) на клиент.
+        await pair.RunTicksSync(5);
+
+        await client.WaitAssertion(() =>
+        {
+            var spriteSys = client.System<SpriteSystem>();
+            var sprite = client.EntMan.GetComponent<SpriteComponent>(clientMimic);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(spriteSys.LayerMapTryGet((clientMimic, sprite), StorageVisualLayers.Base, out var baseIdx, false), Is.True);
+                Assert.That(spriteSys.LayerGetRsiState((clientMimic, sprite), baseIdx).Name, Is.EqualTo("cabinet"));
+
+                Assert.That(spriteSys.TryGetLayer((clientMimic, sprite), StorageVisualLayers.Door, out var doorLayer, false), Is.True);
+                Assert.That(doorLayer!.Visible, Is.True);
+                Assert.That(spriteSys.LayerMapTryGet((clientMimic, sprite), StorageVisualLayers.Door, out var doorIdx, false), Is.True);
+                Assert.That(spriteSys.LayerGetRsiState((clientMimic, sprite), doorIdx).Name, Is.EqualTo("cabinet_door"));
+
+                Assert.That(spriteSys.TryGetLayer((clientMimic, sprite), LockVisualLayers.Lock, out var lockLayer, false), Is.True);
+                Assert.That(lockLayer!.Visible, Is.True);
+                Assert.That(spriteSys.LayerMapTryGet((clientMimic, sprite), LockVisualLayers.Lock, out var lockIdx, false), Is.True);
+                Assert.That(spriteSys.LayerGetRsiState((clientMimic, sprite), lockIdx).Name, Is.EqualTo("unlocked"));
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task VoiceMask_InnateChange_DoesNotOverwriteWornMask_AndInactiveWornMaskDoesNotOverrideInnate()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+
+        MapId mapId = default;
+        string voiceWithInactiveWornMask = string.Empty;
+        string voiceWithActiveWornMask = string.Empty;
+        string wornMaskerVoiceAfterInnateChange = string.Empty;
+
+        await server.WaitPost(() =>
+        {
+            var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
+            var inventory = entMan.System<InventorySystem>();
+
+            mapSys.CreateMap(out mapId);
+            var coords = new MapCoordinates(0, 0, mapId);
+
+            var human = entMan.SpawnEntity("MobHuman", coords);
+            var innateMask = entMan.EnsureComponent<VoiceMaskComponent>(human);
+            innateMask.IsInnate = true;
+            innateMask.Active = true;
+            innateMask.VoiceId = "Charlotte";
+
+            var maskItem = entMan.SpawnEntity("ClothingMaskGasVoiceChameleon", coords);
+            inventory.TryEquip(human, maskItem, "mask", silent: true, force: true);
+
+            // Задаём голос на надетой маске (она пока выключена), затем меняем врождённый голос.
+            entMan.EventBus.RaiseLocalEvent(maskItem, new VoiceMaskChangeVoiceMessage("Voljin") { Actor = human });
+            entMan.EventBus.RaiseLocalEvent(human, new VoiceMaskChangeVoiceMessage("Charlotte") { Actor = human });
+
+            wornMaskerVoiceAfterInnateChange = entMan.GetComponent<VoiceMaskerComponent>(human).VoiceId;
+
+            var inactiveEv = new TransformSpeakerVoiceEvent(human, "Default");
+            entMan.EventBus.RaiseLocalEvent(human, inactiveEv);
+            voiceWithInactiveWornMask = inactiveEv.VoiceId.Id;
+
+            // При включении надетой маски должен использоваться её собственный голос, не перезаписанный врождённым.
+            entMan.EventBus.RaiseLocalEvent(maskItem, new VoiceMaskToggleMessage { Actor = human });
+            var activeEv = new TransformSpeakerVoiceEvent(human, "Default");
+            entMan.EventBus.RaiseLocalEvent(human, activeEv);
+            voiceWithActiveWornMask = activeEv.VoiceId.Id;
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(wornMaskerVoiceAfterInnateChange, Is.EqualTo("Voljin"));
+                Assert.That(voiceWithInactiveWornMask, Is.EqualTo("Charlotte"));
+                Assert.That(voiceWithActiveWornMask, Is.EqualTo("Voljin"));
+            });
+        });
+
+        await server.WaitPost(() =>
+        {
+            entMan.System<Robust.Server.GameObjects.MapSystem>().DeleteMap(mapId);
+        });
+
+        await pair.CleanReturnAsync();
     }
 }

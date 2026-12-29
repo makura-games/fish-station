@@ -13,30 +13,30 @@ mimic-reproduce-limit-reached = Вы больше не можете создав
 mimic-reproduce-no-targets = Рядом нет подходящих хранилищ или торговых автоматов для превращения.
 mimic-reproduce-success = Вы превратили «{ $target }» в мимика!
 
-ent-FishMobMimicFish = мимик
+ent-FishMobMimic = мимик
     .desc = Сюрприз.
     .suffix = Fish
 
-ent-FishMobMimicPrimeFish = прайм-мимик
+ent-FishMobMimicPrime = прайм-мимик
     .desc = Сюрприз.
     .suffix = Fish
 
-ent-FishMindRoleGhostRoleMimicFish = роль мимика
+ent-FishMindRoleGhostRoleMimic = роль мимика
     .desc = { ent-BaseMindRoleAntag.desc }
     .suffix = Fish
 
-ent-FishActionMimicJumpFish = прыжок
+ent-FishActionMimicJump = прыжок
     .desc = Прыгнуть в указанном направлении, сбив с ног и укусив первую встреченную цель.
     .suffix = Fish
 
-ent-FishActionMimicJumpWeakFish = слабый прыжок
+ent-FishActionMimicJumpWeak = слабый прыжок
     .desc = Совершить короткий прыжок, сбив с ног и укусив первую встреченную цель.
     .suffix = Fish
 
-ent-FishActionMimicDisguiseFish = скопировать внешность
+ent-FishActionMimicDisguise = скопировать внешность
     .desc = Замаскироваться под ближайшее хранилище или торговый автомат.
     .suffix = Fish
 
-ent-FishActionMimicReproduceFish = размножение
+ent-FishActionMimicReproduce = размножение
     .desc = Превратить случайное ближайшее хранилище или торговый автомат в обычного мимика.
     .suffix = Fish

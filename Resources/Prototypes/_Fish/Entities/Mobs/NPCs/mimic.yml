@@ -1,6 +1,6 @@
 - type: entity
   name: mimic
-  id: FishMobMimicFish
+  id: FishMobMimic
   parent: MobMimic
   suffix: Fish
   description: Surprise.
@@ -22,6 +22,9 @@
     devourTime: 3
     chemical: Ichor
     healRate: 15
+    stomachStorageWhitelist:
+      components:
+      - MobState
     whitelist:
       components:
       - MobState
@@ -38,11 +41,11 @@
     description: ghost-role-information-mimic-description
     rules: ghost-role-information-antagonist-rules
     mindRoles:
-    - FishMindRoleGhostRoleMimicFish
+    - FishMindRoleGhostRoleMimic
   - type: GhostTakeoverAvailable
   - type: Mimic
     isPrime: false
-    jumpAction: FishActionMimicJumpWeakFish
+    jumpAction: FishActionMimicJumpWeak
     maxJumpDistance: 4
     paralyzeTime: 1.5
     throwDamage:
@@ -51,8 +54,8 @@
 
 - type: entity
   name: prime mimic
-  id: FishMobMimicPrimeFish
-  parent: FishMobMimicFish
+  id: FishMobMimicPrime
+  parent: FishMobMimic
   suffix: Fish
   description: Surprise.
   components:
@@ -72,14 +75,14 @@
     description: ghost-role-information-mimic-prime-description
     rules: ghost-role-information-antagonist-rules
     mindRoles:
-    - FishMindRoleGhostRoleMimicFish
+    - FishMindRoleGhostRoleMimic
     raffle:
       settings: default
   - type: Mimic
     isPrime: true
-    jumpAction: FishActionMimicJumpFish
-    disguiseAction: FishActionMimicDisguiseFish
-    reproduceAction: FishActionMimicReproduceFish
+    jumpAction: FishActionMimicJump
+    disguiseAction: FishActionMimicDisguise
+    reproduceAction: FishActionMimicReproduce
     maxJumpDistance: 6
     paralyzeTime: 2.5
     throwDamage:

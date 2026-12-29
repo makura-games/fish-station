@@ -10,7 +10,7 @@ public sealed partial class MobReplacementRuleComponent
     /// Прототип, спавнящийся для первого (Прайм) мимика.
     /// </summary>
     [DataField]
-    public EntProtoId PrimeProto = "FishMobMimicPrimeFish";
+    public EntProtoId PrimeProto = "FishMobMimicPrime";
 
     /// <summary>
     /// Минимальное количество сущностей для замены при активации правила.
