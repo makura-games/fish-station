@@ -176,4 +176,18 @@ public sealed partial class ElectrifiedComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public bool IsWireCut = false;
+
+    // Fish-start: молнии имплантов Зевса обходят изоляцию и защиту одежды
+    /// <summary>
+    /// Если true, удар током игнорирует изоляцию цели.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool IgnoreInsulation;
+
+    /// <summary>
+    /// Если true, урон от удара током игнорирует сопротивления цели.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool IgnoreResistances;
+    // Fish-end
 }

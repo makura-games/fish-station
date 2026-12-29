@@ -1,0 +1,64 @@
+- type: entity
+  parent: BaseAction
+  id: FishActionZeusLightningBurst
+  name: zeus lightning burst
+  description: Discharge lightning at nearby targets within 5 tiles.
+  suffix: Fish
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 60
+    itemIconStyle: BigAction
+    checkCanInteract: false
+  - type: Sprite
+    sprite: Effects/lightning.rsi
+    layers:
+    - state: lightning_1
+  - type: InstantAction
+    event: !type:ZeusLightningBurstActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: FishActionZeusLightningStrike
+  name: zeus lightning strike
+  description: Call a lightning bolt onto a chosen point.
+  suffix: Fish
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 10
+    itemIconStyle: BigAction
+    checkCanInteract: false
+  - type: Sprite
+    sprite: Effects/lightning.rsi
+    layers:
+    - state: lightning_4
+  - type: TargetAction
+    range: 12
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ZeusLightningStrikeActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: FishActionZeusLightningBolt
+  name: zeus lightning bolt
+  description: Fire a lightning bolt at a target or a point.
+  suffix: Fish
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 1
+    itemIconStyle: BigAction
+    checkCanInteract: false
+  - type: Sprite
+    sprite: Effects/lightning.rsi
+    layers:
+    - state: lightning_8
+  - type: TargetAction
+    range: 8
+    checkCanAccess: false
+  - type: EntityTargetAction
+    canTargetSelf: false
+  - type: WorldTargetAction
+    event: !type:ZeusLightningBoltActionEvent
