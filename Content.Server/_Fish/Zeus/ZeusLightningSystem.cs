@@ -1,6 +1,8 @@
+using Content.Server.Electrocution;
 using Content.Server.Lightning;
 using Content.Server.Lightning.Components;
 using Content.Shared._Fish.Zeus;
+using Content.Shared.Electrocution;
 using Content.Shared.Interaction;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -14,6 +16,7 @@ namespace Content.Server._Fish.Zeus;
 /// </summary>
 public sealed partial class ZeusLightningSystem : EntitySystem
 {
+    [Dependency] private ElectrocutionSystem _electrocution = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private LightningSystem _lightning = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -88,6 +91,13 @@ public sealed partial class ZeusLightningSystem : EntitySystem
         var shot = false;
         foreach (var target in targets)
         {
+            if (!HasBeamDistance(user, target.Owner))
+            {
+                ApplyDirectLightningHit(user, target.Owner);
+                shot = true;
+                continue;
+            }
+
             _lightning.ShootLightning(user, target.Owner, LightningPrototype);
             shot = true;
         }
@@ -105,12 +115,16 @@ public sealed partial class ZeusLightningSystem : EntitySystem
 
         if (entity is { } target && target != user && Exists(target))
         {
-            // Цель не должна считаться препятствием для луча видимости.
-            if (!_interaction.InRangeUnobstructed(user, coordinates, range, predicate: uid => uid == target))
+            // Видимость проверяется по текущим координатам цели, сама цель не считается препятствием.
+            var targetCoords = Transform(target).Coordinates;
+            if (!_interaction.InRangeUnobstructed(user, targetCoords, range, predicate: uid => uid == target))
                 return false;
 
             if (!HasBeamDistance(user, target))
-                return false;
+            {
+                ApplyDirectLightningHit(user, target);
+                return true;
+            }
 
             _lightning.ShootLightning(user, target, LightningPrototype);
             return true;
@@ -126,6 +140,20 @@ public sealed partial class ZeusLightningSystem : EntitySystem
         EnsureComp<TimedDespawnComponent>(anchor).Lifetime = 3.5f;
         _lightning.ShootLightning(user, anchor, LightningPrototype);
         return true;
+    }
+
+    /// <summary>
+    /// Применяет удар молнии без луча, если цель стоит в той же точке, что и источник.
+    /// </summary>
+    private void ApplyDirectLightningHit(EntityUid user, EntityUid target)
+    {
+        var bolt = Spawn(LightningPrototype, _transform.GetMapCoordinates(target));
+        if (TryComp<ElectrifiedComponent>(bolt, out var electrified))
+            _electrocution.TryDoElectrifiedAct(bolt, target, electrified: electrified);
+
+        var ev = new HitByLightningEvent(user, target);
+        RaiseLocalEvent(target, ref ev);
+        QueueDel(bolt);
     }
 
     /// <summary>

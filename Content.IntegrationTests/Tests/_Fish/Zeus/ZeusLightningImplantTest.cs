@@ -2,7 +2,9 @@
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Fish.Zeus;
 using Content.Server.Electrocution;
+using Content.Server.EnergyDome;
 using Content.Shared._Fish.Zeus;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Electrocution;
 using Content.Shared.Hands.EntitySystems;
@@ -10,6 +12,8 @@ using Content.Shared.Implants;
 using Content.Shared.Implants.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -261,6 +265,132 @@ public sealed class ZeusLightningImplantTest : GameTest
         {
             Assert.That(hitWall, Is.True);
             Assert.That(zeroDistance, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task Burst_HitsZeroDistanceTarget()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid target = default;
+        var burst = false;
+        float shock = 0f;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            target = SSpawnAtPosition("MobHuman", map.GridCoords);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            burst = Server.System<ZeusLightningSystem>().TryBurst(user);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var damage = Server.System<DamageableSystem>().GetAllDamage(target);
+            shock = damage.DamageDict.TryGetValue("Shock", out var value) ? value.Float() : 0f;
+            Assert.That(burst, Is.True);
+            Assert.That(shock, Is.GreaterThan(0f));
+        });
+    }
+
+    [Test]
+    public async Task Strike_RejectsTargetBehindWall_EvenIfClickPointIsVisible()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid user = default;
+        EntityUid wall = default;
+        EntityUid hidden = default;
+        var hitHidden = true;
+
+        await Server.WaitPost(() =>
+        {
+            user = SSpawnAtPosition("MobHuman", map.GridCoords);
+            wall = SSpawnAtPosition("WallSolid", map.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
+            hidden = SSpawnAtPosition("MobHuman", map.GridCoords.Offset(new System.Numerics.Vector2(2f, 0f)));
+        });
+
+        await Server.WaitPost(() =>
+        {
+            // Точка клика совпадает с пользователем и видима, цель стоит за стеной.
+            hitHidden = Server.System<ZeusLightningSystem>().TryStrikeAt(
+                user,
+                SEntMan.GetComponent<TransformComponent>(user).Coordinates,
+                hidden,
+                8f);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(wall), Is.True);
+            Assert.That(hitHidden, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task SithCoatDome_RefusesEmptyOrMissingCell()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid coat = default;
+        EntityUid? cell = default;
+        var enabledWithEmpty = true;
+        var enabledWithoutCell = true;
+        var enabledWithCharge = false;
+
+        await Server.WaitPost(() =>
+        {
+            coat = SSpawnAtPosition("FishClothingOuterCoatEmpireSith", map.GridCoords);
+            Server.System<ItemSlotsSystem>().TryGetSlot(coat, "cell_slot", out var slot);
+            cell = slot?.Item;
+        });
+
+        await Server.WaitPost(() =>
+        {
+            if (cell is { } batteryUid && SEntMan.TryGetComponent(batteryUid, out BatteryComponent? battery))
+                Server.System<SharedBatterySystem>().SetCharge((batteryUid, battery), 0f);
+
+            var generator = SEntMan.GetComponent<EnergyDomeGeneratorComponent>(coat);
+            enabledWithEmpty = Server.System<EnergyDomeSystem>()
+                .AttemptToggle((coat, generator), true);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(enabledWithEmpty, Is.False);
+            Assert.That(SEntMan.GetComponent<EnergyDomeGeneratorComponent>(coat).Enabled, Is.False);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            if (cell is { } batteryUid)
+                Server.System<ItemSlotsSystem>().TryEject(coat, "cell_slot", null, out _, excludeUserAudio: true);
+
+            var generator = SEntMan.GetComponent<EnergyDomeGeneratorComponent>(coat);
+            enabledWithoutCell = Server.System<EnergyDomeSystem>()
+                .AttemptToggle((coat, generator), true);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(enabledWithoutCell, Is.False);
+            Assert.That(SEntMan.GetComponent<EnergyDomeGeneratorComponent>(coat).Enabled, Is.False);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var fresh = SSpawn("PowerCellSyndicate");
+            Server.System<ItemSlotsSystem>().TryInsert(coat, "cell_slot", fresh, null);
+            var generator = SEntMan.GetComponent<EnergyDomeGeneratorComponent>(coat);
+            enabledWithCharge = Server.System<EnergyDomeSystem>().AttemptToggle((coat, generator), true);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(enabledWithCharge, Is.True);
+            Assert.That(SEntMan.GetComponent<EnergyDomeGeneratorComponent>(coat).Enabled, Is.True);
         });
     }
 }
