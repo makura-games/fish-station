@@ -91,6 +91,17 @@ public sealed class FishNpcBrainTests : GameTest
 
         await server.WaitPost(() =>
         {
+            server.System<NpcFactionSystem>().RemoveFaction(pilot, NanotrasenFaction);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<NpcFactionSystem>().IsMember(mech, NanotrasenFaction), Is.False,
+                "Смена фракций пилота должна сразу обновить фракции меха");
+        });
+
+        await server.WaitPost(() =>
+        {
             var vehicles = server.System<Content.Shared.Vehicle.Systems.VehicleSystem>();
             left = entMan.TryGetComponent<Content.Shared.Vehicle.Components.VehicleComponent>(mech, out var vehicle) &&
                    vehicles.TryRemoveOperator((mech, vehicle));
@@ -101,6 +112,40 @@ public sealed class FishNpcBrainTests : GameTest
             Assert.That(left, Is.True);
             Assert.That(server.System<NpcFactionSystem>().IsMember(mech, NanotrasenFaction), Is.False,
                 "После выхода пилота мех снова должен быть без фракции");
+        });
+    }
+
+    [Test]
+    public async Task RogueSiliconStorageKeepsSpecializedSlots()
+    {
+        var server = Pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var testMap = await Pair.CreateTestMap();
+        EntityUid scrap = default;
+        EntityUid viscerator = default;
+        EntityUid drone = default;
+        EntityUid rangedScrap = default;
+
+        await server.WaitPost(() =>
+        {
+            scrap = entMan.SpawnEntity("MobRogueSiliconT1Scrap", testMap.GridCoords);
+            viscerator = entMan.SpawnEntity("MobRogueSiliconT1Viscerator", testMap.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
+            drone = entMan.SpawnEntity("MobRogueSiliconT1DroneLethals", testMap.GridCoords.Offset(new System.Numerics.Vector2(2f, 0f)));
+            rangedScrap = entMan.SpawnEntity("MobRogueSiliconT1ScrapThrustersRanged", testMap.GridCoords.Offset(new System.Numerics.Vector2(3f, 0f)));
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<FishNpcVirtualStorageComponent>(scrap).Slots, Is.Empty,
+                "Ближний scrap не получает дым и бинт");
+            Assert.That(entMan.GetComponent<FishNpcVirtualStorageComponent>(viscerator).Slots, Is.Empty,
+                "Ближний висцератор не получает патроны базы");
+            Assert.That(entMan.GetComponent<FishNpcVirtualStorageComponent>(drone).Slots, Has.Count.EqualTo(1));
+            Assert.That(entMan.GetComponent<FishNpcVirtualStorageComponent>(drone).Slots[0].Kind, Is.EqualTo(FishNpcVirtualItemKind.Ammo),
+                "Дрон получает только патроны");
+            Assert.That(entMan.GetComponent<FishNpcVirtualStorageComponent>(rangedScrap).Slots, Has.Count.EqualTo(1));
+            Assert.That(entMan.GetComponent<FishNpcVirtualStorageComponent>(rangedScrap).Slots[0].Kind, Is.EqualTo(FishNpcVirtualItemKind.Ammo),
+                "Дальний scrap не наследует пустые слоты ближнего родителя");
         });
     }
 
@@ -363,7 +408,8 @@ public sealed class FishNpcBrainTests : GameTest
             pirates[2] = entMan.SpawnEntity("MobPirateT1Pistol", testMap.GridCoords.Offset(new System.Numerics.Vector2(0f, 1f)));
         });
 
-        await server.WaitRunTicks(45);
+        // 45 тиков больше буфера PVS: клиент должен идти вместе с сервером, иначе enumerateAll видит пустое состояние игрока.
+        await Pair.RunTicksSync(45);
 
         await server.WaitAssertion(() =>
         {

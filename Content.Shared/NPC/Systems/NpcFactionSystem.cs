@@ -69,6 +69,8 @@ public sealed partial class NpcFactionSystem : EntitySystem
         {
             ent.Comp.HostileFactions.UnionWith(ent.Comp.AddHostileFactions);
         }
+
+        SyncMechFactionsFromPilot(ent.Owner); // Fish-edit - мех повторяет фракции пилота и после смены фракций
     }
 
     /// <summary>

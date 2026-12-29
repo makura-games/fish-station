@@ -90,6 +90,12 @@ public sealed partial class FishNpcBrainComponent : Component
     public TimeSpan NextThink;
 
     /// <summary>
+    /// Когда снова слушать выстрелы. Интервал короче окна свежести LastFire.
+    /// </summary>
+    [ViewVariables]
+    public TimeSpan NextHear;
+
+    /// <summary>
     /// Когда снова проверять щит, утилиты и дым. Эти обходы дороже самого движения.
     /// </summary>
     [ViewVariables]

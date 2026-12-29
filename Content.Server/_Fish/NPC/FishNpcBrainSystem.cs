@@ -98,6 +98,7 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
 
     private const float ThinkInterval = 5f;
     private const float GearCheckInterval = 5f;
+    private const float HearInterval = 0.4f;
     private const int MaxTargetLosChecks = 12;
     private const float BlindMemorySeconds = 8f;
     private const CollisionGroup CoverMask =
@@ -206,6 +207,13 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
                 continue;
             }
 
+            // Выстрел слышен только 0,6 с, поэтому слух нельзя откладывать до пятисекундного Think.
+            if (curTime >= brain.NextHear)
+            {
+                brain.NextHear = curTime + TimeSpan.FromSeconds(HearInterval);
+                ListenForGunfire(uid, brain, xform, curTime);
+            }
+
             if (curTime >= brain.NextThink)
             {
                 brain.NextThink = curTime + TimeSpan.FromSeconds(ThinkInterval);
@@ -220,7 +228,6 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
     {
         ResolveHeavyDoctrine(uid, brain);
         ResolveFactionStyle(uid, brain);
-        ListenForGunfire(uid, brain, xform, curTime);
         ListenForMovement(uid, brain, xform, curTime);
         ExpireThreatMemory(brain, curTime);
         RefreshTarget(uid, brain, xform);
@@ -412,6 +419,10 @@ public sealed partial class FishNpcBrainSystem : EntitySystem
             StowUnusedVirtualGear(uid, brain);
             if (IsFireMode(brain.Mode) || brain.Mode == FishNpcMode.CqcMelee)
                 TryUseUtilityGear(uid, brain, curTime);
+
+            // Suppress и HoldChoke держат дальнюю дистанцию, а старый путь гранат для мозга закрыт.
+            if (brain.Mode is FishNpcMode.Suppress or FishNpcMode.HoldChoke)
+                TryThrowGrenade(uid, brain, preferSmoke: brain.FactionStyle != FishNpcFactionStyle.Pirate, curTime);
         }
 
         EnsureCombatHandFree(uid);
