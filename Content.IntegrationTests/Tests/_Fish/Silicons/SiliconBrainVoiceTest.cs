@@ -23,6 +23,8 @@ public sealed class SiliconBrainVoiceTest : GameTest
     public async Task BrainPaiAndMmiHaveVoiceSelectionWithoutBorg()
     {
         EntityUid brain = default;
+        EntityUid boris = default;
+        EntityUid sofia = default;
         EntityUid pai = default;
         EntityUid mmi = default;
         EntityUid human = default;
@@ -30,6 +32,8 @@ public sealed class SiliconBrainVoiceTest : GameTest
         await Server.WaitPost(() =>
         {
             brain = SSpawn("PositronicBrain");
+            boris = SSpawn("Boris");
+            sofia = SSpawn("Sofia");
             pai = SSpawn("PersonalAI");
             mmi = SSpawn("MMI");
             human = SSpawn("MobHuman");
@@ -40,6 +44,8 @@ public sealed class SiliconBrainVoiceTest : GameTest
             Assert.Multiple(() =>
             {
                 AssertHasVoiceSelection(brain);
+                AssertHasVoiceSelection(boris);
+                AssertHasVoiceSelection(sofia);
                 AssertHasVoiceSelection(pai);
                 AssertHasVoiceSelection(mmi);
                 Assert.That(SEntMan.HasComponent<BorgVoiceComponent>(human), Is.False);
@@ -200,6 +206,8 @@ public sealed class SiliconBrainVoiceTest : GameTest
         var changed = false;
         var ejected = false;
         var reinserted = false;
+        var brainHasBorgVoice = false;
+        var brainHasTts = false;
         string? brainVoiceAfterChange = null;
         string? mmiVoiceAfterChange = null;
         string? extractedBrainVoice = null;
@@ -211,8 +219,8 @@ public sealed class SiliconBrainVoiceTest : GameTest
             brain = SSpawn("OrganHumanBrain");
             mmi = SSpawn("MMI");
 
-            Assert.That(SEntMan.HasComponent<BorgVoiceComponent>(brain), Is.False);
-            Assert.That(SEntMan.HasComponent<TTSComponent>(brain), Is.True);
+            brainHasBorgVoice = SEntMan.HasComponent<BorgVoiceComponent>(brain);
+            brainHasTts = SEntMan.HasComponent<TTSComponent>(brain);
 
             inserted = Server.System<ItemSlotsSystem>().TryInsert(mmi, "brain_slot", brain, null);
             Server.PlayerMan.SetAttachedEntity(session, mmi);
@@ -232,6 +240,8 @@ public sealed class SiliconBrainVoiceTest : GameTest
         {
             Assert.Multiple(() =>
             {
+                Assert.That(brainHasBorgVoice, Is.False);
+                Assert.That(brainHasTts, Is.True);
                 Assert.That(inserted, Is.True);
                 Assert.That(changed, Is.True);
                 Assert.That(brainVoiceAfterChange, Is.EqualTo("Portal2FactCore"));

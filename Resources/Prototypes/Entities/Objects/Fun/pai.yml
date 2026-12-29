@@ -214,9 +214,10 @@
       enum.SyndicatePaiUiKey.Key:
         type: SyndicatePaiBoundUserInterface
         requireInputValidation: false
-      # Fish-edit - синдикатный ПИИ сохраняет интерфейс смены голоса
+      # Fish-start - синдикатный ПИИ сохраняет интерфейс смены голоса
       enum.BorgVoiceUiKey.Key:
         type: BorgVoiceBoundUserInterface
+      # Fish-end
       # Fish-edit: ванильный CriminalRecords UI убран; SunriseCriminalRecordsConsole вешается в SyndicatePaiSystem
   - type: Store
     categories:
