@@ -199,6 +199,8 @@ public sealed class ZeusLightningImplantTest : GameTest
         EntityUid normalLightning = default;
         var zeusShocked = false;
         var normalShocked = true;
+        var insulatedGlovesEquipped = false;
+        var controlGlovesEquipped = false;
         float zeusShockDamage = 0f;
 
         await Server.WaitPost(() =>
@@ -207,8 +209,8 @@ public sealed class ZeusLightningImplantTest : GameTest
             controlUser = SSpawnAtPosition("MobHuman", map.GridCoords.Offset(new System.Numerics.Vector2(1f, 0f)));
             var glovesA = SSpawn("ClothingHandsGlovesColorYellow");
             var glovesB = SSpawn("ClothingHandsGlovesColorYellow");
-            Assert.That(Server.System<InventorySystem>().TryEquip(insulatedUser, glovesA, "gloves", force: true), Is.True);
-            Assert.That(Server.System<InventorySystem>().TryEquip(controlUser, glovesB, "gloves", force: true), Is.True);
+            insulatedGlovesEquipped = Server.System<InventorySystem>().TryEquip(insulatedUser, glovesA, "gloves", force: true);
+            controlGlovesEquipped = Server.System<InventorySystem>().TryEquip(controlUser, glovesB, "gloves", force: true);
 
             zeusLightning = SSpawnAtPosition("FishLightningZeus", map.GridCoords);
             normalLightning = SSpawnAtPosition("Lightning", map.GridCoords);
@@ -225,6 +227,8 @@ public sealed class ZeusLightningImplantTest : GameTest
         {
             var damage = Server.System<DamageableSystem>().GetAllDamage(insulatedUser);
             zeusShockDamage = damage.DamageDict.TryGetValue("Shock", out var shock) ? shock.Float() : 0f;
+            Assert.That(insulatedGlovesEquipped, Is.True);
+            Assert.That(controlGlovesEquipped, Is.True);
             Assert.That(zeusShocked, Is.True);
             Assert.That(zeusShockDamage, Is.GreaterThan(0f));
             Assert.That(normalShocked, Is.False);
