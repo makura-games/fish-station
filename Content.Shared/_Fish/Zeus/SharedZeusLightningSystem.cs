@@ -6,7 +6,6 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
 using Content.Shared.Whitelist;
-using Robust.Shared.Containers;
 using Robust.Shared.Network;
 
 namespace Content.Shared._Fish.Zeus;
@@ -16,11 +15,12 @@ namespace Content.Shared._Fish.Zeus;
 /// </summary>
 public sealed partial class SharedZeusLightningSystem : EntitySystem
 {
-    [Dependency] private EntityWhitelistSystem _whitelist = default!;
-    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedImplanterSystem _implanter = default!;
+    [Dependency] private SharedSubdermalImplantSystem _implants = default!;
     [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
 
     public override void Initialize()
     {
@@ -68,35 +68,7 @@ public sealed partial class SharedZeusLightningSystem : EntitySystem
         if (!CanImplantSelf(implant, user))
             return false;
 
-        // Вживление только на сервере: контейнер имплантов авторитетен.
-        if (_net.IsClient)
-            return true;
-
-        if (!TryComp<SubdermalImplantComponent>(implant, out var subdermal))
-            return false;
-
-        var implantedComp = EnsureComp<ImplantedComponent>(user);
-        subdermal.ImplantedEntity = user;
-        Dirty(implant.Owner, subdermal);
-
-        if (!_container.Insert(implant.Owner, implantedComp.ImplantContainer))
-        {
-            subdermal.ImplantedEntity = null;
-            Dirty(implant.Owner, subdermal);
-            _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-insert"), user, user);
-            return false;
-        }
-
-        if (!implantedComp.ImplantContainer.Contains(implant.Owner))
-        {
-            subdermal.ImplantedEntity = null;
-            Dirty(implant.Owner, subdermal);
-            _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-insert"), user, user);
-            return false;
-        }
-
-        _popup.PopupEntity(Loc.GetString("fish-zeus-implant-success"), user, user);
-        return true;
+        return DoImplantSelf(implant, user);
     }
 
     /// <summary>
@@ -136,7 +108,7 @@ public sealed partial class SharedZeusLightningSystem : EntitySystem
             return false;
         }
 
-        if (HasSameImplant(user, implant.Owner))
+        if (_implanter.CheckSameImplant(user, implant.Owner))
         {
             if (!quiet)
                 _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-duplicate"), user, user);
@@ -146,19 +118,31 @@ public sealed partial class SharedZeusLightningSystem : EntitySystem
         return true;
     }
 
-    private bool HasSameImplant(EntityUid user, EntityUid implant)
+    /// <summary>
+    /// Вживляет имплант через стандартный ForceImplant и проверяет, что он попал в контейнер.
+    /// </summary>
+    private bool DoImplantSelf(Entity<ZeusLightningImplantComponent> implant, EntityUid user)
     {
-        if (!TryComp<ImplantedComponent>(user, out var implanted))
+        // Вживление только на сервере: контейнер имплантов авторитетен.
+        if (_net.IsClient)
+            return true;
+
+        if (!TryComp<SubdermalImplantComponent>(implant, out var subdermal))
             return false;
 
-        var proto = Prototype(implant);
-        foreach (var contained in implanted.ImplantContainer.ContainedEntities)
+        _implants.ForceImplant(user, (implant.Owner, subdermal));
+
+        if (!TryComp<ImplantedComponent>(user, out var implanted) ||
+            !implanted.ImplantContainer.Contains(implant.Owner))
         {
-            if (contained != implant && Prototype(contained) == proto)
-                return true;
+            subdermal.ImplantedEntity = null;
+            Dirty(implant.Owner, subdermal);
+            _popup.PopupEntity(Loc.GetString("fish-zeus-implant-fail-insert"), user, user);
+            return false;
         }
 
-        return false;
+        _popup.PopupEntity(Loc.GetString("fish-zeus-implant-success"), user, user);
+        return true;
     }
 
     private bool HasAnyZeusImplant(EntityUid user, EntityUid removed)
