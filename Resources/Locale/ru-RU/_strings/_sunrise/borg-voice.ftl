@@ -5,8 +5,7 @@ borg-voice-window-voice-label = Голос:
 borg-voice-window-play-button = Прослушать
 # Action
 action-name-change-borg-voice = Сменить голос
-# Fish-edit - действие доступно мозгам, ПИИ и синтетикам
-action-description-change-borg-voice = Измените голос TTS.
+action-description-change-borg-voice = Измените голос TTS. Киборги могут говорить любым голосом благодаря динамикам.
 # Popups
 borg-voice-popup-sponsor-only = Этот голос доступен только спонсорам!
 borg-voice-popup-changed = Голос изменён на { $voice }!

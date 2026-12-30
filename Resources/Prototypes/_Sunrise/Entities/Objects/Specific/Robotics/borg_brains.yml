@@ -44,18 +44,6 @@
     group: Boris
   - type: DoAfter
   - type: Actions
-  # Fish-start - смена TTS-голоса роботического мозга Boris, Sofia наследует те же компоненты
-  - type: ActionGrant
-    actions:
-    - ActionChangeBorgVoice
-  - type: BorgVoice
-    selectedVoiceId: Portal2FactCore
-    voiceEffect: ""
-  - type: UserInterface
-    interfaces:
-      enum.BorgVoiceUiKey.Key:
-        type: BorgVoiceBoundUserInterface
-  # Fish-end
   - type: TypingIndicator
     proto: robot
   - type: Speech
