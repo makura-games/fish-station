@@ -3,7 +3,6 @@ using Content.Server.Chat.Managers;
 using Content.Server.Jittering;
 using Content.Server.Mind;
 using Content.Server.Stunnable;
-using Content.Shared._Fish.Ipc;
 using Content.Shared.Anomaly;
 using Content.Shared.Anomaly.Components;
 using Content.Shared.Anomaly.Effects;
@@ -92,11 +91,7 @@ public sealed partial class InnerBodyAnomalySystem : SharedInnerBodyAnomalySyste
 
         ent.Comp.Injected = true;
 
-        // Fish-start: не перезаписываем уже существующие компоненты, импульс выдаём отдельно
-        ApplyInjectionComponents(ent, injectedAnom);
-        GrantPulseAction(ent);
-        // Fish-end
-        // Fish-edit: было EntityManager.AddComponents(ent, injectedAnom.Components);
+        EntityManager.AddComponents(ent, injectedAnom.Components);
 
         _stun.TryUpdateParalyzeDuration(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration));
         _jitter.DoJitter(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration), true);
@@ -209,11 +204,8 @@ public sealed partial class InnerBodyAnomalySystem : SharedInnerBodyAnomalySyste
         if (!ent.Comp.Injected)
             return;
 
-        // Fish-start: снимаем только импульс и компоненты, которые аномалия добавила сама
-        RemovePulseAction(ent);
-        RemoveAddedComponents(ent);
-        // Fish-end
-        // Fish-edit: раньше снимался весь список инъекции, включая чужой ActionGrant
+        if (ProtoMan.Resolve(ent.Comp.InjectionProto, out var injectedAnom))
+            EntityManager.RemoveComponents(ent, injectedAnom.Components);
 
         _stun.TryUpdateParalyzeDuration(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration));
 
@@ -239,10 +231,5 @@ public sealed partial class InnerBodyAnomalySystem : SharedInnerBodyAnomalySyste
 
         ent.Comp.Injected = false;
         RemCompDeferred<AnomalyComponent>(ent);
-
-        // Fish-start: сообщаем, что аномалия уже сняла свои компоненты
-        var removedEv = new FishIpcAnomalyRemovedEvent();
-        RaiseLocalEvent(ent.Owner, ref removedEv);
-        // Fish-end
     }
 }
