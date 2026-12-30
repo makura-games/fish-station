@@ -258,7 +258,8 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             args.Supported = true;
             args.Device = ent;
             args.ResearchTarget = ent;
-            args.Allowed = IsSyntheticTarget(ent) || HasMindshieldImplant(ent);
+            // Fish-edit: Среди мобов «Портовый взлом» работает только на носителях настоящего импланта защиты разума.
+            args.Allowed = HasMindshieldImplant(ent);
             return;
         }
         if (args.Ability.Kind == NetrunnerHackKind.NeuralOverload)
@@ -355,9 +356,9 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                 }
                 break;
             case NetrunnerHackKind.PortBreach:
-                if (!IsSyntheticTarget(ent) && !HasMindshieldImplant(ent))
+                if (!HasMindshieldImplant(ent))
                     break;
-                // Fish-edit: Для киборгов и КПБ при наличии ограниченного доступа снимаем его с эффектом дешифратора.
+                // Fish-edit: Для киборгов и КПБ с ЗР при наличии ограниченного доступа также снимаем его с эффектом дешифратора.
                 if (IsSyntheticTarget(ent))
                     TryApplyPortBreachAccess(ent.Owner, args.User, args.Ability);
                 args.Applied = true;
@@ -491,7 +492,8 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         }
     }
 
-    private bool HasMindshieldImplant(EntityUid target)
+    /// <summary>Returns true if the target currently has a genuine mindshield implant installed.</summary>
+    public bool HasMindshieldImplant(EntityUid target)
     {
         if (!_implantedQuery.TryComp(target, out var implanted))
             return false;

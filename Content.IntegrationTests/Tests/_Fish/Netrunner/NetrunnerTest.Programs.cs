@@ -45,16 +45,20 @@ public sealed partial class NetrunnerTest
         EntityUid console = default;
         EntityUid secondConsole = default;
         EntityUid mindshieldMob = default;
+        EntityUid mindshieldMobSecond = default;
         EntityUid borgMob = default;
         bool roundstartUnlocked = false;
         bool consoleBreached = false;
         bool consoleRepeatAllowed = true;
+        bool borgWithoutMindshieldAllowed = true;
         bool mindshieldBreached = false;
         bool mindshieldRepeatAllowed = true;
-        bool borgBreached = false;
+        bool otherScriptFirstSucceeded = false;
+        bool portBreachAfterOtherSucceeded = false;
         bool secondNetrunnerBreachedSameMob = false;
         bool remoteAllowed = true;
         float traceAfterConsoleBreach = 0f;
+        int linksAfterOtherScriptFirst = 0;
 
         await Server.WaitPost(() =>
         {
@@ -67,8 +71,9 @@ public sealed partial class NetrunnerTest
             mapSys.SetTile(map.Grid, map.Grid.Comp,
                 new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + Vector2.UnitY), map.Tile.Tile);
             mapSys.SetTile(map.Grid, map.Grid.Comp,
+                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + new Vector2(1, 1)), map.Tile.Tile);
+            mapSys.SetTile(map.Grid, map.Grid.Comp,
                 new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position - Vector2.UnitY), map.Tile.Tile);
-
             mapSys.SetTile(map.Grid, map.Grid.Comp,
                 new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position - Vector2.UnitX), map.Tile.Tile);
 
@@ -97,6 +102,11 @@ public sealed partial class NetrunnerTest
             SEntMan.RemoveComponent<RespiratorComponent>(mindshieldMob);
             SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(mindshieldMob, "MindShieldImplant");
 
+            mindshieldMobSecond = SEntMan.SpawnEntity("MobHuman",
+                new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position + new Vector2(1, 1)));
+            SEntMan.RemoveComponent<RespiratorComponent>(mindshieldMobSecond);
+            SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(mindshieldMobSecond, "MindShieldImplant");
+
             borgMob = SEntMan.SpawnEntity("PlayerBorgBattery",
                 new EntityCoordinates(map.GridCoords.EntityId, map.GridCoords.Position - Vector2.UnitY));
         });
@@ -114,6 +124,13 @@ public sealed partial class NetrunnerTest
             traceAfterConsoleBreach = resources.Trace;
             consoleRepeatAllowed = system.TryStartHack((implant, resources), user, console, PortBreachAbility);
 
+            // Киборг без защиты разума не должен приниматься «Портовым взломом».
+            resources.ReadyAt = TimeSpan.Zero;
+            resources.Cooldowns.Clear();
+            resources.Ram = resources.MaxRam;
+            borgWithoutMindshieldAllowed = system.TryStartHack((implant, resources), user, borgMob, PortBreachAbility);
+
+            // Первый носитель ЗР: «Портовый взлом» сразу приносит +2 связи (5 -> 7).
             resources.ReadyAt = TimeSpan.Zero;
             resources.Cooldowns.Clear();
             resources.Ram = resources.MaxRam;
@@ -124,12 +141,22 @@ public sealed partial class NetrunnerTest
             resources.Ram = resources.MaxRam;
             mindshieldRepeatAllowed = system.TryStartHack((implant, resources), user, mindshieldMob, PortBreachAbility);
 
+            // Второй носитель ЗР: сначала другой скрипт (+1 связь: 7 -> 8), затем «Портовый взлом» (+1 связь: 8 -> 9).
+            resources.UnlockedAbilities.Add(NeuralOverload);
+            resources.BurstCount = 0;
             resources.ReadyAt = TimeSpan.Zero;
             resources.Cooldowns.Clear();
             resources.Ram = resources.MaxRam;
-            borgBreached = system.TryStartHack((implant, resources), user, borgMob, PortBreachAbility);
+            otherScriptFirstSucceeded = system.TryStartHack((implant, resources), user, mindshieldMobSecond, NeuralOverload);
+            linksAfterOtherScriptFirst = resources.NeuralLinks;
 
-            // Другой нетраннер должен иметь возможность разово взломать ту же самую цель и получить связь.
+            resources.BurstCount = 0;
+            resources.ReadyAt = TimeSpan.Zero;
+            resources.Cooldowns.Clear();
+            resources.Ram = resources.MaxRam;
+            portBreachAfterOtherSucceeded = system.TryStartHack((implant, resources), user, mindshieldMobSecond, PortBreachAbility);
+
+            // Другой нетраннер должен иметь возможность взломать того же носителя ЗР и получить +2 связи (5 -> 7).
             Server.PlayerMan.SetAttachedEntity(ServerSession!, secondUser);
             secondNetrunnerBreachedSameMob = system.TryStartHack((secondImplant, secondResources), secondUser, mindshieldMob, PortBreachAbility);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, user);
@@ -151,7 +178,6 @@ public sealed partial class NetrunnerTest
             var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
             var secondResources = SEntMan.GetComponent<NetrunnerImplantComponent>(secondImplant);
             var consoleAccess = SEntMan.GetComponent<AccessReaderComponent>(console);
-            var borgAccess = SEntMan.GetComponent<AccessReaderComponent>(borgMob);
 
             Assert.That(roundstartUnlocked, Is.True, "PortBreach must be unlocked at roundstart on implant install.");
             Assert.That(consoleBreached, Is.True);
@@ -159,14 +185,16 @@ public sealed partial class NetrunnerTest
             Assert.That(traceAfterConsoleBreach, Is.EqualTo(5f).Within(0.5f), "PortBreach must add 5% trace.");
             Assert.That(consoleRepeatAllowed, Is.False, "Already breached console must not be breachable again while empty.");
 
+            Assert.That(borgWithoutMindshieldAllowed, Is.False, "Borg without mindshield must be rejected by PortBreach.");
             Assert.That(mindshieldBreached, Is.True);
             Assert.That(mindshieldRepeatAllowed, Is.False, "Same netrunner must not breach the same mindshield mob twice.");
-            Assert.That(borgBreached, Is.True);
-            Assert.That(borgAccess.AccessLists, Is.Empty, "PortBreach must clear borg access restrictions.");
-            Assert.That(resources.NeuralLinks, Is.EqualTo(7), "Consoles give 0 links; mindshield + borg give +1 each (5 + 2 = 7).");
+            Assert.That(otherScriptFirstSucceeded, Is.True);
+            Assert.That(linksAfterOtherScriptFirst, Is.EqualTo(8), "Another script on a new mindshield mob must grant +1 link (7 -> 8).");
+            Assert.That(portBreachAfterOtherSucceeded, Is.True);
+            Assert.That(resources.NeuralLinks, Is.EqualTo(9), "PortBreach after another script must grant only the remaining +1 link (8 -> 9).");
 
-            Assert.That(secondNetrunnerBreachedSameMob, Is.True, "Another netrunner must be able to breach the same mob once.");
-            Assert.That(secondResources.NeuralLinks, Is.EqualTo(6));
+            Assert.That(secondNetrunnerBreachedSameMob, Is.True, "Another netrunner must be able to breach the same mindshield mob.");
+            Assert.That(secondResources.NeuralLinks, Is.EqualTo(7), "Second netrunner must receive +2 links from the same mindshield mob (5 -> 7).");
 
             Assert.That(remoteAllowed, Is.False, "PortBreach must be rejected while in the netrunner chair.");
         });

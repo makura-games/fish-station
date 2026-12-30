@@ -107,6 +107,7 @@ public sealed partial class NetrunnerSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedTemperatureSystem _temperature = default!;
     [Dependency] private SharedCyberpsychosisSystem _cyberpsychosis = default!;
+    [Dependency] private NetrunnerEffectsSystem _effects = default!;
     [Dependency] private EntityQuery<TemperatureComponent> _temperatureQuery = default!;
 
     private const float RemoteViewVisibilityRange = 12f;
@@ -438,10 +439,11 @@ public sealed partial class NetrunnerSystem : EntitySystem
         }
         else if (ent.Comp.Chair == null)
         {
-            // Fish-edit: Показываем красный луч взлома только вне кресла.
+            // Fish-edit: Показываем красный луч взлома только вне кресла; флаг IsCombat определяет видимость другим игрокам.
             var beam = EnsureComp<NetrunnerHackBeamComponent>(user);
             beam.Target = areaCoordinates == null ? target : null;
             beam.TargetCoordinates = areaCoordinates;
+            beam.IsCombat = IsCombatKind(ability.Kind);
             Dirty(user, beam);
         }
         ent.Comp.ReadyAt = _timing.CurTime + GetGlobalCooldown(ent);
@@ -598,13 +600,22 @@ public sealed partial class NetrunnerSystem : EntitySystem
         {
             if (success)
             {
-                // Fish-edit: «Портовый взлом» приносит 1 связь разово за взлом МШ/киборга/КПБ (не за консоли).
-                if (ability.Kind == NetrunnerHackKind.PortBreach
-                    && _mobStateQuery.HasComp(pending.Target)
-                    && ent.Comp.PortBreachedEntities.Add(pending.ResearchTarget))
+                // Fish-start: За носителей ЗР начисляем до 2 связей на имплант:
+                // «Портовый взлом» добирает до 2, любой другой скрипт — до 1 (в сумме максимум 2).
+                if (_mobStateQuery.HasComp(pending.Target) && _effects.HasMindshieldImplant(pending.Target))
                 {
-                    ent.Comp.NeuralLinks++;
+                    if (ability.Kind == NetrunnerHackKind.PortBreach)
+                        ent.Comp.PortBreachedEntities.Add(pending.ResearchTarget);
+
+                    var current = ent.Comp.MindshieldRewards.GetValueOrDefault(pending.ResearchTarget);
+                    var cap = ability.Kind == NetrunnerHackKind.PortBreach ? 2 : 1;
+                    if (current < cap)
+                    {
+                        ent.Comp.NeuralLinks += cap - current;
+                        ent.Comp.MindshieldRewards[pending.ResearchTarget] = cap;
+                    }
                 }
+                // Fish-end
                 ApplyOverload(ent, user, deficit, pending.Target);
             }
             var name = Deleted(pending.Target) ? string.Empty : Name(pending.Target);
@@ -850,6 +861,19 @@ public sealed partial class NetrunnerSystem : EntitySystem
             journal.RemoveAt(0);
         journal.Add(entry);
     }
+
+    private static bool IsCombatKind(NetrunnerHackKind kind) => kind is not (
+        NetrunnerHackKind.OpenAirlock
+        or NetrunnerHackKind.LockAirlock
+        or NetrunnerHackKind.DisableCamera
+        or NetrunnerHackKind.DisableLight
+        or NetrunnerHackKind.PowerCut
+        or NetrunnerHackKind.GridOverload
+        or NetrunnerHackKind.DisableSensors
+        or NetrunnerHackKind.DisableHeadset
+        or NetrunnerHackKind.EraseTrace
+        or NetrunnerHackKind.PortBreach
+        or NetrunnerHackKind.RemoteConsole);
 
     private static TimeSpan Max(TimeSpan first, TimeSpan second) => first > second ? first : second;
 }

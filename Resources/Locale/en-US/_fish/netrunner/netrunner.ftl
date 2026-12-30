@@ -79,7 +79,7 @@ fish-netrunner-shop-visor-owned = Visor delivered
 fish-netrunner-shop-visor-hint = The visor divides cooldowns by 1.5 and shows mindshields. Body heat per activation doubles. One order per implant; delivery goes to a hand or the floor nearby.
 fish-netrunner-shop-upgrades = Implant expansions
 fish-netrunner-shop-programs = Scripts
-fish-netrunner-shop-earning = Starting credit: 5 links and the roundstart Port breach action. Breaching a mindshield wearer, cyborg, or IPC grants 1 link once per target per netrunner. Stripping access from consoles, cyborgs, and IPCs lasts 60 s; consoles award no links. The chair compiles 1 link per quiet minute at up to 30% trace, capped at 20 per implant.
+fish-netrunner-shop-earning = Starting credit: 5 links and the roundstart Port breach action. Mindshield wearers award up to 2 links per implant: Port breach grants 2 links (or the remaining 1 after another script), while another script grants 1 link. Stripping access from consoles and mindshielded synthetics is temporary; consoles and non-mindshielded borgs/IPCs award no links. The chair compiles 1 link per quiet minute at up to 30% trace, capped at 20 per implant.
 fish-netrunner-shop-memory = +{ $gain } RAM · { $price } links
 fish-netrunner-shop-speed = Acceleration { $gain }% · { $price } links
 fish-netrunner-shop-hardware = Memory: { $ram } RAM · Expansions: { $memory }/{ $maxMemory }
@@ -144,23 +144,23 @@ ent-FishActionNetrunnerOpenAirlock = open airlock
     .suffix = Fish
 
 ent-FishActionNetrunnerDisableCamera = disrupt camera
-    .desc = Disables one camera for 20 seconds. Its image and neural coverage become unavailable.
+    .desc = Disables one camera for a while. Its image and neural coverage become unavailable.
     .suffix = Fish
 
 ent-FishActionNetrunnerDisableLight = area blackout
-    .desc = Suppresses powered lights in a 7 meter radius for 5 minutes. Select the center of the area; remote operation only affects lights covered by cameras.
+    .desc = Suppresses powered lights in a nearby sector for a long time. Select the center of the area; remote operation only affects lights covered by cameras.
     .suffix = Fish
 
 ent-FishActionNetrunnerDisableSensors = disrupt suit sensors
-    .desc = Suppresses reports from a target's worn suit sensors for 20 seconds.
+    .desc = Suppresses reports from a target's worn suit sensors for a while.
     .suffix = Fish
 
 ent-FishActionNetrunnerDisableHeadset = disrupt headset
-    .desc = Blocks a target's equipped headset transmission and reception for 15 seconds.
+    .desc = Blocks a target's equipped headset transmission and reception for a while.
     .suffix = Fish
 
 ent-FishActionNetrunnerNeuralOverload = neural overload
-    .desc = Covertly overloads a genuine mindshield implant and paralyzes its wearer for 6 seconds. Gives no target warning or device audit, but generates heavy network trace.
+    .desc = Covertly overloads a genuine mindshield implant and paralyzes its wearer for a short time. Gives no target warning or device audit, but generates heavy network trace.
     .suffix = Fish
 
 ent-FishNetrunnerManual = neural terminal manual
@@ -183,19 +183,19 @@ ent-FishCoolantPack1 = coolant pack
     .suffix = Fish
 
 ent-FishActionNetrunnerShortCircuit = short circuit
-    .desc = Damages a borg's, IPC's or mech's electronic chassis with an electrical overload, knocking down synthetics or immobilizing mechs for 5 seconds. Organic targets are incompatible.
+    .desc = Damages a borg's, IPC's or mech's electronic chassis with an electrical overload, knocking down synthetics or immobilizing mechs for a short time. Organic targets are incompatible.
     .suffix = Fish
 
 ent-FishActionNetrunnerMotorInterference = motor interference
-    .desc = Slows a borg, IPC, mech or genuine mindshield implant wearer by 35 percent for 7 seconds. Does not paralyze the target.
+    .desc = Noticeably slows a borg, IPC, mech or genuine mindshield implant wearer for a short time. Does not paralyze the target.
     .suffix = Fish
 
 ent-FishActionNetrunnerOpticalGlitch = optical glitch
-    .desc = Obscures a borg's, IPC's or mech's optics or a worn electronic HUD visor for 3 seconds. Removing the visor or exiting the mech restores sight immediately.
+    .desc = Obscures a borg's, IPC's or mech's optics or a worn electronic HUD visor for a short time. Removing the visor or exiting the mech restores sight immediately.
     .suffix = Fish
 
 ent-FishActionNetrunnerLockWeapon = lock energy weapon
-    .desc = Prevents an energy gun from firing for 6 seconds. Target the gun, a mech with an active energy weapon, or a holder with it in their active hand; conventional firearms are incompatible.
+    .desc = Prevents an energy gun from firing for a short time. Target the gun, a mech with an active energy weapon, or a holder with it in their active hand; conventional firearms are incompatible.
     .suffix = Fish
 
 ent-FishActionNetrunnerGripShock = grip shock
@@ -207,15 +207,15 @@ ent-FishActionNetrunnerNeuralStatic = neural static
     .suffix = Fish
 
 ent-FishActionNetrunnerThermalSurge = thermal surge
-    .desc = Raises an IPC's or genuine mindshield wearer's temperature by 12 degrees ignoring heat resistance. Deals heat damage to borgs and mechs without thermal regulation.
+    .desc = Raises an IPC's or genuine mindshield wearer's temperature ignoring heat resistance. Deals heat damage to borgs and mechs without thermal regulation.
     .suffix = Fish
 
 ent-FishActionNetrunnerBatteryDrain = battery drain
-    .desc = Removes up to 30 percent of a borg's, IPC's, mech's or energy weapon's full battery capacity. Target the gun, mech, or holder with the gun in the active hand; conventional firearms are incompatible.
+    .desc = Drains a significant portion of a borg's, IPC's, mech's or energy weapon's battery charge. Target the gun, mech, or holder with the gun in the active hand; conventional firearms are incompatible.
     .suffix = Fish
 
 ent-FishActionNetrunnerLockAirlock = hold airlock
-    .desc = Prevents a closed, powered, unbolted airlock from opening for 12 seconds. Does not change bolts or close an already open passage.
+    .desc = Prevents a closed, powered, unbolted airlock from opening for a while. Does not change bolts or close an already open passage.
     .suffix = Fish
 
 ent-FishActionNetrunnerEraseTrace = buffer purge
@@ -223,19 +223,19 @@ ent-FishActionNetrunnerEraseTrace = buffer purge
     .suffix = Fish
 
 ent-FishActionNetrunnerPortBreach = port breach
-    .desc = Local breach: strips access restrictions from restricted consoles for 60 s (no links), or breaches mindshield wearers, cyborgs and IPCs once per target per netrunner for 1 neural link (also strips cyborg/IPC access). Local only.
+    .desc = Local breach: temporarily strips access restrictions from restricted consoles (no links), or breaches genuine mindshield wearers once per netrunner to award neural links (also temporarily strips access on mindshielded synthetics). Local only.
     .suffix = Fish
 
 ent-FishActionNetrunnerRemoteConsole = remote console access
-    .desc = Remotely opens a powered console interface using the netrunner's own access credentials.
+    .desc = Remotely opens a powered console interface for a while using the netrunner's own access credentials.
     .suffix = Fish
 
 ent-FishActionNetrunnerPowerCut = power cut
-    .desc = Cuts power to a target machine, APC, or substation for 10 seconds. Does not affect generators or SMES units.
+    .desc = Cuts power to a target machine, APC, or substation for a short time. Does not affect generators or SMES units.
     .suffix = Fish
 
 ent-FishActionNetrunnerGridOverload = grid overload
-    .desc = Triggers a 4-tile EMP pulse from an APC or substation and trips the power node offline without destroying it.
+    .desc = Triggers a local EMP pulse from an APC or substation and trips the power node offline without destroying it.
     .suffix = Fish
 
 fish-netrunner-manual-content =
@@ -245,9 +245,9 @@ fish-netrunner-manual-content =
 
     { "[head=2]" }1. Getting started & neural links[/head]
     - Inject the implant and open the terminal UI. You start with [bold]5 links[/bold] and the roundstart manual [bold]Port breach[/bold] action.
-    - Use [bold]Port breach[/bold] locally: it grants [bold]+1 link[/bold] once per mindshield wearer, cyborg, or IPC (tracked per netrunner), and temporarily strips access from consoles, cyborgs, and IPCs for 60 s (consoles grant no links).
+    - Use [bold]Port breach[/bold] locally on mindshield wearers: each target grants up to [bold]2 links[/bold] per netrunner (another script grants 1, then Port breach grants the remaining 1), and consoles temporarily lose access (no links).
     - A powered chair also compiles [bold]1 link per minute[/bold] at up to 30% trace (up to 20 per implant).
-    - Buy scripts, memory (+2 RAM, up to 18), activation accelerators ([bold]+15%[/bold] per level, up to 45%) and the [bold]Visor[/bold] (26 links: 1.5x faster cooldowns and highlights borgs/IPCs/mindshields, but doubles heating) in the shop.
+    - Buy scripts, memory (+2 RAM, up to 18), activation accelerators ([bold]+15%[/bold] per level, up to 45%) and the [bold]Visor[/bold] (22 links: 1.5x faster cooldowns and highlights borgs/IPCs/mindshields, but doubles heating) in the shop.
 
     { "[head=2]" }2. Local & remote hacking[/head]
     - Local scripts require line of sight (5–6 m); walls block connections. Taking damage, losing sight or interacting with surroundings cancels activation.
