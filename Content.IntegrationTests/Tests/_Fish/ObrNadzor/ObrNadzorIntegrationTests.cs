@@ -3,6 +3,7 @@ using Content.Server._Fish.ObrNadzor;
 using Content.Server.Access.Systems;
 using Content.Server.Power.Components;
 using Content.Server.Station.Systems;
+using Content.Shared._Sunrise.AlwaysPoweredMap;
 using Content.Shared._Fish.ObrNadzor;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
@@ -529,6 +530,8 @@ public sealed class ObrNadzorIntegrationTests
             beacon = entMan.SpawnEntity(null, coords);
             entMan.EnsureComponent<NavMapBeaconComponent>(beacon);
 
+            // Обесточенную консоль сервер не даёт открыть.
+            entMan.EnsureComponent<AlwaysPoweredMapComponent>(stationMap.MapUid);
             console = entMan.SpawnEntity(ConsoleId, coords);
             var comp = entMan.GetComponent<ObrNadzorConsoleComponent>(console);
             comp.BlackoutDuration = TimeSpan.Zero;

@@ -20,7 +20,9 @@
             <BoxContainer Margin="5 5 5 5" Orientation="Horizontal">
                 <PanelContainer VerticalExpand="True">
                     <BoxContainer HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextureRect Name="BorgSprite" TextureScale="4 4"/>
+                        <!-- Fish-start - ограничиваем размер спрайта, чтобы Mk2 (32x64) не превышал MaxHeight контейнера -->
+                        <TextureRect Name="BorgSprite" SetSize="128 128" CanShrink="True" Stretch="KeepAspectCentered"/>
+                        <!-- Fish-end -->
                     </BoxContainer>
                 </PanelContainer>
                 <PanelContainer VerticalExpand="True" HorizontalExpand="True">
