@@ -85,8 +85,8 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
             return;
         }
 
-        if (TryComp<BorgChassisComponent>(args.Container.Owner, out var chassis) &&
-            args.Container == chassis.BrainContainer)
+        if (TryComp<BorgChassisComponent>(args.Container.Owner, out var borgChassis) &&
+            args.Container == borgChassis.BrainContainer)
         {
             CopyVoice(args.Entity, args.Container.Owner);
         }
@@ -104,8 +104,8 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
             return;
         }
 
-        if (TryComp<BorgChassisComponent>(args.Container.Owner, out var chassis) &&
-            args.Container == chassis.BrainContainer)
+        if (TryComp<BorgChassisComponent>(args.Container.Owner, out var borgChassis) &&
+            args.Container == borgChassis.BrainContainer)
         {
             CopyVoice(args.Container.Owner, args.Entity);
         }
@@ -116,7 +116,7 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
         if (args.UiKey is not BorgVoiceUiKey || args.Message is not BorgVoiceChangeMessage msg)
             return;
 
-        if (!TryComp<BorgVoiceComponent>(args.Target, out var voice))
+        if (!TryComp<BorgVoiceComponent>(args.Target, out var borgVoice))
             return;
 
         if (!_player.TryGetSessionByEntity(args.Actor, out var session))
@@ -126,31 +126,14 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
         }
 
         // Менять голос может только сущность, которой сейчас управляет этот игрок.
-        if (session.AttachedEntity != args.Target || args.Actor != args.Target)
+        if (args.Actor != args.Target)
         {
             args.Cancel();
             return;
         }
 
-        if (CanSelectVoice(voice, msg.VoiceId, session))
-            return;
-
-        if (!_proto.TryIndex<TTSVoicePrototype>(msg.VoiceId, out var rejected))
-        {
-            _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), args.Target, args.Actor, PopupType.MediumCaution);
+        if (!CanChangeVoice((args.Target, borgVoice), msg.VoiceId, session))
             args.Cancel();
-            return;
-        }
-
-        if (rejected.SponsorOnly)
-        {
-            _popup.PopupEntity(Loc.GetString("borg-voice-popup-sponsor-only"), args.Target, args.Actor, PopupType.MediumCaution);
-            args.Cancel();
-            return;
-        }
-
-        _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), args.Target, args.Actor, PopupType.MediumCaution);
-        args.Cancel();
     }
 
     private void OnVoiceAction(Entity<FishSiliconVoiceComponent> ent, ref SiliconVoiceChangeActionEvent args)
@@ -158,7 +141,7 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
         if (args.Performer == ent.Owner)
             return;
 
-        _ui.CloseUi(ent.Owner, BorgVoiceUiKey.Key);
+        TryCloseVoiceUi(ent.Owner);
         args.Handled = false;
     }
 
@@ -167,20 +150,20 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
         if (!BorgVoiceUiKey.Key.Equals(args.UiKey))
             return;
 
-        if (!TryComp<BorgVoiceComponent>(ent, out var voice) || voice.SelectedVoiceId is not { } selected)
+        if (!_player.TryGetSessionByEntity(args.Actor, out var session))
             return;
 
-        SyncSpeechVoice(ent.Owner, selected);
-        RefreshOpenVoiceUi(ent.Owner, selected);
+        // Попапы уже показал OnVoiceUiAttempt; повторно их не дублируем.
+        TryChangeVoice(ent.Owner, args.VoiceId, session, quiet: true);
     }
 
     private void OnTransformSpeakerVoice(Entity<FishSiliconVoiceComponent> ent, ref TransformSpeakerVoiceEvent args)
     {
-        if (!TryComp<BorgVoiceComponent>(ent, out var voice))
+        if (!TryComp<BorgVoiceComponent>(ent, out var borgVoice))
             return;
 
         // Пустой эффект не должен подменять обычное звучание мозга и ПИИ.
-        if (string.IsNullOrWhiteSpace(voice.VoiceEffect))
+        if (string.IsNullOrWhiteSpace(borgVoice.VoiceEffect))
             args.Effect = null;
     }
 
@@ -192,31 +175,31 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
         EnsureComp<FishSiliconVoiceComponent>(uid);
 
         var addedVoice = false;
-        if (!TryComp<BorgVoiceComponent>(uid, out var voice))
+        if (!TryComp<BorgVoiceComponent>(uid, out var borgVoice))
         {
-            voice = AddComp<BorgVoiceComponent>(uid);
+            borgVoice = AddComp<BorgVoiceComponent>(uid);
             addedVoice = true;
         }
 
-        if (addedVoice || voice.SelectedVoiceId == null)
+        if (addedVoice || borgVoice.SelectedVoiceId == null)
         {
-            voice.SelectedVoiceId = DefaultVoice;
-            Dirty(uid, voice);
+            borgVoice.SelectedVoiceId = DefaultVoice;
+            Dirty(uid, borgVoice);
         }
 
         if (addedVoice)
         {
-            voice.VoiceEffect = string.Empty;
-            Dirty(uid, voice);
+            borgVoice.VoiceEffect = string.Empty;
+            Dirty(uid, borgVoice);
         }
 
         if (!HasComp<TTSComponent>(uid))
         {
             var tts = AddComp<TTSComponent>(uid);
-            tts.VoicePrototypeId = voice.SelectedVoiceId ?? DefaultVoice;
+            tts.VoicePrototypeId = borgVoice.SelectedVoiceId ?? DefaultVoice;
             Dirty(uid, tts);
         }
-        else if (voice.SelectedVoiceId is { } selected)
+        else if (borgVoice.SelectedVoiceId is { } selected)
         {
             SyncSpeechVoice(uid, selected);
         }
@@ -229,17 +212,77 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
         EntityUid? actionEnt = null;
         _actions.AddAction(uid, ref actionEnt, VoiceAction);
 
-        if (TryComp<FishSiliconVoiceComponent>(uid, out var fishVoice))
-            fishVoice.Action = actionEnt;
+        if (TryComp<FishSiliconVoiceComponent>(uid, out var fishSiliconVoice))
+            fishSiliconVoice.Action = actionEnt;
     }
 
-    private bool CanSelectVoice(BorgVoiceComponent component, string voiceId, ICommonSession session)
+    /// <summary>
+    /// Проверяет, может ли сессия сменить TTS-голос сущности. Состояние не меняет.
+    /// </summary>
+    public bool CanChangeVoice(Entity<BorgVoiceComponent?> ent, string voiceId, ICommonSession session, bool quiet = false)
+    {
+        if (!Resolve(ent, ref ent.Comp, false))
+            return false;
+
+        // Менять голос может только сущность, которой сейчас управляет этот игрок.
+        if (session.AttachedEntity != ent.Owner)
+            return false;
+
+        if (CanSelectVoice(ent.Comp, voiceId, session))
+            return true;
+
+        if (quiet)
+            return false;
+
+        if (!_proto.TryIndex<TTSVoicePrototype>(voiceId, out var rejected))
+        {
+            _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), ent.Owner, ent.Owner, PopupType.MediumCaution);
+            return false;
+        }
+
+        if (rejected.SponsorOnly)
+        {
+            _popup.PopupEntity(Loc.GetString("borg-voice-popup-sponsor-only"), ent.Owner, ent.Owner, PopupType.MediumCaution);
+            return false;
+        }
+
+        _popup.PopupEntity(Loc.GetString("borg-voice-popup-invalid"), ent.Owner, ent.Owner, PopupType.MediumCaution);
+        return false;
+    }
+
+    /// <summary>
+    /// Пытается сменить TTS-голос сущности после проверки <see cref="CanChangeVoice"/>.
+    /// </summary>
+    public bool TryChangeVoice(Entity<BorgVoiceComponent?> ent, string voiceId, ICommonSession session, bool quiet = false)
+    {
+        if (!CanChangeVoice(ent, voiceId, session, quiet))
+            return false;
+
+        if (!Resolve(ent, ref ent.Comp, false))
+            return false;
+
+        SetVoice(ent.Owner, voiceId);
+        SyncSpeechVoice(ent.Owner, voiceId);
+        RefreshOpenVoiceUi(ent.Owner, voiceId);
+        return true;
+    }
+
+    /// <summary>
+    /// Закрывает окно выбора голоса, если действие вызвал не владелец сущности.
+    /// </summary>
+    public bool TryCloseVoiceUi(EntityUid uid)
+    {
+        _ui.CloseUi(uid, BorgVoiceUiKey.Key);
+        return true;
+    }
+
+    private bool CanSelectVoice(BorgVoiceComponent borgVoice, string voiceId, ICommonSession session)
     {
         if (!_proto.TryIndex<TTSVoicePrototype>(voiceId, out var voice))
             return false;
 
         // В выборе участвуют только голоса раунда; текущий нераундовый голос можно оставить.
-        if (!voice.RoundStart && component.SelectedVoiceId != voiceId)
+        if (!voice.RoundStart && borgVoice.SelectedVoiceId != voiceId)
             return false;
 
         if (voice.SponsorOnly)
@@ -250,11 +293,11 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
                 return false;
         }
 
-        if (component.VoiceWhitelist != null && component.VoiceWhitelist.Count > 0)
-            return component.VoiceWhitelist.Contains(voiceId);
+        if (borgVoice.VoiceWhitelist != null && borgVoice.VoiceWhitelist.Count > 0)
+            return borgVoice.VoiceWhitelist.Contains(voiceId);
 
-        if (component.VoiceBlacklist != null && component.VoiceBlacklist.Count > 0)
-            return !component.VoiceBlacklist.Contains(voiceId);
+        if (borgVoice.VoiceBlacklist != null && borgVoice.VoiceBlacklist.Count > 0)
+            return !borgVoice.VoiceBlacklist.Contains(voiceId);
 
         return true;
     }
@@ -292,10 +335,10 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
 
     private void SetVoice(EntityUid uid, ProtoId<TTSVoicePrototype> voiceId)
     {
-        if (TryComp<BorgVoiceComponent>(uid, out var voice))
+        if (TryComp<BorgVoiceComponent>(uid, out var borgVoice))
         {
-            voice.SelectedVoiceId = voiceId;
-            Dirty(uid, voice);
+            borgVoice.SelectedVoiceId = voiceId;
+            Dirty(uid, borgVoice);
         }
 
         SyncSpeechVoice(uid, voiceId);
