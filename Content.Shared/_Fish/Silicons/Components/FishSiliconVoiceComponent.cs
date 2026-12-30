@@ -9,8 +9,8 @@ namespace Content.Shared._Fish.Silicons.Components;
 public sealed partial class FishSiliconVoiceComponent : Component
 {
     /// <summary>
-    /// Действие смены голоса, выданное этой механикой.
+    /// Действие смены голоса, выданное этой механикой. Не сериализуется: это runtime-ссылка на сущность действия.
     /// </summary>
-    [DataField]
+    [ViewVariables]
     public EntityUid? Action;
 }

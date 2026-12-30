@@ -40,10 +40,11 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
 
         IoCManager.Instance!.TryResolveType(out _sponsors);
 
-        SubscribeLocalEvent<BorgBrainComponent, ComponentStartup>(OnBrainStartup);
-        SubscribeLocalEvent<PAIComponent, ComponentStartup>(OnPaiStartup);
+        // Компоненты выбора голоса добавляются на MapInit, а не на ComponentStartup:
+        // иначе неинициализированный спавн получает лишние компоненты и падает UninitializedSaveTest.
+        SubscribeLocalEvent<BorgBrainComponent, MapInitEvent>(OnBrainMapInit);
+        SubscribeLocalEvent<PAIComponent, MapInitEvent>(OnPaiMapInit);
         SubscribeLocalEvent<FishSiliconVoiceComponent, MapInitEvent>(OnVoiceMapInit);
-        SubscribeLocalEvent<FishSiliconVoiceComponent, ComponentStartup>(OnVoiceStartup);
 
         // Направленные подписки на MMI и шасси борга уже заняты SharedBorgSystem.
         SubscribeLocalEvent<EntInsertedIntoContainerMessage>(OnInserted);
@@ -58,22 +59,17 @@ public sealed partial class SiliconBrainVoiceSystem : EntitySystem
             after: [typeof(SiliconVoiceSystem)]);
     }
 
-    private void OnBrainStartup(Entity<BorgBrainComponent> ent, ref ComponentStartup args)
+    private void OnBrainMapInit(Entity<BorgBrainComponent> ent, ref MapInitEvent args)
     {
         EnsureVoiceSelection(ent.Owner);
     }
 
-    private void OnPaiStartup(Entity<PAIComponent> ent, ref ComponentStartup args)
+    private void OnPaiMapInit(Entity<PAIComponent> ent, ref MapInitEvent args)
     {
         EnsureVoiceSelection(ent.Owner);
     }
 
     private void OnVoiceMapInit(Entity<FishSiliconVoiceComponent> ent, ref MapInitEvent args)
-    {
-        EnsureVoiceSelection(ent.Owner);
-    }
-
-    private void OnVoiceStartup(Entity<FishSiliconVoiceComponent> ent, ref ComponentStartup args)
     {
         EnsureVoiceSelection(ent.Owner);
     }
