@@ -18,6 +18,8 @@ public abstract partial class SharedMaterialStorageSystem
     [Dependency] private SharedPowerReceiverSystem _fishDumpPower = default!;
     [Dependency] private SharedStackSystem _fishDumpStack = default!;
 
+    private int _fishSilentMaterialInsert;
+
     [SubscribeLocalEvent]
     private void OnFishGetDumpableVerb(Entity<MaterialStorageComponent> ent, ref GetDumpableVerbEvent args)
     {
@@ -108,7 +110,7 @@ public abstract partial class SharedMaterialStorageSystem
             return false;
 
         var count = _fishDumpStack.GetCount(toInsert);
-        if (TryInsertMaterialEntity(user, toInsert, machine, machine.Comp, feedback: false))
+        if (TryInsertMaterialEntitySilent(user, toInsert, machine, machine.Comp))
         {
             unitsMoved = count;
             fullyInserted = true;
@@ -147,6 +149,36 @@ public abstract partial class SharedMaterialStorageSystem
         unitsMoved = fit;
         blockedByCapacity = true;
         return true;
+    }
+
+    /// <summary>
+    /// Вставляет материал без звука и попапа на каждый предмет. Массовая выгрузка показывает одно уведомление.
+    /// </summary>
+    public bool TryInsertMaterialEntitySilent(
+        EntityUid user,
+        EntityUid toInsert,
+        EntityUid receiver,
+        MaterialStorageComponent? storage = null,
+        MaterialComponent? material = null,
+        PhysicalCompositionComponent? composition = null)
+    {
+        _fishSilentMaterialInsert++;
+        try
+        {
+            return TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition);
+        }
+        finally
+        {
+            _fishSilentMaterialInsert--;
+        }
+    }
+
+    /// <summary>
+    /// Проверяет, что текущая вставка идёт из тихой массовой выгрузки.
+    /// </summary>
+    protected bool IsFishSilentMaterialInsert()
+    {
+        return _fishSilentMaterialInsert > 0;
     }
 
     /// <summary>

@@ -1,5 +1,8 @@
 using Content.Server.Construction;
+using Content.Shared._Fish.Qol;
 using Content.Shared.Construction.Steps;
+using Content.Shared.DoAfter;
+using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Storage;
@@ -10,6 +13,62 @@ namespace Content.Server.Construction;
 
 public sealed partial class ConstructionSystem
 {
+    /// <summary>
+    /// Подставляет InteractUsingEvent, если пустая рука нашла материал шага в инвентаре.
+    /// </summary>
+    private bool TryGetFishConstructionMaterialUse(
+        EntityUid uid,
+        object ev,
+        EntityInsertConstructionGraphStep insertStep,
+        out InteractUsingEvent interactUsing)
+    {
+        interactUsing = default!;
+
+        if (ev is not InteractHandEvent interactHand ||
+            insertStep is not MaterialConstructionGraphStep materialStep ||
+            !EntityManager.System<FishExperimentalQolSystem>().IsEnabled(interactHand.User) ||
+            !TryFindConstructionMaterial(interactHand.User, materialStep, out var material))
+        {
+            return false;
+        }
+
+        interactUsing = new InteractUsingEvent(
+            interactHand.User,
+            material,
+            uid,
+            Transform(uid).Coordinates);
+        return true;
+    }
+
+    /// <summary>
+    /// Сообщает игроку, что шаг взял материал не из активной руки.
+    /// </summary>
+    private void TryPopupFishConstructionMaterialPull(
+        EntityUid uid,
+        EntityUid user,
+        EntityUid insert,
+        DoAfterState doAfterState)
+    {
+        if (doAfterState == DoAfterState.None && !_handsSystem.IsHolding(user, insert))
+            _popup.PopupEntity(Loc.GetString("fish-construction-pull-material", ("material", insert)), uid, user);
+    }
+
+    /// <summary>
+    /// Материал из сумки не обязан оставаться в руке на время задержки шага.
+    /// </summary>
+    private bool GetFishConstructionNeedHand(EntityUid user, EntityUid insert)
+    {
+        return _handsSystem.IsHolding(user, insert);
+    }
+
+    /// <summary>
+    /// Материал из сумки расходуется только пока он остаётся у игрока.
+    /// </summary>
+    private bool CanConsumeFishConstructionMaterial(EntityUid user, EntityUid insert)
+    {
+        return _handsSystem.IsHolding(user, insert) || IsFishConstructionMaterialAvailable(user, insert);
+    }
+
     /// <summary>
     /// Ищет материал шага в руках, экипировке и сумках игрока. Предметы на полу не учитываются.
     /// </summary>

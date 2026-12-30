@@ -686,6 +686,7 @@ public sealed class FishQolExpansionTest : GameTest
         EntityUid bag = default;
         EntityUid lathe = default;
         EntityUid steel = default;
+        var uiOpened = false;
 
         await Server.WaitPost(() =>
         {
@@ -701,7 +702,7 @@ public sealed class FishQolExpansionTest : GameTest
             SEntMan.System<MaterialStorageSystem>().TryInsertMaterialEntity(user, steel, lathe);
 
             // Выдача материала теперь требует открытый интерфейс станка.
-            Assert.That(SEntMan.System<SharedUserInterfaceSystem>().TryOpenUi(lathe, LatheUiKey.Key, user), Is.True);
+            uiOpened = SEntMan.System<SharedUserInterfaceSystem>().TryOpenUi(lathe, LatheUiKey.Key, user);
 
             var eject = new EjectMaterialMessage(SEntMan.GetNetEntity(lathe), "Steel", 1);
             var method = typeof(MaterialStorageSystem).GetMethod("OnEjectMessage", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -712,6 +713,7 @@ public sealed class FishQolExpansionTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
+            Assert.That(uiOpened, Is.True);
             var sheets = SEntMan.GetComponent<StorageComponent>(bag).Container.ContainedEntities
                 .Where(ent => SEntMan.GetComponent<MetaDataComponent>(ent).EntityPrototype?.ID == "SheetSteel1"
                               || SEntMan.HasComponent<StackComponent>(ent) && SEntMan.GetComponent<StackComponent>(ent).StackTypeId == "Steel")

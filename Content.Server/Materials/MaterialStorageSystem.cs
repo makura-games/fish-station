@@ -130,17 +130,16 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
         EntityUid receiver,
         MaterialStorageComponent? storage = null,
         MaterialComponent? material = null,
-        PhysicalCompositionComponent? composition = null,
-        bool feedback = true) // Fish-edit - тихая вставка при массовой выгрузке из сумки
+        PhysicalCompositionComponent? composition = null)
     {
         if (!Resolve(receiver, ref storage) || !Resolve(toInsert, ref material, ref composition, false))
             return false;
         if (TryComp<ApcPowerReceiverComponent>(receiver, out var power) && !power.Powered)
             return false;
-        if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition, feedback))
+        if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition))
             return false;
-        // Fish-start - одно уведомление на всю выгрузку вместо спама по каждому предмету
-        if (feedback)
+        // Fish-start - массовая выгрузка не спамит уведомлением на каждый предмет
+        if (!IsFishSilentMaterialInsert())
         {
             _audio.PlayPvs(storage.InsertingSound, receiver);
             _popup.PopupEntity(Loc.GetString("machine-insert-item",

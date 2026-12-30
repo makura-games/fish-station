@@ -46,10 +46,9 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
         EntityUid receiver,
         MaterialStorageComponent? storage = null,
         MaterialComponent? material = null,
-        PhysicalCompositionComponent? composition = null,
-        bool feedback = true) // Fish-edit - тихая вставка при массовой выгрузке из сумки
+        PhysicalCompositionComponent? composition = null)
     {
-        if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition, feedback))
+        if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition))
             return false;
         _transform.DetachEntity(toInsert, Transform(toInsert));
         return true;
