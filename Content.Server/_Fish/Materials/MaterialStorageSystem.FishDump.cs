@@ -2,7 +2,6 @@ using Content.Server.Power.Components;
 using Content.Shared._Fish.Qol;
 using Content.Shared.Database;
 using Content.Shared.Hands.EntitySystems;
-using Content.Shared.Interaction;
 using Content.Shared.Materials;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
@@ -13,7 +12,6 @@ public sealed partial class MaterialStorageSystem
 {
     [Dependency] private FishExperimentalQolSystem _fishQol = default!;
     [Dependency] private SharedHandsSystem _fishDumpHands = default!;
-    [Dependency] private SharedInteractionSystem _fishDumpInteraction = default!;
     [Dependency] private SharedStorageSystem _fishDumpStorage = default!;
 
     protected override bool HasMaterialInsertPower(EntityUid receiver)
@@ -42,7 +40,7 @@ public sealed partial class MaterialStorageSystem
             return false;
 
         // Сумка получает листы только рядом с доступной машиной.
-        if (!_fishDumpInteraction.InRangeUnobstructed(user, machine))
+        if (!_interactionSystem.InRangeUnobstructed(user, machine))
             return false;
 
         foreach (var held in _fishDumpHands.EnumerateHeld(user))

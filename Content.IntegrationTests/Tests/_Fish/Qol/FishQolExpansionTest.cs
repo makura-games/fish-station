@@ -17,6 +17,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Kitchen;
 using Content.Shared.Kitchen.Components;
 using Content.Shared.Kitchen.EntitySystems;
+using Content.Shared.Lathe;
 using Content.Shared.Lock;
 using Content.Shared.Materials;
 using Content.Shared.Power;
@@ -698,6 +699,9 @@ public sealed class FishQolExpansionTest : GameTest
 
             SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, bag);
             SEntMan.System<MaterialStorageSystem>().TryInsertMaterialEntity(user, steel, lathe);
+
+            // Выдача материала теперь требует открытый интерфейс станка.
+            Assert.That(SEntMan.System<SharedUserInterfaceSystem>().TryOpenUi(lathe, LatheUiKey.Key, user), Is.True);
 
             var eject = new EjectMaterialMessage(SEntMan.GetNetEntity(lathe), "Steel", 1);
             var method = typeof(MaterialStorageSystem).GetMethod("OnEjectMessage", BindingFlags.NonPublic | BindingFlags.Instance);
