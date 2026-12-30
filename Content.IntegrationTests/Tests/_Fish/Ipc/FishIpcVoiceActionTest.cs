@@ -47,11 +47,21 @@ public sealed class FishIpcVoiceActionTest : FishIpcGameTest
     {
         var map = await Pair.CreateTestMap();
         EntityUid ipc = default;
+        ComponentRegistry? injection = null;
 
         await Server.WaitPost(() =>
         {
             ipc = SSpawnAtPosition("MobIpc", map.GridCoords);
-            InjectAnomaly(ipc);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            injection = ReadAnomalyInjection();
+        });
+
+        await Server.WaitPost(() =>
+        {
+            SEntMan.AddComponents(ipc, injection!);
         });
 
         await RunTicksSync(2);
@@ -81,6 +91,7 @@ public sealed class FishIpcVoiceActionTest : FishIpcGameTest
                 Assert.That(SEntMan.HasComponent<InnerBodyAnomalyComponent>(ipc), Is.False);
                 Assert.That(CountActions(ipc, VoiceAction), Is.EqualTo(1));
                 Assert.That(CountActions(ipc, PulseAction), Is.EqualTo(0));
+                Assert.That(CountContainedActions(ipc, PulseAction), Is.EqualTo(0));
                 Assert.That(SEntMan.HasComponent<ActionGrantComponent>(ipc), Is.True);
             });
         });
@@ -149,12 +160,30 @@ public sealed class FishIpcVoiceActionTest : FishIpcGameTest
         });
     }
 
-    private void InjectAnomaly(EntityUid ipc)
+    private ComponentRegistry ReadAnomalyInjection()
     {
         var trap = SProtoMan.Index(AnomalyTrap);
         Assert.That(trap.Components.TryGetValue(SEntMan.ComponentFactory.GetComponentName<InnerBodyAnomalyInjectorComponent>(), out var injectorEntry), Is.True);
         var injector = (InnerBodyAnomalyInjectorComponent) injectorEntry!.Component;
-        SEntMan.AddComponents(ipc, injector.InjectionComponents);
+        return injector.InjectionComponents;
+    }
+
+    private int CountContainedActions(EntityUid uid, EntProtoId prototype)
+    {
+        if (!SEntMan.TryGetComponent(uid, out ActionsContainerComponent? container))
+            return 0;
+
+        var count = 0;
+        foreach (var action in container.Container.ContainedEntities)
+        {
+            if (SEntMan.TryGetComponent(action, out MetaDataComponent? meta) &&
+                meta.EntityPrototype?.ID == prototype.Id)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private int CountActions(EntityUid uid, EntProtoId prototype)

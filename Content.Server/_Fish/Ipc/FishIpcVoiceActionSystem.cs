@@ -30,19 +30,6 @@ public sealed partial class FishIpcVoiceActionSystem : EntitySystem
         SubscribeLocalEvent<FishIpcComponent, FishIpcAnomalyRemovedEvent>(OnAnomalyRemoved);
     }
 
-    public override void Update(float frameTime)
-    {
-        base.Update(frameTime);
-
-        if (_pending.Count == 0)
-            return;
-
-        foreach (var uid in _pending)
-            EnsureVoiceAction(uid);
-
-        _pending.Clear();
-    }
-
     private void OnMapInit(Entity<FishIpcModuleHostComponent> ent, ref MapInitEvent args)
     {
         _pending.Add(ent.Owner);
@@ -56,6 +43,19 @@ public sealed partial class FishIpcVoiceActionSystem : EntitySystem
     private void OnAnomalyRemoved(Entity<FishIpcComponent> ent, ref FishIpcAnomalyRemovedEvent args)
     {
         EnsureVoiceAction(ent.Owner);
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        if (_pending.Count == 0)
+            return;
+
+        foreach (var uid in _pending)
+            EnsureVoiceAction(uid);
+
+        _pending.Clear();
     }
 
     /// <summary>

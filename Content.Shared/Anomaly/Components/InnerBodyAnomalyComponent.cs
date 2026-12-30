@@ -69,20 +69,6 @@ public sealed partial class InnerBodyAnomalyComponent : Component
     /// </summary>
     [DataField]
     public string LayerMap = "inner_anomaly_layer";
-
-    // Fish-start: импульс выдаётся отдельно, чужой ActionGrant не перезаписывается
-    /// <summary>
-    /// Действие аномального импульса, выданное носителю на время заражения.
-    /// </summary>
-    [DataField]
-    public EntityUid? PulseAction;
-
-    /// <summary>
-    /// Компоненты инъекции, которых не было на носителе и которые аномалия добавила сама.
-    /// </summary>
-    [DataField]
-    public List<string> AddedComponents = new();
-    // Fish-end
 }
 
 /// <summary>
