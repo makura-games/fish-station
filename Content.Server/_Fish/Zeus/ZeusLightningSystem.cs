@@ -2,9 +2,14 @@ using Content.Server.Electrocution;
 using Content.Server.Lightning;
 using Content.Server.Lightning.Components;
 using Content.Shared._Fish.Zeus;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Electrocution;
+using Content.Shared.FixedPoint;
 using Content.Shared.Interaction;
 using Robust.Shared.Map;
+using Robust.Shared.Physics.Events;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Spawners;
@@ -16,6 +21,7 @@ namespace Content.Server._Fish.Zeus;
 /// </summary>
 public sealed partial class ZeusLightningSystem : EntitySystem
 {
+    [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private ElectrocutionSystem _electrocution = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private LightningSystem _lightning = default!;
@@ -26,6 +32,16 @@ public sealed partial class ZeusLightningSystem : EntitySystem
     private static readonly EntProtoId LightningPrototype = "FishLightningZeus";
     private static readonly EntProtoId AnchorPrototype = "FishLightningZeusAnchor";
 
+    /// <summary>
+    /// Базовый урон молнии, как у ванильного Electrified.
+    /// </summary>
+    private const float DefaultShockDamage = 7.5f;
+
+    /// <summary>
+    /// Длительность шока молнии в секундах, как у ванильного Electrified.
+    /// </summary>
+    private const float DefaultShockTime = 5f;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -33,6 +49,7 @@ public sealed partial class ZeusLightningSystem : EntitySystem
         SubscribeLocalEvent<ZeusLightningBurstActionEvent>(OnBurst);
         SubscribeLocalEvent<ZeusLightningStrikeActionEvent>(OnStrike);
         SubscribeLocalEvent<ZeusLightningBoltActionEvent>(OnBolt);
+        SubscribeLocalEvent<ZeusLightningBoltComponent, StartCollideEvent>(OnBoltCollide);
     }
 
     private void OnBurst(ZeusLightningBurstActionEvent args)
@@ -66,6 +83,11 @@ public sealed partial class ZeusLightningSystem : EntitySystem
             return;
 
         args.Handled = true;
+    }
+
+    private void OnBoltCollide(Entity<ZeusLightningBoltComponent> bolt, ref StartCollideEvent args)
+    {
+        ApplyZeusShock(bolt.Owner, args.OtherEntity);
     }
 
     /// <summary>
@@ -143,17 +165,78 @@ public sealed partial class ZeusLightningSystem : EntitySystem
     }
 
     /// <summary>
+    /// Действие доступно, пока пользователь существует.
+    /// </summary>
+    public bool CanStrike(EntityUid user)
+    {
+        return Exists(user) && !TerminatingOrDeleted(user);
+    }
+
+    /// <summary>
     /// Применяет удар молнии без луча, если цель стоит в той же точке, что и источник.
     /// </summary>
     private void ApplyDirectLightningHit(EntityUid user, EntityUid target)
     {
-        var bolt = Spawn(LightningPrototype, _transform.GetMapCoordinates(target));
-        if (TryComp<ElectrifiedComponent>(bolt, out var electrified))
-            _electrocution.TryDoElectrifiedAct(bolt, target, electrified: electrified);
+        ApplyZeusShock(user, target);
 
         var ev = new HitByLightningEvent(user, target);
         RaiseLocalEvent(target, ref ev);
-        QueueDel(bolt);
+    }
+
+    /// <summary>
+    /// Бьёт цель током с обходом изоляции и добивает урон, срезанный бронёй.
+    /// </summary>
+    private void ApplyZeusShock(EntityUid source, EntityUid target)
+    {
+        if (source == target || !Exists(target))
+            return;
+
+        var shockDamage = DefaultShockDamage;
+        var shockTime = DefaultShockTime;
+        if (TryComp<ElectrifiedComponent>(source, out var electrified))
+        {
+            shockDamage = electrified.ShockDamage;
+            shockTime = electrified.ShockTime;
+        }
+
+        var damage = (int) shockDamage;
+        var before = GetShockDamage(target);
+        if (!_electrocution.TryDoElectrocution(
+                target,
+                source,
+                damage,
+                TimeSpan.FromSeconds(shockTime),
+                true,
+                ignoreInsulation: true))
+        {
+            return;
+        }
+
+        var applied = GetShockDamage(target) - before;
+        var missing = damage - applied;
+        if (missing <= 0f)
+            return;
+
+        var topUp = new DamageSpecifier();
+        topUp.DamageDict["Shock"] = missing;
+        _damageable.TryChangeDamage(
+            target,
+            topUp,
+            ignoreResistances: true,
+            origin: source,
+            ignoreVariance: true);
+    }
+
+    /// <summary>
+    /// Возвращает текущий урон Shock у цели.
+    /// </summary>
+    private float GetShockDamage(EntityUid target)
+    {
+        if (!TryComp<DamageableComponent>(target, out var damageable))
+            return 0f;
+
+        var damage = _damageable.GetPositiveDamage((target, damageable));
+        return damage.DamageDict.TryGetValue("Shock", out var shock) ? shock.Float() : 0f;
     }
 
     /// <summary>
@@ -176,13 +259,5 @@ public sealed partial class ZeusLightningSystem : EntitySystem
         var targetPos = _transform.ToMapCoordinates(coordinates);
         return userPos.MapId == targetPos.MapId &&
                (targetPos.Position - userPos.Position).LengthSquared() > 0f;
-    }
-
-    /// <summary>
-    /// Действие доступно, пока пользователь существует.
-    /// </summary>
-    public bool CanStrike(EntityUid user)
-    {
-        return Exists(user) && !TerminatingOrDeleted(user);
     }
 }

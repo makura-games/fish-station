@@ -44,6 +44,7 @@
     damageEnergyDraw: 5
     domePrototype: EnergyDomeSmallRed
   - type: PowerCellDraw
+    enabled: false
     drawRate: 0.01
     useCharge: 0
   - type: UseDelay

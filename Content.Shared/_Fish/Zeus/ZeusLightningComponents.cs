@@ -20,7 +20,7 @@ public sealed partial class ZeusElectricityImmunityComponent : Component
 }
 
 /// <summary>
-/// Маркер молнии импланта Зевса: удар обходит изоляцию и защиту одежды.
+/// Маркер молнии импланта Зевса: удар обрабатывает система имплантов.
 /// </summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class ZeusLightningBoltComponent : Component

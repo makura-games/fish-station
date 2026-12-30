@@ -10,9 +10,8 @@
     lightningPrototype: FishLightningZeus
     maxLength: 12
   - type: Electrified
+    enabled: false
     requirePower: false
-    ignoreInsulation: true
-    ignoreResistances: true
   - type: ZeusLightningBolt
 
 - type: entity

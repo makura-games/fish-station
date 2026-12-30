@@ -9,17 +9,13 @@ namespace Content.Shared.Electrocution
         public readonly EntityUid TargetUid;
         public readonly EntityUid? SourceUid;
         public float SiemensCoefficient = 1f;
-        // Fish-start: молнии имплантов Зевса игнорируют изоляцию
-        public readonly bool IgnoreInsulation;
-        // Fish-end
 
-        public ElectrocutionAttemptEvent(EntityUid targetUid, EntityUid? sourceUid, float siemensCoefficient, SlotFlags targetSlots, bool ignoreInsulation = false) // Fish-edit: флаг обхода изоляции
+        public ElectrocutionAttemptEvent(EntityUid targetUid, EntityUid? sourceUid, float siemensCoefficient, SlotFlags targetSlots)
         {
             TargetUid = targetUid;
             TargetSlots = targetSlots;
             SourceUid = sourceUid;
             SiemensCoefficient = siemensCoefficient;
-            IgnoreInsulation = ignoreInsulation; // Fish-edit: сохраняем флаг обхода изоляции
         }
     }
 
