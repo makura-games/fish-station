@@ -112,8 +112,14 @@
     sound:
       path: /Audio/_Fish/Items/MikhailThrow.ogg
   - type: ItemToggle
-    soundActivate:
-      path: /Audio/_Fish/Items/mikhail_active.ogg
+  - type: TriggerOnActivate
+  - type: TriggerOnUse
+  - type: UseDelayOnTrigger
+  - type: UseDelayTriggerCondition
+  - type: SpeakOnTrigger
+    pack: FigurinesMikhail
+  - type: Speech
+    speechSounds: Pai
   - type: Appearance
   - type: ToggleableVisuals
     spriteLayer: active
@@ -340,9 +346,16 @@
     state: kliff
   - type: UseDelay
     delay: 4
-  - type: EmitSoundOnUse
-    sound:
-      path: /Audio/_Fish/Items/kliff_active.ogg
+  - type: TriggerOnActivate
+  - type: TriggerOnUse
+  - type: UseDelayOnTrigger
+  - type: UseDelayTriggerCondition
+  - type: SpeakOnTrigger
+    pack: FigurinesKliff
+  - type: Speech
+    speechSounds: Pai
+  - type: TTS
+    voice: meepo_dota_2
   - type: Item
     size: Small
     heldPrefix: kliff

@@ -15,3 +15,15 @@
   values:
     prefix: figurines-gered-de-lebida-
     count: 4
+
+- type: localizedDataset
+  id: FigurinesMikhail
+  values:
+    prefix: figurines-mikhail-
+    count: 1
+
+- type: localizedDataset
+  id: FigurinesKliff
+  values:
+    prefix: figurines-kliff-
+    count: 10
