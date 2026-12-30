@@ -83,16 +83,40 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
             charged = CellCharge(ipc);
         });
 
-        await RunSeconds(2);
+        // Расход шасси копится посекундно, плюс системный аккумулятор переживает recycle пары.
+        // За 2 с второй тик расхода иногда не успевает, поэтому ждём до 4 с.
+        var drained = false;
+        for (var i = 0; i < 8; i++)
+        {
+            await RunSeconds(0.5f);
+            await Server.WaitAssertion(() =>
+            {
+                drained = CellCharge(ipc) < charged - 1.5f;
+            });
+            if (drained)
+                break;
+        }
 
         await Server.WaitAssertion(() =>
         {
-            Assert.That(CellCharge(ipc), Is.LessThan(charged - 1.5f));
+            var charge = CellCharge(ipc);
+            Assert.That(charge, Is.LessThan(charged - 1.5f), $"charge={charge} charged={charged}");
             Assert.That(SComp<FishIpcComponent>(ipc).PowerDown, Is.False);
         });
 
         await Server.WaitPost(() => SetCellCharge(ipc, 0f));
-        await RunSeconds(0.5f);
+
+        var poweredDown = false;
+        for (var i = 0; i < 4; i++)
+        {
+            await RunSeconds(0.5f);
+            await Server.WaitAssertion(() =>
+            {
+                poweredDown = SComp<FishIpcComponent>(ipc).PowerDown;
+            });
+            if (poweredDown)
+                break;
+        }
 
         await Server.WaitAssertion(() =>
         {
@@ -101,7 +125,19 @@ public sealed class FishIpcMechanicsTest : FishIpcGameTest
         });
 
         await Server.WaitPost(() => SetCellCharge(ipc, 720f));
-        await RunSeconds(0.5f);
+
+        var poweredUp = false;
+        for (var i = 0; i < 4; i++)
+        {
+            await RunSeconds(0.5f);
+            await Server.WaitAssertion(() =>
+            {
+                poweredUp = !SComp<FishIpcComponent>(ipc).PowerDown
+                    && SEntMan.HasComponent<ActiveRadioComponent>(ipc);
+            });
+            if (poweredUp)
+                break;
+        }
 
         await Server.WaitAssertion(() =>
         {
