@@ -2589,3 +2589,17 @@
     message: Агосты больше не ломают реплеи раундов.
   id: 264
   url: https://github.com/makura-games/fish-station/pull/783
+- author: Pifagor
+  time: '2026-12-30T19:51:16.0000000+00:00'
+  changes:
+  - type: Fix
+    message: У КПБ больше не пропадает кнопка смены голоса после заражения аномалией.
+  id: 265
+  url: https://github.com/makura-games/fish-station/pull/787
+- author: Pifagor
+  time: '2026-12-30T19:50:50.0000000+00:00'
+  changes:
+  - type: Fix
+    message: После входа через Ghost Character Spawner у персонажа больше не остаётся приписка с названием спавнера.
+  id: 266
+  url: https://github.com/makura-games/fish-station/pull/788
