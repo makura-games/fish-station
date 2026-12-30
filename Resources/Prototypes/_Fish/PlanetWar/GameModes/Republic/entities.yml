@@ -64,6 +64,7 @@
   - type: GhostRoleProfileSpawner
     prototype: MobHumanCoreP0WM
     startingGear: CoreGearP0
+    prependRoleName: true
   - type: ExplosionResistance
     damageCoefficient: 0.00001
 
