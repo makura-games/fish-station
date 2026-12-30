@@ -26,6 +26,6 @@ ent-FishPlushieGeredDeLebida = Daniil De Lebida
     .desc = He is surrounded only by vulps.
     .suffix = Fish
 
-ent-FishPlushieKliff = Plushie Kliff Gralsid Oboronovich
-    .desc = A toy of the famous "Blue Shield" Operative. When you click on the toy, a recording plays where the toy swears at some administrators who don't check the unknown "AHELP". A tag on the toy’s seam indicates that it was manufactured by "Oboronovic Inc."
+ent-FishPlushieKliff = Kliff Gralsid Oboronovich
+    .desc = A plush toy of the famous operative Blue Shield, Kliff Gralsid Oboronovich. Made from premium materials, it’s exceptionally soft to the touch. Squeeze it firmly, and the trigger inside plays a random recorded voice line. The toy hammer is securely sewn to its back. A label on the side seam reads, "Made by Oboronovic Inc."
     .suffix = Fish

@@ -108,16 +108,22 @@
     delay: 4
   - type: TTS
     voice: HearthstoneTekahn
-  - type: EmitSoundOnLand
-    sound:
-      path: /Audio/_Fish/Items/MikhailThrow.ogg
+  - type: EmitSoundOnUse
+    handle: false
+  - type: EmitSoundOnActivate
+    handle: false
   - type: ItemToggle
+    onActivate: false
+    onUse: false
+  - type: ItemToggleOnTrigger
   - type: TriggerOnActivate
   - type: TriggerOnUse
   - type: UseDelayOnTrigger
   - type: UseDelayTriggerCondition
   - type: SpeakOnTrigger
-    pack: FigurinesMikhail
+    text: plushie-mikhail-beerbeard-oboronovich-on-use
+  - type: SpeakOnLand
+    text: plushie-mikhail-beerbeard-oboronovich-on-throw
   - type: Speech
     speechSounds: Pai
   - type: Appearance
@@ -337,8 +343,8 @@
 - type: entity
   parent: BasePlushie
   id: FishPlushieKliff
-  name: Plushie Kliff Gralsid Oboronovich
-  description: A toy of the famous "Blue Shield" Operative. When you click on the toy, a recording plays where the toy swears at some administrators who don't check the unknown "AHELP". A tag on the toy’s seam indicates that it was manufactured by "Oboronovic Inc."
+  name: Kliff Gralsid Oboronovich
+  description: A plush toy of the famous operative Blue Shield, Kliff Gralsid Oboronovich. Made from premium materials, it’s exceptionally soft to the touch. Squeeze it firmly, and the trigger inside plays a random recorded voice line. The toy hammer is securely sewn to its back. A label on the side seam reads, "Made by Oboronovic Inc."
   suffix: Fish
   components:
   - type: Sprite
@@ -346,12 +352,16 @@
     state: kliff
   - type: UseDelay
     delay: 4
+  - type: EmitSoundOnUse
+    handle: false
+  - type: EmitSoundOnActivate
+    handle: false
   - type: TriggerOnActivate
   - type: TriggerOnUse
   - type: UseDelayOnTrigger
   - type: UseDelayTriggerCondition
   - type: SpeakOnTrigger
-    pack: FigurinesKliff
+    pack: FishFigurinesKliff
   - type: Speech
     speechSounds: Pai
   - type: TTS

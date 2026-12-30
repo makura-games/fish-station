@@ -211,7 +211,7 @@
     stock: 1
 
 - type: listing
-  id: UplinkFishPlushieKliff
+  id: FishUplinkFishPlushieKliff
   productEntity: FishPlushieKliff
   cost:
     Suntick: 14

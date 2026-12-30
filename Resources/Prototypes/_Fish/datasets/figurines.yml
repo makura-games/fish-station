@@ -17,13 +17,7 @@
     count: 4
 
 - type: localizedDataset
-  id: FigurinesMikhail
-  values:
-    prefix: figurines-mikhail-
-    count: 1
-
-- type: localizedDataset
-  id: FigurinesKliff
+  id: FishFigurinesKliff
   values:
     prefix: figurines-kliff-
     count: 10

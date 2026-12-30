@@ -10,7 +10,6 @@ figurines-gered-de-lebida-1 = ну ты и вульпа
 figurines-gered-de-lebida-2 = сучка
 figurines-gered-de-lebida-3 = глупи вульпа
 figurines-gered-de-lebida-4 = шпектр вульпа
-figurines-mikhail-1 = Старый Бог здесь!
 figurines-kliff-1 = Старый боб здесь!
 figurines-kliff-2 = Воу-воу, полегче
 figurines-kliff-3 = Это печально..
