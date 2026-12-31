@@ -27,4 +27,11 @@ public sealed partial class GhostRoleProfileSpawnerComponent : Component
     /// </summary>
     [DataField]
     public ProtoId<StartingGearPrototype>? StartingGear;
+
+    /// <summary>
+    /// Добавлять ли локализованное имя ghost role перед именем персонажа.
+    /// Для ивентовых спавнеров персонажа из профиля должно оставаться чистое имя.
+    /// </summary>
+    [DataField]
+    public bool PrependRoleName;
 }

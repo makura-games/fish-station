@@ -1,4 +1,4 @@
-using Content.Server._Fish.Objectives; // Fish-edit: компонент разума, покинувшего раунд активацией имплантата
+using Content.Server._Sunrise.Objectives.Components;
 using Content.Server.Objectives.Components;
 using Content.Shared.Objectives.Components;
 using Content.Shared.Mind;
@@ -21,13 +21,13 @@ public sealed partial class SurviveConditionSystem : EntitySystem
 
     private void OnGetProgress(EntityUid uid, SurviveConditionComponent comp, ref ObjectiveGetProgressEvent args)
     {
-        // Fish-start: игрок, сам покинувший раунд активацией имплантата (тело удалено), считается выжившим
+        // Sunrise added start - игрок, сам покинувший раунд активацией импланта (тело удалено), считается выжившим
         if (HasComp<ImplantSurvivedMindComponent>(args.MindId))
         {
             args.Progress = 1f;
             return;
         }
-        // Fish-end
+        // Sunrise added end
 
         args.Progress = _mind.IsCharacterDeadIc(args.Mind) ? 0f : 1f;
     }

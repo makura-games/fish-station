@@ -84,11 +84,14 @@ public sealed partial class GhostRoleProfileSpawnerSystem : EntitySystem
 
         _transform.AttachToGridOrMap(mob);
 
-        // Prepend role/job name to entity name (e.g. "Строитель Имя Фамилия (уникальный номер)")
-        var roleName = Loc.GetString(ghostRole.RoleName);
-        var oldName = Name(mob);
-        var newName = $"{roleName} {oldName}";
-        _metaData.SetEntityName(mob, newName);
+        // Префикс роли нужен PlanetWar («Ополченец Имя»); ивентовый спавнер оставляет имя профиля.
+        if (ent.Comp.PrependRoleName)
+        {
+            var roleName = Loc.GetString(ghostRole.RoleName);
+            var oldName = Name(mob);
+            var newName = $"{roleName} {oldName}";
+            _metaData.SetEntityName(mob, newName);
+        }
 
         if (ent.Comp.Factions.Count > 0)
             _npcFaction.AddFactions((mob, null), ent.Comp.Factions);

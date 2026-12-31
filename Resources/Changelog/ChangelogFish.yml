@@ -2575,3 +2575,66 @@
     message: Новый год на карты
   id: 262
   url: https://github.com/makura-games/fish-station/pull/781
+- author: Kaiten
+  time: '2026-12-27T20:29:11.0000000+00:00'
+  changes:
+  - type: Add
+    message: Апстрим санрайз (27.12.2026)
+  id: 263
+  url: https://github.com/makura-games/fish-station/pull/782
+- author: Kaiten
+  time: '2026-12-27T20:27:47.0000000+00:00'
+  changes:
+  - type: Fix
+    message: Агосты больше не ломают реплеи раундов.
+  id: 264
+  url: https://github.com/makura-games/fish-station/pull/783
+- author: Pifagor
+  time: '2026-12-30T19:51:16.0000000+00:00'
+  changes:
+  - type: Fix
+    message: У КПБ больше не пропадает кнопка смены голоса после заражения аномалией.
+  id: 265
+  url: https://github.com/makura-games/fish-station/pull/787
+- author: Pifagor
+  time: '2026-12-30T19:50:50.0000000+00:00'
+  changes:
+  - type: Fix
+    message: После входа через Ghost Character Spawner у персонажа больше не остаётся приписка с названием спавнера.
+  id: 266
+  url: https://github.com/makura-games/fish-station/pull/788
+- author: NekutGit
+  time: '2026-12-31T08:32:47.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлены 2 новых киборга для ДСО с уникальными текстурами, аналоги киборгов Горлекс.
+  - type: Add
+    message: Добавлены 2 новых меха "Нептун" для MARSOC с уникальными текстурами, улучшенные версии обычных мехов.
+  id: 267
+  url: https://github.com/makura-games/fish-station/pull/780
+  media:
+  - url: https://github.com/user-attachments/assets/fdc36c4c-041f-455c-b517-6ad2c6541abd
+    description: изображение
+- author: NekutGit
+  time: '2026-12-31T08:33:31.0000000+00:00'
+  changes:
+  - type: Remove
+    message: Лидеры ОБР Амбер/Красный и РХБЗЗ лишены ЛЦУ БСА. Остальное снаряжение остается без изменений.
+  id: 268
+  url: https://github.com/makura-games/fish-station/pull/789
+- author: TiFeRi
+  time: '2026-12-31T13:46:29.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Карты к НГ часть 2
+  id: 269
+  url: https://github.com/makura-games/fish-station/pull/790
+- author: Pifagor
+  time: '2026-12-31T13:51:06.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлены экспериментальные QoL-действия с сумками, машинами, ящиками, слотами и строительством.
+  - type: Add
+    message: 'Эти действия по умолчанию выключены. Их можно включить в настройках: Экстра, раздел «Экспериментальное», галочка «Экспериментальные QoL-параметры».'
+  id: 270
+  url: https://github.com/makura-games/fish-station/pull/769

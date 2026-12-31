@@ -47,6 +47,9 @@ public sealed partial class AdminGhostSystem : EntitySystem
     /// </summary>
     private void OnMapInit(Entity<AdminGhostComponent> ent, ref MapInitEvent args)
     {
+        if (!_net.IsServer)
+            return;
+
         ent.Comp.InteractionRestricted = ResolveDefaultInteractionRestricted(ent.Owner);
 
         _actions.AddAction(ent.Owner, ref ent.Comp.InteractionToggleActionEntity, ent.Comp.InteractionToggleAction);

@@ -38,6 +38,7 @@
   - type: GhostRoleProfileSpawner
     prototype: MobHumanArmP0WM
     startingGear: ArmGearP0
+    prependRoleName: true
 
 
 - type: entity

@@ -255,9 +255,6 @@
   - type: GuideHelp
     guides:
     - FishIpc
-  - type: ActionGrant
-    actions:
-    - ActionChangeBorgVoice
   - type: BorgVoice
     voiceEffect: robot
   - type: UserInterface

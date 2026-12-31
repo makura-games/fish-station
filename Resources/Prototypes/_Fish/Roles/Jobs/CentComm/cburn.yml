@@ -63,7 +63,7 @@
     - RadioHandheldSecurity
     - BoxShotgunIncendiary
     - Omnitool
-    - BluespaceArtilleryDesignator
+    # - BluespaceArtilleryDesignator
     - PhoneInstrument
     - ToyFigurineCburn
     belt:
