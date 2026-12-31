@@ -1,0 +1,12 @@
+- type: entity
+  id: FishBorgHeavyCombatModuleERT
+  parent: BorgCombatModuleERT
+  suffix: Fish
+  components:
+  - type: ItemBorgModule
+    hands:
+    - item: WeaponPulseCarbineBorg
+    - item: FishWeaponVindicatorBorg
+    - item: WeaponLauncherDusterBorg
+    - item: FishWeaponIonBorg
+    - item: PinpointerNuclear
