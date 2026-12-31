@@ -2622,3 +2622,10 @@
     message: Лидеры ОБР Амбер/Красный и РХБЗЗ лишены ЛЦУ БСА. Остальное снаряжение остается без изменений.
   id: 268
   url: https://github.com/makura-games/fish-station/pull/789
+- author: TiFeRi
+  time: '2026-12-31T13:46:29.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Карты к НГ часть 2
+  id: 269
+  url: https://github.com/makura-games/fish-station/pull/790
