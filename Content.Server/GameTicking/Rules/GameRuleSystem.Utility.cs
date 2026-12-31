@@ -89,7 +89,7 @@ public abstract partial class GameRuleSystem<T> where T: IComponent
         out Vector2i tile,
         out EntityUid targetGrid,
         out EntityCoordinates targetCoords,
-        int numAttempts = 10)
+        int numAttempts = 100) // Fish-edit - 10 выборок не хватало на крупных станциях, полный перебор всех плиток не нужен
     {
         tile = default;
         targetCoords = EntityCoordinates.Invalid;

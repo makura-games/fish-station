@@ -147426,6 +147426,16 @@ entities:
           Oxygen: 1.8856695
           Nitrogen: 7.0937095
         immutable: False
+    - type: ContainerContainer
+      containers:
+        entity_storage: !type:Container
+          ents: [] # Fish-edit - дробовик смотрителя вынесен из шкафа, миграция делала из него закреплённый маркер
+          showEnts: False
+          occludes: True
+        paper_label: !type:ContainerSlot
+          ent: null
+          showEnts: False
+          occludes: True
 - proto: LockerWeldingSuppliesFilled
   entities:
   - uid: 19309
@@ -169417,17 +169427,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -26.5,-12.5
-- proto: SpawnPointWardenWeapon
-  entities:
-  - uid: 19308
-    components:
-    - type: Transform
-      parent: 2
-      pos: -26.5,-10.5
-    - type: Physics
-      canCollide: False
-    - type: Fixtures
-      fixtures: {}
 - proto: SpawnVendingMachineRestockFoodDrink
   entities:
   - uid: 22864
@@ -197503,6 +197502,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -28.48922,-8.300141
+- proto: SpawnPointWardenWeapon # Fish-edit - спавнер оружия смотрителя должен стоять на гриде, а не внутри шкафа
+  entities:
+  - uid: 19308
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-11.5
 - proto: WeaponEnergySniper
   entities:
   - uid: 33278

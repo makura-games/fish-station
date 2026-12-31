@@ -43,7 +43,9 @@ public sealed partial class DeployableBarrierSystem : EntitySystem
 
         if (isDeployed && transform.GridUid != null)
         {
-            _transform.AnchorEntity(uid, transform);
+            // Fish-edit - повторный AnchorEntity на уже закреплённом барьере ломает snap-grid при MapInit
+            if (!transform.Anchored)
+                _transform.AnchorEntity(uid, transform);
             if (fixture != null)
                 _physics.SetHard(uid, fixture, true);
         }
