@@ -2629,3 +2629,12 @@
     message: Карты к НГ часть 2
   id: 269
   url: https://github.com/makura-games/fish-station/pull/790
+- author: Pifagor
+  time: '2026-12-31T13:51:06.0000000+00:00'
+  changes:
+  - type: Add
+    message: Добавлены экспериментальные QoL-действия с сумками, машинами, ящиками, слотами и строительством.
+  - type: Add
+    message: 'Эти действия по умолчанию выключены. Их можно включить в настройках: Экстра, раздел «Экспериментальное», галочка «Экспериментальные QoL-параметры».'
+  id: 270
+  url: https://github.com/makura-games/fish-station/pull/769
