@@ -113,9 +113,8 @@
   - type: EmitSoundOnActivate
     handle: false
   - type: ItemToggle
-    onActivate: false
+    onActivate: true
     onUse: false
-  - type: ItemToggleOnTrigger
   - type: TriggerOnActivate
   - type: TriggerOnUse
   - type: UseDelayOnTrigger
