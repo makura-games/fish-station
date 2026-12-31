@@ -11,6 +11,8 @@ using Content.Shared.Popups;
 using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Stacks;
+using Content.Shared.Storage; // Fish-edit - выгрузка сумки в измельчитель
+using Content.Shared.Storage.Components; // Fish-edit - выгрузка сумки в измельчитель
 using JetBrains.Annotations;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -156,6 +158,11 @@ public abstract partial class SharedReagentGrinderSystem : EntitySystem
 
         if (!HasComp<ExtractableComponent>(heldEnt))
         {
+            // Fish-start - сумку не ругаем, её содержимое выгружается отдельным действием
+            if (IsFishExperimentalQolEnabled(args.User) && HasComp<DumpableComponent>(heldEnt) && HasComp<StorageComponent>(heldEnt))
+                return;
+            // Fish-end
+
             if (!HasComp<FitsInDispenserComponent>(heldEnt))
             {
                 // This is ugly but we can't use whitelistFailPopup because there are 2 containers with different whitelists.
@@ -207,6 +214,10 @@ public abstract partial class SharedReagentGrinderSystem : EntitySystem
             return;
 
         _audioSystem.PlayPredicted(ent.Comp.ClickSound, ent.Owner, message.Actor);
+        // Fish-start - сначала пытаемся убрать содержимое камеры в сумку
+        if (IsFishExperimentalQolEnabled(message.Actor) && TryStowGrinderChamber(ent, message.Actor))
+            return;
+        // Fish-end
         _containerSystem.EmptyContainer(ent.Comp.InputContainer);
         // UpdateUi is called in the resulting ContainerModifiedMessage.
     }

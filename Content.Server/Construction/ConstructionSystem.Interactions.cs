@@ -42,6 +42,9 @@ namespace Content.Server.Construction
             SubscribeLocalEvent<ConstructionComponent, InteractUsingEvent>(EnqueueEvent,
                 new []{typeof(AnchorableSystem), typeof(PryingSystem), typeof(WeldableSystem)},
                 new []{typeof(EncryptionKeySystem)});
+            // Fish-start - пустая рука берёт материал для шага из сумок и инвентаря
+            SubscribeLocalEvent<ConstructionComponent, InteractHandEvent>(EnqueueEvent);
+            // Fish-end
             SubscribeLocalEvent<ConstructionComponent, TemperatureChangedEvent>(EnqueueRefEvent);
             SubscribeLocalEvent<ConstructionComponent, PartAssemblyPartInsertedEvent>(EnqueueEvent);
         }
@@ -264,7 +267,12 @@ namespace Content.Server.Construction
                 {
                     // EntityInsert steps only work with InteractUsing!
                     if (ev is not InteractUsingEvent interactUsing)
-                        break;
+                    {
+                        // Fish-start - пустая рука берёт материал шага из сумок и инвентаря
+                        if (!TryGetFishConstructionMaterialUse(uid, ev, insertStep, out interactUsing))
+                            break;
+                        // Fish-end
+                    }
 
                     // TODO: Sanity checks.
 
@@ -285,6 +293,10 @@ namespace Content.Server.Construction
                     if (validation)
                         return HandleResult.Validated;
 
+                    // Fish-start - сообщаем, что материал взят не из активной руки
+                    TryPopupFishConstructionMaterialPull(uid, user.Value, insert, doAfterState);
+                    // Fish-end
+
                     // If we still haven't completed this step's DoAfter...
                     if (doAfterState == DoAfterState.None && insertStep.DoAfter > 0)
                     {
@@ -294,7 +306,7 @@ namespace Content.Server.Construction
                         {
                             BreakOnDamage = false,
                             BreakOnMove = true,
-                            NeedHand = true,
+                            NeedHand = GetFishConstructionNeedHand(interactUsing.User, interactUsing.Used), // Fish-edit - материал из сумки не обязан быть в руке
                         };
 
                         var started  = _doAfterSystem.TryStartDoAfter(doAfterEventArgs);
@@ -316,6 +328,11 @@ namespace Content.Server.Construction
                     // we split the stack in two and insert the split stack.
                     if (insertStep is MaterialConstructionGraphStep materialInsertStep)
                     {
+                        // Fish-start - материал из сумки расходуется только пока он остаётся у игрока
+                        if (!CanConsumeFishConstructionMaterial(user.Value, insert))
+                            return HandleResult.False;
+                        // Fish-end
+
                         if (_stackSystem.Split(insert, materialInsertStep.Amount, Transform(interactUsing.User).Coordinates) is not {} stack)
                             return HandleResult.False;
 

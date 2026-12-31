@@ -118,7 +118,10 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
         var mats = SpawnMultipleFromMaterial(volume, material, Transform(uid.Value).Coordinates, out _);
         foreach (var mat in mats.Where(mat => !TerminatingOrDeleted(mat)))
         {
-            _stackSystem.TryMergeToContacts(mat);
+            // Fish-start - выданные листы сначала кладутся в сумку в руке
+            if (!TryInsertEjectedMaterialIntoHeldStorage(player, uid.Value, mat))
+                _stackSystem.TryMergeToContacts(mat);
+            // Fish-end
         }
     }
 
@@ -135,12 +138,17 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
             return false;
         if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition))
             return false;
-        _audio.PlayPvs(storage.InsertingSound, receiver);
-        _popup.PopupEntity(Loc.GetString("machine-insert-item",
-                ("user", Identity.Entity(user, EntityManager)),
-                ("machine", receiver),
-                ("item", toInsert)),
-            receiver);
+        // Fish-start - массовая выгрузка не спамит уведомлением на каждый предмет
+        if (!IsFishSilentMaterialInsert())
+        {
+            _audio.PlayPvs(storage.InsertingSound, receiver);
+            _popup.PopupEntity(Loc.GetString("machine-insert-item",
+                    ("user", Identity.Entity(user, EntityManager)),
+                    ("machine", receiver),
+                    ("item", toInsert)),
+                receiver);
+        }
+        // Fish-end
         QueueDel(toInsert);
 
         // Logging

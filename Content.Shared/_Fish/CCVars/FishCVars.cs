@@ -31,6 +31,13 @@ namespace Content.Shared.CCVar
             CVarDef.Create("fish.eorg_popup_link", "https://discord.com/channels/837289702369263676/1496182871562387667", CVar.SERVER | CVar.REPLICATED);
 
         /// <summary>
+        /// Экспериментальные QoL-параметры Fish. По умолчанию выключены.
+        /// Клиент хранит выбор игрока и сообщает его серверу.
+        /// </summary>
+        public static readonly CVarDef<bool> ExperimentalQol =
+            CVarDef.Create("fish.experimental_qol", false, CVar.CLIENT | CVar.REPLICATED | CVar.ARCHIVE);
+
+        /// <summary>
         /// Клиентский CRT-тема для Fish UI (достижения и др.). Архив локально.
         /// </summary>
         public static readonly CVarDef<bool> FishCrtThemeEnabled =

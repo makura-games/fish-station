@@ -1,4 +1,5 @@
 using Content.Client.Audio;
+using Content.Shared.CCVar; // Fish-edit - галочка экспериментальных QoL-параметров
 using Content.Shared._Sunrise.Lobby;
 using Content.Shared._Sunrise.Particles;
 using Content.Shared._Sunrise.SunriseCCVars;
@@ -105,6 +106,9 @@ public sealed partial class ExtraTab : Control
                 new((int)ParticleQualityLevel.Medium, _loc.GetString("ui-options-particles-medium")),
                 new((int)ParticleQualityLevel.High, _loc.GetString("ui-options-particles-high")),
             ]));
+        // Fish-start - галочка включает только добавленные экспериментальные QoL-параметры
+        Control.AddOptionCheckBox(FishCVars.ExperimentalQol, FishExperimentalQolCheckBox);
+        // Fish-end
         Control.AddOptionCheckBox(SunriseCCVars.LightBloomEnabled, LightBloomEnabledCheckBox);
         Control.AddOptionPercentSlider(SunriseCCVars.LightBloomStrength, LightBloomStrengthSlider, max: 2f);
 

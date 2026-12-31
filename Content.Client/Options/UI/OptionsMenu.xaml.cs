@@ -32,6 +32,9 @@ namespace Content.Client.Options.UI
             AccessibilityTab.Control.ReloadValues();
             AudioTab.Control.ReloadValues();
             AdminOptionsTab.Control.ReloadValues();
+            // Fish-start - вкладка экстра тоже перечитывает сохранённые значения, включая QoL
+            ExtraTab.Control.ReloadValues();
+            // Fish-end
         }
     }
 }
