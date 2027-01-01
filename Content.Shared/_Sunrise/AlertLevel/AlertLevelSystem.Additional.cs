@@ -180,14 +180,21 @@ public sealed partial class AlertLevelSystem
 
         Dirty(station);
 
+        // Ставим объявление тревоги перед вторичными объявлениями об изменении доступов.
+        if (!_net.IsClient)
+        {
+            if (announce)
+            {
+                AnnounceAdditionalLevel(station, detail, enabled, playSound);
+            }
+            else if (enabled && playSound && detail.Sound != null)
+            {
+                _audio.PlayGlobal(detail.Sound, _station.GetInOwningStation(station), true);
+            }
+        }
+
         var ev = new AdditionalAlertLevelChangedEvent(station, level, enabled);
         RaiseLocalEvent(ref ev);
-
-        if (_net.IsClient)
-            return;
-
-        if (announce)
-            AnnounceAdditionalLevel(station, detail, enabled, playSound);
     }
 
     private void AnnounceAdditionalLevel(
@@ -210,26 +217,18 @@ public sealed partial class AlertLevelSystem
             announcement = Loc.GetString("alert-level-additional-disabled-announcement", ("name", name));
         }
 
-        var playDefault = false;
-        if (enabled && playSound)
-        {
-            if (detail.Sound != null)
-            {
-                var filter = _station.GetInOwningStation(station);
-                _audio.PlayGlobal(detail.Sound, filter, true);
-            }
-            else
-            {
-                playDefault = true;
-            }
-        }
+        var shouldPlaySound = enabled && playSound;
+        var signal = shouldPlaySound ? detail.Sound : null;
 
         _chat.DispatchStationAnnouncement(
             station,
             announcement,
-            playDefaultSound: playDefault,
-            colorOverride: detail.Color,
-            sender: MetaData(station).EntityName);
+            sender: MetaData(station).EntityName,
+            playDefault: shouldPlaySound,
+            announceVoice: enabled ? detail.AnnounceVoice : null,
+            playDefaultSound: shouldPlaySound,
+            announcementSound: signal,
+            colorOverride: detail.Color);
     }
 }
 
