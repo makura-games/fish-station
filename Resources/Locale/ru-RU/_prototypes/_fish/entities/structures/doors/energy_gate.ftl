@@ -1,0 +1,11 @@
+ent-EnergyGate = турникет
+    .desc = Механическая дверь, обеспечивающая односторонний доступ и исключающая возможность прохода посторонних лиц.
+ent-EnergyGateGenpopEnter = { ent-EnergyGate }
+    .suffix = Служба Безопасности, Заключенный, Вход
+    .desc = { ent-EnergyGate.desc }
+ent-EnergyGateGenpopLeave = { ent-EnergyGate }
+    .suffix = Служба Безопасности, Заключенный, Выход
+    .desc = { ent-EnergyGate.desc }
+ent-EnergyGateAirtight = герметичные энерговорота
+    .suffix = Герметичные
+    .desc = Продвинутые ворота, обеспечивающие односторонний доступ и исключающие возможность прохода посторонних лиц.
