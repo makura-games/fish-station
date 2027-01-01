@@ -25,8 +25,7 @@ public sealed partial class AnnouncementSpeakerComponent : Component
     /// Volume modifier for announcements played through this speaker.
     /// </summary>
     [DataField("volumeModifier")]
-    // Fish-edit - уменьшено в 2 раза громкость по умолчанию
-    public float VolumeModifier = 0.5f;
+    public float VolumeModifier = 1.0f;
 
     /// <summary>
     /// Whether this speaker requires power to function.
