@@ -1,11 +1,14 @@
 using Robust.Shared.Prototypes;
 
-// Подавляем предупреждение, так как файл физически находится в другой папке
-// ReSharper disable once CheckNamespace
+#pragma warning disable IDE0130 // Необходимо сохранить исходное пространство имён частичного типа.
 namespace Content.Server.Antag.Mimic;
 
 public sealed partial class MobReplacementRuleComponent
 {
+    /*
+     * Расширение Fish для правила MobReplacementRule: параметры спавна Прайм-мимика и диапазона целей.
+     */
+
     /// <summary>
     /// Прототип, спавнящийся для первого (Прайм) мимика.
     /// </summary>

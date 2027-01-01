@@ -8,6 +8,9 @@ namespace Content.Server.VoiceMask;
 
 public partial class VoiceMaskSystem
 {
+    /*
+     * Хелперы Fish для согласованной работы TTS с врождённой и активной надетой маской голоса.
+     */
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private EntityQuery<SubdermalImplantComponent> _subdermalImplantQuery = default!;
     [Dependency] private EntityQuery<VoiceMaskComponent> _voiceMaskQuery = default!;
@@ -26,15 +29,33 @@ public partial class VoiceMaskSystem
     }
 
     /// <summary>
-    /// Обновляет голос компонента надетой маски, не затрагивая его при изменении врождённого голоса или импланта.
+    /// Обновляет голос компонента надетой маски, не затрагивая его при изменении врождённого голоса, импланта или маски вне слотов одежды.
     /// </summary>
     private void TryUpdateWornVoiceMaskerFish(EntityUid maskUid, VoiceMaskComponent component, EntityUid actor, string voiceId)
     {
         if (component.IsInnate || _subdermalImplantQuery.HasComp(maskUid))
             return;
 
-        if (_voiceMaskerQuery.TryComp(actor, out var maskerComponent))
-            maskerComponent.VoiceId = voiceId;
+        if (!_voiceMaskerQuery.TryComp(actor, out var maskerComponent))
+            return;
+
+        if (_inventory.TryGetContainerSlotEnumerator(actor, out var enumerator, SlotFlags.WITHOUT_POCKET))
+        {
+            var isWorn = false;
+            while (enumerator.NextItem(out var item))
+            {
+                if (item == maskUid)
+                {
+                    isWorn = true;
+                    break;
+                }
+            }
+
+            if (!isWorn)
+                return;
+        }
+
+        maskerComponent.VoiceId = voiceId;
     }
 
     /// <summary>

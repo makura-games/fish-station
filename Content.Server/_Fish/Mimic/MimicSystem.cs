@@ -9,7 +9,7 @@ using Content.Shared._Fish.Mimic;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Burial.Components;
-using Content.Shared.Damage;
+using Content.Shared.CardboardBox.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Doors.Components;
@@ -22,6 +22,9 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Morgue.Components;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Events;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NameIdentifier;
 using Content.Shared.Popups;
 using Content.Shared.Storage.Components;
@@ -29,6 +32,7 @@ using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Content.Shared.Tools.Systems;
+using Content.Shared.Vehicle.Components;
 using Content.Shared.VendingMachines.Components;
 using Content.Shared.Wall;
 using Content.Shared.Weapons.Melee.Events;
@@ -36,10 +40,10 @@ using Content.Shared.Xenoarchaeology.Equipment.Components;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
-using Robust.Shared.Timing;
 
 namespace Content.Server._Fish.Mimic;
 
@@ -60,12 +64,14 @@ public sealed partial class MimicSystem : EntitySystem
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private NPCSystem _npc = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
-    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private ThrownItemSystem _thrown = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WeldableSystem _weldable = default!;
     [Dependency] private EntityQuery<ActionComponent> _actionQuery = default!;
@@ -73,7 +79,9 @@ public sealed partial class MimicSystem : EntitySystem
     [Dependency] private EntityQuery<AirlockComponent> _airlockQuery = default!;
     [Dependency] private EntityQuery<ApcPowerReceiverComponent> _apcPowerQuery = default!;
     [Dependency] private EntityQuery<BluespaceLockerComponent> _bluespaceLockerQuery = default!;
+    [Dependency] private EntityQuery<CardboardBoxComponent> _cardboardBoxQuery = default!;
     [Dependency] private EntityQuery<CrematoriumComponent> _crematoriumQuery = default!;
+    [Dependency] private EntityQuery<CursedEntityStorageComponent> _cursedEntityStorageQuery = default!;
     [Dependency] private EntityQuery<DeviceLinkSinkComponent> _deviceLinkSinkQuery = default!;
     [Dependency] private EntityQuery<DoorComponent> _doorQuery = default!;
     [Dependency] private EntityQuery<ElectrifiedComponent> _electrifiedQuery = default!;
@@ -86,7 +94,10 @@ public sealed partial class MimicSystem : EntitySystem
     [Dependency] private EntityQuery<MindContainerComponent> _mindContainerQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
     [Dependency] private EntityQuery<MorgueComponent> _morgueQuery = default!;
+    [Dependency] private EntityQuery<PullableComponent> _pullableQuery = default!;
     [Dependency] private EntityQuery<SuppressArtifactContainerComponent> _suppressArtifactQuery = default!;
+    [Dependency] private EntityQuery<ThrownItemComponent> _thrownItemQuery = default!;
+    [Dependency] private EntityQuery<VehicleComponent> _vehicleQuery = default!;
     [Dependency] private EntityQuery<VendingMachineComponent> _vendingQuery = default!;
     [Dependency] private EntityQuery<WallMountComponent> _wallMountQuery = default!;
 
@@ -97,10 +108,10 @@ public sealed partial class MimicSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<MimicComponent, MapInitEvent>(OnMapInit, after: new[] { typeof(NPCSystem), typeof(HTNSystem), typeof(NameIdentifierSystem) });
+        SubscribeLocalEvent<MimicComponent, MapInitEvent>(OnMapInit, after: [typeof(NPCSystem), typeof(HTNSystem), typeof(NameIdentifierSystem)]);
         SubscribeLocalEvent<MimicComponent, ComponentShutdown>(OnShutdown);
-        SubscribeLocalEvent<MimicComponent, PlayerDetachedEvent>(OnPlayerDetached, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
-        SubscribeLocalEvent<MimicComponent, MobStateChangedEvent>(OnMobStateChanged, after: new[] { typeof(NPCSystem), typeof(HTNSystem) });
+        SubscribeLocalEvent<MimicComponent, PlayerDetachedEvent>(OnPlayerDetached, after: [typeof(NPCSystem), typeof(HTNSystem)]);
+        SubscribeLocalEvent<MimicComponent, MobStateChangedEvent>(OnMobStateChanged, after: [typeof(NPCSystem), typeof(HTNSystem)]);
 
         SubscribeLocalEvent<MimicComponent, InteractHandEvent>(OnInteractHand);
         SubscribeLocalEvent<MimicComponent, ActivateInWorldEvent>(OnActivateInWorld);
@@ -108,6 +119,8 @@ public sealed partial class MimicSystem : EntitySystem
         SubscribeLocalEvent<MimicComponent, AttackedEvent>(OnAttacked);
         SubscribeLocalEvent<MimicComponent, DamageDealtEvent>(OnDamageDealt);
         SubscribeLocalEvent<MimicComponent, MeleeHitEvent>(OnMeleeHit);
+        SubscribeLocalEvent<MimicComponent, MoveEvent>(OnMove);
+        SubscribeLocalEvent<MimicComponent, PullStartedMessage>(OnPullStarted);
 
         SubscribeLocalEvent<MimicComponent, MimicJumpActionEvent>(OnJump);
         SubscribeLocalEvent<MimicComponent, MimicDisguiseActionEvent>(OnDisguise);
@@ -177,37 +190,34 @@ public sealed partial class MimicSystem : EntitySystem
 
     private void OnInteractHand(Entity<MimicComponent> ent, ref InteractHandEvent args)
     {
-        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner || _mobState.IsIncapacitated(ent))
+        if (args.Handled)
             return;
 
-        args.Handled = true;
-        TriggerAmbush(ent, args.User);
+        if (TryAmbush(ent.AsNullable(), args.User))
+            args.Handled = true;
     }
 
     private void OnActivateInWorld(Entity<MimicComponent> ent, ref ActivateInWorldEvent args)
     {
-        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner || _mobState.IsIncapacitated(ent))
+        if (args.Handled)
             return;
 
-        args.Handled = true;
-        TriggerAmbush(ent, args.User);
+        if (TryAmbush(ent.AsNullable(), args.User))
+            args.Handled = true;
     }
 
     private void OnInteractUsing(Entity<MimicComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !ent.Comp.IsDormant || args.User == ent.Owner || _mobState.IsIncapacitated(ent))
+        if (args.Handled)
             return;
 
-        args.Handled = true;
-        TriggerAmbush(ent, args.User);
+        if (TryAmbush(ent.AsNullable(), args.User))
+            args.Handled = true;
     }
 
     private void OnAttacked(Entity<MimicComponent> ent, ref AttackedEvent args)
     {
-        if (!ent.Comp.IsDormant || args.User == ent.Owner || _mobState.IsIncapacitated(ent))
-            return;
-
-        TriggerAmbush(ent, args.User);
+        TryAmbush(ent.AsNullable(), args.User);
     }
 
     private void OnDamageDealt(Entity<MimicComponent> ent, ref DamageDealtEvent args)
@@ -216,9 +226,12 @@ public sealed partial class MimicSystem : EntitySystem
             return;
 
         if (args.Origin is not { } origin || origin == ent.Owner)
+        {
+            WakeUp(ent);
             return;
+        }
 
-        TriggerAmbush(ent, origin);
+        TryAmbush(ent.AsNullable(), origin, requireJumpInRange: true);
     }
 
     private void OnMeleeHit(Entity<MimicComponent> ent, ref MeleeHitEvent args)
@@ -227,6 +240,41 @@ public sealed partial class MimicSystem : EntitySystem
             return;
 
         WakeUp(ent);
+    }
+
+    private void OnMove(Entity<MimicComponent> ent, ref MoveEvent args)
+    {
+        if (!ent.Comp.IsDormant
+            || !_actorQuery.HasComp(ent)
+            || _mobState.IsIncapacitated(ent)
+            || _thrownItemQuery.HasComp(ent)
+            || _container.IsEntityInContainer(ent))
+        {
+            return;
+        }
+
+        if (args.OldPosition.EntityId != args.NewPosition.EntityId)
+            return;
+
+        if ((args.NewPosition.Position - args.OldPosition.Position).LengthSquared() <= 0.0001f)
+            return;
+
+        if (_pullableQuery.TryComp(ent, out var pullable) && pullable.BeingPulled)
+            return;
+
+        // Игрок на мимике сам сдвинулся с места — снимаем режим засады, чтобы не перехватывать чужие взаимодействия на бегу.
+        WakeUp(ent);
+    }
+
+    private void OnPullStarted(Entity<MimicComponent> ent, ref PullStartedMessage args)
+    {
+        if (args.PulledUid != ent.Owner || !CanAmbush(ent.AsNullable(), args.PullerUid))
+            return;
+
+        if (_pullableQuery.TryComp(ent, out var pullable) && pullable.BeingPulled)
+            _pulling.TryStopPull(ent, pullable);
+
+        TryAmbush(ent.AsNullable(), args.PullerUid);
     }
 
     private void OnJump(Entity<MimicComponent> ent, ref MimicJumpActionEvent args)
@@ -271,6 +319,8 @@ public sealed partial class MimicSystem : EntitySystem
         ent.Comp.PounceHitConsumed = true;
         _stun.TryAddParalyzeDuration(args.Target, ent.Comp.ParalyzeTime);
         _damageable.TryChangeDamage(args.Target, ent.Comp.ThrowDamage, origin: args.Thrown);
+        _thrown.StopThrow(ent, args.Component);
+        _physics.SetLinearVelocity(ent, Vector2.Zero);
     }
 
     private void OnStopThrow(Entity<MimicComponent> ent, ref StopThrowEvent args)
@@ -290,6 +340,52 @@ public sealed partial class MimicSystem : EntitySystem
         Dirty(ent);
 
         WakeMimicAi(ent);
+    }
+
+    /// <summary>
+    /// Пытается запустить засаду спящего мимика против указанной цели.
+    /// </summary>
+    public bool TryAmbush(Entity<MimicComponent?> ent, EntityUid target, bool requireJumpInRange = false)
+    {
+        if (!Resolve(ent, ref ent.Comp, false))
+            return false;
+
+        if (!CanAmbush(ent, target))
+            return false;
+
+        DoAmbush((ent.Owner, ent.Comp), target, requireJumpInRange);
+        return true;
+    }
+
+    /// <summary>
+    /// Проверяет, может ли спящий мимик сработать в засаде против указанной цели.
+    /// </summary>
+    public bool CanAmbush(Entity<MimicComponent?> ent, EntityUid target)
+    {
+        if (!Resolve(ent, ref ent.Comp, false))
+            return false;
+
+        return ent.Comp.IsDormant && target != ent.Owner && !_mobState.IsIncapacitated(ent);
+    }
+
+    /// <summary>
+    /// Пробуждает мимика и при доступности совершает засадный прыжок на цель.
+    /// </summary>
+    public void DoAmbush(Entity<MimicComponent> ent, EntityUid target, bool requireJumpInRange = false)
+    {
+        WakeUp(ent);
+
+        if (TerminatingOrDeleted(target))
+            return;
+
+        if (requireJumpInRange
+            && !_interaction.InRangeUnobstructed(ent.Owner, target, range: ent.Comp.MaxJumpDistance))
+        {
+            return;
+        }
+
+        if (!IsJumpOnCooldown(ent) && TryJump(ent.AsNullable(), _transform.GetMapCoordinates(target)))
+            _actions.StartUseDelay(ent.Comp.JumpActionEntity);
     }
 
     /// <summary>
@@ -455,6 +551,9 @@ public sealed partial class MimicSystem : EntitySystem
             if (!IsValidMimicTarget(candidate))
                 continue;
 
+            if (!CanEmptyStorageForReplacement(candidate))
+                continue;
+
             if (!_interaction.InRangeUnobstructed(ent.Owner, candidate, range: ent.Comp.ReproduceRadius))
                 continue;
 
@@ -473,7 +572,7 @@ public sealed partial class MimicSystem : EntitySystem
     }
 
     /// <summary>
-    /// Заменяет выбранную сущность на обычного мимика под её видом, предварительно выгружая содержимое.
+    /// Заменяет выбранную сущность на обычного мимика под её видом, предварительно безопасно выгружая содержимое.
     /// </summary>
     public bool DoReproduce(Entity<MimicComponent> ent, EntityUid chosen, EntityUid? popupTarget = null)
     {
@@ -485,29 +584,27 @@ public sealed partial class MimicSystem : EntitySystem
             return false;
         }
 
-        if (_lock.IsLocked(chosen)
-            || !IsValidMimicTarget(chosen)
+        if (!IsValidMimicTarget(chosen)
             || !_interaction.InRangeUnobstructed(ent.Owner, chosen, range: ent.Comp.ReproduceRadius))
         {
             return false;
         }
 
         var chosenMeta = MetaData(chosen);
-        var chosenCoords = Transform(chosen).Coordinates;
+        var chosenXform = Transform(chosen);
+        var chosenCoords = chosenXform.Coordinates;
+        var chosenRotation = chosenXform.LocalRotation;
         var chosenProtoId = chosenMeta.EntityPrototype?.ID;
         var chosenName = chosenMeta.EntityName;
         var chosenDesc = chosenMeta.EntityDescription;
 
-        if (_entityStorageQuery.TryComp(chosen, out var storage))
-        {
-            _entityStorage.EmptyContents(chosen, storage);
-            if (storage.Contents.ContainedEntities.Count > 0)
-                return false;
-        }
+        if (!TryEmptyStorageForReplacement(chosen))
+            return false;
 
         Del(chosen);
 
         var child = Spawn(ent.Comp.SpawnedChildProto, chosenCoords);
+        _transform.SetLocalRotation(child, chosenRotation);
         if (chosenProtoId != null && _mimicQuery.TryComp(child, out var childMimic))
             ApplyDisguise((child, childMimic), chosenProtoId, chosenName, chosenDesc);
 
@@ -516,6 +613,39 @@ public sealed partial class MimicSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString("mimic-reproduce-success", ("target", chosenName)), ent, popupTarget.Value);
 
         return true;
+    }
+
+    /// <summary>
+    /// Проверяет, можно ли полностью извлечь всё содержимое хранилища цели без побочных эффектов.
+    /// </summary>
+    public bool CanEmptyStorageForReplacement(EntityUid target)
+    {
+        if (!_entityStorageQuery.TryComp(target, out var storage))
+            return true;
+
+        foreach (var contained in storage.Contents.ContainedEntities)
+        {
+            if (!_container.CanRemove(contained, storage.Contents))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Проверяет, можно ли полностью освободить хранилище цели, и выгружает его содержимое перед заменой на мимика.
+    /// Не трогает содержимое, если хотя бы один предмет невозможно извлечь.
+    /// </summary>
+    public bool TryEmptyStorageForReplacement(EntityUid target)
+    {
+        if (!_entityStorageQuery.TryComp(target, out var storage))
+            return true;
+
+        if (!CanEmptyStorageForReplacement(target))
+            return false;
+
+        _entityStorage.EmptyContents(target, storage);
+        return storage.Contents.ContainedEntities.Count == 0;
     }
 
     /// <summary>
@@ -541,17 +671,34 @@ public sealed partial class MimicSystem : EntitySystem
         if (_vendingQuery.HasComp(target))
             return true;
 
-        if (_entityStorageQuery.HasComp(target))
+        if (_entityStorageQuery.TryComp(target, out var storage))
         {
-            return !_apcPowerQuery.HasComp(target)
-                   && !_machineQuery.HasComp(target)
-                   && !_electrifiedQuery.HasComp(target)
-                   && !_bluespaceLockerQuery.HasComp(target)
-                   && !_morgueQuery.HasComp(target)
-                   && !_crematoriumQuery.HasComp(target)
-                   && !_deviceLinkSinkQuery.HasComp(target)
-                   && !_suppressArtifactQuery.HasComp(target)
-                   && !_graveQuery.HasComp(target);
+            if (storage.Open)
+                return false;
+
+            if (_apcPowerQuery.HasComp(target)
+                || _machineQuery.HasComp(target)
+                || _electrifiedQuery.HasComp(target)
+                || _bluespaceLockerQuery.HasComp(target)
+                || _morgueQuery.HasComp(target)
+                || _crematoriumQuery.HasComp(target)
+                || _deviceLinkSinkQuery.HasComp(target)
+                || _suppressArtifactQuery.HasComp(target)
+                || _graveQuery.HasComp(target)
+                || _vehicleQuery.HasComp(target)
+                || _cardboardBoxQuery.HasComp(target)
+                || _cursedEntityStorageQuery.HasComp(target))
+            {
+                return false;
+            }
+
+            foreach (var contained in storage.Contents.ContainedEntities)
+            {
+                if (_mobStateQuery.HasComp(contained))
+                    return false;
+            }
+
+            return true;
         }
 
         return false;
@@ -582,38 +729,17 @@ public sealed partial class MimicSystem : EntitySystem
         }
     }
 
-    private void TriggerAmbush(Entity<MimicComponent> ent, EntityUid target)
-    {
-        if (_mobState.IsIncapacitated(ent))
-            return;
-
-        WakeUp(ent);
-
-        if (TerminatingOrDeleted(target))
-            return;
-
-        if (!IsJumpOnCooldown(ent) && TryJump(ent.AsNullable(), _transform.GetMapCoordinates(target)))
-            _actions.StartUseDelay(ent.Comp.JumpActionEntity);
-    }
-
     private void WakeMimicAi(Entity<MimicComponent> ent)
     {
         if (_actorQuery.HasComp(ent) || !_htnQuery.TryComp(ent, out var htn))
             return;
 
-        htn.PlanningToken?.Cancel();
-        htn.PlanningToken = null;
+        _htn.SetHTNEnabled((ent.Owner, htn), false);
         htn.PlanningJob = null;
-
-        if (htn.Plan != null)
-        {
-            _htn.ShutdownTask(htn.Plan.CurrentOperator, htn.Blackboard, HTNOperatorStatus.Failed);
-            _htn.ShutdownPlan(htn);
-        }
-
         htn.RootTask = new HTNCompoundTask { Task = HostileTask };
-        htn.Enabled = true;
         _npc.WakeNPC(ent, htn);
+        _htn.SetHTNEnabled((ent.Owner, htn), true);
+        _htn.Replan(htn);
     }
 
     private void SleepMimicAi(Entity<MimicComponent> ent)
@@ -621,10 +747,8 @@ public sealed partial class MimicSystem : EntitySystem
         if (_actorQuery.HasComp(ent) || !_htnQuery.TryComp(ent, out var htn))
             return;
 
-        htn.PlanningToken?.Cancel();
-        htn.PlanningToken = null;
+        _htn.SetHTNEnabled((ent.Owner, htn), false);
         htn.PlanningJob = null;
-        htn.Enabled = false;
         _npc.SleepNPC(ent, htn);
     }
 
@@ -636,6 +760,6 @@ public sealed partial class MimicSystem : EntitySystem
         if (!_actionQuery.TryComp(actionUid, out var action))
             return false;
 
-        return action.Cooldown is { } cooldown && _timing.CurTime < cooldown.End;
+        return _actions.IsCooldownActive(action);
     }
 }

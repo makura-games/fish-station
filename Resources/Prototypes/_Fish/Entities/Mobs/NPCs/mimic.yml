@@ -5,6 +5,10 @@
   suffix: Fish
   description: Surprise.
   components:
+  - type: Tag
+    tags:
+    - FootstepSound
+    - DoorBumpOpener
   - type: Speech
     speechSounds: Bass
   - type: MeleeWeapon

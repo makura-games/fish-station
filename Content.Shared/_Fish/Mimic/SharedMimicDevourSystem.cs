@@ -51,7 +51,7 @@ public sealed partial class SharedMimicDevourSystem : EntitySystem
     public bool CanDevourTarget(Entity<MimicComponent?> ent, EntityUid target, bool quiet = false)
     {
         if (!Resolve(ent, ref ent.Comp, false))
-            return true;
+            return false;
 
         if (_container.TryGetContainer(ent.Owner, DevourerComponent.StomachContainerId, out var stomach)
             && stomach.Contains(target))

@@ -3,24 +3,22 @@ using Content.Server._Fish.StationCentcomm;
 using Content.Server.Antag.Mimic;
 using Content.Server.Station.Systems;
 using Content.Shared._Fish.Mimic;
-using Content.Shared.Lock;
 using Content.Shared.Storage.Components;
-using Content.Shared.Storage.EntitySystems;
 using Content.Shared.VendingMachines.Components;
 using Robust.Shared.Prototypes;
 
-// Подавляем предупреждение, так как файл физически находится в другой папке
-// ReSharper disable once CheckNamespace
+#pragma warning disable IDE0130 // Необходимо сохранить исходное пространство имён частичного типа.
 namespace Content.Server.Antag;
 
 public sealed partial class MobReplacementRuleSystem
 {
+    /*
+     * Логика Fish для отбора целей на станциях и замены их на Прайм-мимика и обычных мимиков.
+     */
     [Dependency] private FishCentcommCheckSystem _centcommCheck = default!;
-    [Dependency] private SharedEntityStorageSystem _entityStorage = default!;
-    [Dependency] private LockSystem _lock = default!;
     [Dependency] private MimicSystem _mimic = default!;
     [Dependency] private StationSystem _station = default!;
-    [Dependency] private EntityQuery<EntityStorageComponent> _entityStorageQuery = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private EntityQuery<MimicComponent> _mimicQuery = default!;
 
     /// <summary>
@@ -48,24 +46,22 @@ public sealed partial class MobReplacementRuleSystem
         {
             var candidate = candidates[i];
             if (TerminatingOrDeleted(candidate.Entity)
-                || _lock.IsLocked(candidate.Entity)
                 || !_mimic.IsValidMimicTarget(candidate.Entity))
             {
                 continue;
             }
 
-            if (_entityStorageQuery.TryComp(candidate.Entity, out var storage))
-            {
-                _entityStorage.EmptyContents(candidate.Entity, storage);
-                if (storage.Contents.ContainedEntities.Count > 0)
-                    continue;
-            }
+            if (!_mimic.TryEmptyStorageForReplacement(candidate.Entity))
+                continue;
 
-            var spawnCoords = Transform(candidate.Entity).Coordinates;
+            var candidateXform = Transform(candidate.Entity);
+            var spawnCoords = candidateXform.Coordinates;
+            var spawnRotation = candidateXform.LocalRotation;
             Del(candidate.Entity);
 
             var spawnProto = (spawnedCount == 0 && component.SpawnPrime) ? component.PrimeProto : component.Proto;
             var spawned = Spawn(spawnProto, spawnCoords);
+            _transform.SetLocalRotation(spawned, spawnRotation);
 
             if (candidate.ProtoId != null && _mimicQuery.TryComp(spawned, out var mimic))
                 _mimic.ApplyDisguise((spawned, mimic), candidate.ProtoId.Value, candidate.Name, candidate.Desc);
@@ -75,14 +71,14 @@ public sealed partial class MobReplacementRuleSystem
     }
 
     /// <summary>
-    /// Собирает подходящие цели заданного типа на активных станциях, исключая Центком.
+    /// Собирает подходящие цели заданного типа на активных станциях, исключая Центком и приостановленные карты.
     /// </summary>
     private void CollectCandidates<TComp>(
         List<(EntityUid Entity, EntProtoId? ProtoId, string Name, string Desc)> candidates,
         HashSet<EntityUid> seen)
         where TComp : IComponent
     {
-        var query = AllEntityQuery<TComp, TransformComponent, MetaDataComponent>();
+        var query = EntityQueryEnumerator<TComp, TransformComponent, MetaDataComponent>();
         while (query.MoveNext(out var ent, out _, out var xform, out var meta))
         {
             if (xform.GridUid == null || _station.GetOwningStation(ent, xform) == null)

@@ -15,12 +15,15 @@ using Content.Shared._Fish.Mimic;
 using Content.Shared._Sunrise.TTS;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions.Components;
+using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Devour;
 using Content.Shared.Devour.Components;
 using Content.Shared.DoAfter;
+using Content.Shared.FixedPoint;
 using Content.Shared.Gibbing;
 using Content.Shared.IdentityManagement.Components;
 using Content.Shared.Interaction;
@@ -30,13 +33,17 @@ using Content.Shared.Labels;
 using Content.Shared.Lock;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NameIdentifier;
 using Content.Shared.NPC;
 using Content.Shared.Roles;
 using Content.Shared.Speech;
 using Content.Shared.Station;
+using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Stunnable;
+using Content.Shared.Tag;
 using Content.Shared.Throwing;
 using Content.Shared.VoiceMask;
 using Content.Shared.Weapons.Melee;
@@ -58,9 +65,12 @@ namespace Content.IntegrationTests.Tests._Fish.Mimic;
 public sealed class MimicReworkTest
 {
     private static readonly EntProtoId MimicVendorRuleId = "MimicVendorRule";
+    private static readonly ProtoId<AntagPrototype> MimicAntagId = "FishMimic";
+    private static readonly ProtoId<TagPrototype> DoorBumpOpenerTag = "DoorBumpOpener";
+    private static readonly ProtoId<TagPrototype> FootstepSoundTag = "FootstepSound";
 
     [Test]
-    public async Task TestMimicPrototypesAndAbilities()
+    public async Task Mimic_PrototypesAbilitiesTagsAndVoice_MatchSpecification()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -75,8 +85,7 @@ public sealed class MimicReworkTest
         EntityUid crate = default;
         EntityUid itemInside = default;
         EntityUid farCrate = default;
-        EntityUid lockedCrate = default;
-        EntityUid unremoveableItem = default;
+        EntityUid capCrate = default;
         EntityUid dormantMimic = default;
         EntityUid awakeMimic = default;
         EntityUid validNearbyCrate = default;
@@ -94,7 +103,8 @@ public sealed class MimicReworkTest
         MimicDisguiseActionEvent disguiseEv = default!;
         bool disguiseFarResult = true;
         MimicReproduceActionEvent reproduceEv = default!;
-        bool reproduceUnremoveableResult = true;
+        bool canReproduceAtCap = true;
+        bool doReproduceAtCap = true;
         bool awakeActiveAfterDetach = false;
         bool awakeHtnEnabledAfterDetach = false;
         string awakeHtnTaskAfterDetach = string.Empty;
@@ -164,14 +174,14 @@ public sealed class MimicReworkTest
             reproduceEv = new MimicReproduceActionEvent { Performer = prime };
             entMan.EventBus.RaiseLocalEvent(prime, reproduceEv);
 
-            // Размножение должно отменяться без удаления хранилища и увеличения счётчика, если внутри остался неудаляемый предмет.
-            lockedCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 2, mapId));
-            unremoveableItem = entMan.SpawnEntity("Crowbar", new MapCoordinates(1, 2, mapId));
-            entMan.AddComponent<UnremoveableComponent>(unremoveableItem);
-            entityStorage.Insert(unremoveableItem, lockedCrate);
-
+            // После достижения MaxReproduceCount размножение должно отклоняться без удаления ящика.
+            capCrate = entMan.SpawnEntity("CrateGenericSteel", new MapCoordinates(1, 2, mapId));
             var primeMimic = entMan.GetComponent<MimicComponent>(prime);
-            reproduceUnremoveableResult = mimicSys.DoReproduce((prime, primeMimic), lockedCrate);
+            var savedCount = primeMimic.ReproduceSpawnedCount;
+            primeMimic.ReproduceSpawnedCount = primeMimic.MaxReproduceCount;
+            canReproduceAtCap = mimicSys.CanReproduce((prime, primeMimic), out _, quiet: true);
+            doReproduceAtCap = mimicSys.DoReproduce((prime, primeMimic), capCrate);
+            primeMimic.ReproduceSpawnedCount = savedCount;
 
             // При отсоединении игрока спящий мимик остаётся неактивным, а бодрствующий живой мимик включает враждебный ИИ.
             dormantMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(2, 0, mapId));
@@ -200,14 +210,20 @@ public sealed class MimicReworkTest
         {
             var actionBlocker = entMan.System<ActionBlockerSystem>();
             var mimicSys = entMan.System<MimicSystem>();
+            var tagSys = entMan.System<TagSystem>();
 
             Assert.Multiple(() =>
             {
-                ProtoId<AntagPrototype> mimicAntagId = "Mimic";
-                Assert.That(protoMan.TryIndex(mimicAntagId, out var antagProto), Is.True);
+                Assert.That(protoMan.TryIndex(MimicAntagId, out var antagProto), Is.True);
                 Assert.That(antagProto!.Antagonist, Is.True);
+                Assert.That(antagProto.PlayTimeTracker, Is.EqualTo("FishAntagMimic"));
 
                 Assert.That(protoMan.HasIndex(MimicVendorRuleId), Is.True);
+
+                Assert.That(tagSys.HasTag(prime, DoorBumpOpenerTag), Is.True);
+                Assert.That(tagSys.HasTag(prime, FootstepSoundTag), Is.True);
+                Assert.That(tagSys.HasTag(lesser, DoorBumpOpenerTag), Is.True);
+                Assert.That(tagSys.HasTag(lesser, FootstepSoundTag), Is.True);
 
                 Assert.That(entMan.TryGetComponent<MimicComponent>(prime, out var primeComp), Is.True);
                 Assert.That(primeComp!.IsPrime, Is.True);
@@ -264,9 +280,9 @@ public sealed class MimicReworkTest
                 Assert.That(entMan.Deleted(crate), Is.True);
                 Assert.That(entMan.Deleted(itemInside), Is.False);
 
-                Assert.That(reproduceUnremoveableResult, Is.False);
-                Assert.That(entMan.Deleted(lockedCrate), Is.False);
-                Assert.That(entMan.Deleted(unremoveableItem), Is.False);
+                Assert.That(canReproduceAtCap, Is.False);
+                Assert.That(doReproduceAtCap, Is.False);
+                Assert.That(entMan.Deleted(capCrate), Is.False);
 
                 Assert.That(entMan.HasComponent<ActiveNPCComponent>(dormantMimic), Is.False);
                 Assert.That(entMan.GetComponent<HTNComponent>(dormantMimic).Enabled, Is.False);
@@ -293,7 +309,7 @@ public sealed class MimicReworkTest
     }
 
     [Test]
-    public async Task TestMimicTargetRestrictionsAndObstruction()
+    public async Task Mimic_TargetRestrictionsObstructionAndRule_FilterProperly()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings
         {
@@ -316,10 +332,19 @@ public sealed class MimicReworkTest
         EntityUid artifactContainer = default;
         EntityUid woodenGrave = default;
         EntityUid stoneGrave = default;
+        EntityUid openCrate = default;
+        EntityUid stealthBox = default;
+        EntityUid cursedCloset = default;
+        EntityUid occupiedCrate = default;
+        EntityUid unremoveableCrate = default;
+        EntityUid normalItemInUnremoveableCrate = default;
+        EntityUid unremoveableItem = default;
         EntityUid vending = default;
         EntityUid crateBehindWall = default;
 
         bool lockedReproduceResult = true;
+        bool unremoveableReproduceResult = true;
+        bool normalItemStillInsideUnremoveableCrate = false;
         bool crateValidBeforeRule = false;
         bool vendingValidBeforeRule = false;
         bool canDisguiseBehindWall = true;
@@ -328,7 +353,9 @@ public sealed class MimicReworkTest
         bool doReproduceBehindWall = true;
         int mimicsBeforeRule = 0;
         bool ruleStarted = false;
-        int mimicsAfterRule = 0;
+        int spawnedPrimeCount = 0;
+        int spawnedLesserCount = 0;
+        int spawnedDisguisedCount = 0;
 
         await server.WaitPost(() =>
         {
@@ -341,7 +368,7 @@ public sealed class MimicReworkTest
             mapSys.CreateMap(out var mapId);
             var grid = mapSys.CreateGridEntity(mapId);
             var platingId = tileDefMan["Plating"].TileId;
-            for (var x = -2; x <= 5; x++)
+            for (var x = -2; x <= 6; x++)
             {
                 for (var y = -2; y <= 4; y++)
                 {
@@ -362,7 +389,7 @@ public sealed class MimicReworkTest
             entityStorage.Insert(secretItem, lockedLocker);
             lockedReproduceResult = mimicSys.DoReproduce((prime, primeComp), lockedLocker);
 
-            // Критичные структуры, настенные шкафы, спец-хранилища, могилы, контейнеры артефактов и запитанные машины должны исключаться.
+            // Критичные структуры, открытые и занятые хранилища, стелс-коробка и проклятый шкаф должны исключаться.
             grille = entMan.SpawnEntity("Grille", new EntityCoordinates(grid.Owner, 0.5f, 1.5f));
             window = entMan.SpawnEntity("Window", new EntityCoordinates(grid.Owner, 0.5f, 2.5f));
             smes = entMan.SpawnEntity("SMESBasic", new EntityCoordinates(grid.Owner, 2.5f, 1.5f));
@@ -373,6 +400,28 @@ public sealed class MimicReworkTest
             artifactContainer = entMan.SpawnEntity("CrateArtifactContainer", new EntityCoordinates(grid.Owner, 4.5f, 1.5f));
             woodenGrave = entMan.SpawnEntity("CrateWoodenGrave", new EntityCoordinates(grid.Owner, 4.5f, 2.5f));
             stoneGrave = entMan.SpawnEntity("CrateStoneGrave", new EntityCoordinates(grid.Owner, 5.5f, 1.5f));
+
+            openCrate = entMan.SpawnEntity("CrateGenericSteel", new EntityCoordinates(grid.Owner, 5.5f, 2.5f));
+            entityStorage.OpenStorage(openCrate);
+
+            stealthBox = entMan.SpawnEntity("StealthBox", new EntityCoordinates(grid.Owner, 5.5f, 0.5f));
+            cursedCloset = entMan.SpawnEntity("ClosetCursed", new EntityCoordinates(grid.Owner, 6.5f, 0.5f));
+
+            occupiedCrate = entMan.SpawnEntity("CrateGenericSteel", new EntityCoordinates(grid.Owner, 6.5f, 1.5f));
+            var hidingHuman = entMan.SpawnEntity("MobHuman", new EntityCoordinates(grid.Owner, 6.5f, 1.5f));
+            entityStorage.Insert(hidingHuman, occupiedCrate);
+
+            // Если в закрытом ящике есть неудаляемый предмет, отказ DoReproduce не должен вытряхивать остальные предметы на пол.
+            unremoveableCrate = entMan.SpawnEntity("CrateGenericSteel", new EntityCoordinates(grid.Owner, 1.5f, 1.5f));
+            normalItemInUnremoveableCrate = entMan.SpawnEntity("Crowbar", new EntityCoordinates(grid.Owner, 1.5f, 1.5f));
+            unremoveableItem = entMan.SpawnEntity("Crowbar", new EntityCoordinates(grid.Owner, 1.5f, 1.5f));
+            entMan.AddComponent<UnremoveableComponent>(unremoveableItem);
+            entityStorage.Insert(normalItemInUnremoveableCrate, unremoveableCrate);
+            entityStorage.Insert(unremoveableItem, unremoveableCrate);
+            unremoveableReproduceResult = mimicSys.DoReproduce((prime, primeComp), unremoveableCrate);
+            var unremoveableStorage = entMan.GetComponent<EntityStorageComponent>(unremoveableCrate);
+            normalItemStillInsideUnremoveableCrate = unremoveableStorage.Contents.Contains(normalItemInUnremoveableCrate);
+
             vending = entMan.SpawnEntity("VendingMachineCola", new EntityCoordinates(grid.Owner, 4.5f, 0.5f));
             vendingValidBeforeRule = mimicSys.IsValidMimicTarget(vending);
 
@@ -384,10 +433,29 @@ public sealed class MimicReworkTest
             canReproduceBehindWall = mimicSys.CanReproduce((prime, primeComp), out candidatesBehindWall);
             doReproduceBehindWall = mimicSys.DoReproduce((prime, primeComp), crateBehindWall);
 
-            // Правило MobReplacementRule должно пропускать запертые шкафы и спец-хранилища, заменяя только валидные незапертые цели.
-            mimicsBeforeRule = entMan.Count<MimicComponent>();
+            // Правило MobReplacementRule должно пропускать запрещённые цели и спавнить 1 Прайма + обычных мимиков в маскировке.
+            var existingMimics = new HashSet<EntityUid>();
+            var beforeQuery = entMan.EntityQueryEnumerator<MimicComponent>();
+            while (beforeQuery.MoveNext(out var uid, out _))
+                existingMimics.Add(uid);
+
+            mimicsBeforeRule = existingMimics.Count;
             ruleStarted = ticker.StartGameRule(MimicVendorRuleId);
-            mimicsAfterRule = entMan.Count<MimicComponent>();
+
+            var afterQuery = entMan.EntityQueryEnumerator<MimicComponent>();
+            while (afterQuery.MoveNext(out var uid, out var comp))
+            {
+                if (existingMimics.Contains(uid))
+                    continue;
+
+                if (comp.IsPrime)
+                    spawnedPrimeCount++;
+                else
+                    spawnedLesserCount++;
+
+                if (comp.DisguiseProto != null)
+                    spawnedDisguisedCount++;
+            }
         });
 
         await server.WaitAssertion(() =>
@@ -412,21 +480,39 @@ public sealed class MimicReworkTest
                 Assert.That(mimicSys.IsValidMimicTarget(artifactContainer), Is.False);
                 Assert.That(mimicSys.IsValidMimicTarget(woodenGrave), Is.False);
                 Assert.That(mimicSys.IsValidMimicTarget(stoneGrave), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(openCrate), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(stealthBox), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(cursedCloset), Is.False);
+                Assert.That(mimicSys.IsValidMimicTarget(occupiedCrate), Is.False);
                 Assert.That(vendingValidBeforeRule, Is.True);
+
+                Assert.That(unremoveableReproduceResult, Is.False);
+                Assert.That(entMan.Deleted(unremoveableCrate), Is.False);
+                Assert.That(entMan.Deleted(unremoveableItem), Is.False);
+                Assert.That(normalItemStillInsideUnremoveableCrate, Is.True);
 
                 Assert.That(crateValidBeforeRule, Is.True);
                 Assert.That(canDisguiseBehindWall, Is.False);
                 Assert.That(canReproduceBehindWall, Is.False);
                 Assert.That(candidatesBehindWall, Does.Not.Contain(crateBehindWall));
+                Assert.That(candidatesBehindWall, Does.Not.Contain(unremoveableCrate));
                 Assert.That(doReproduceBehindWall, Is.False);
 
                 Assert.That(ruleStarted, Is.True);
-                Assert.That(mimicsAfterRule, Is.EqualTo(mimicsBeforeRule + 2));
+                Assert.That(spawnedPrimeCount, Is.EqualTo(1));
+                Assert.That(spawnedLesserCount, Is.EqualTo(1));
+                Assert.That(spawnedDisguisedCount, Is.EqualTo(2));
+                Assert.That(entMan.Count<MimicComponent>(), Is.EqualTo(mimicsBeforeRule + 2));
                 Assert.That(entMan.Deleted(morgue), Is.False);
                 Assert.That(entMan.Deleted(wallCloset), Is.False);
                 Assert.That(entMan.Deleted(artifactContainer), Is.False);
                 Assert.That(entMan.Deleted(woodenGrave), Is.False);
                 Assert.That(entMan.Deleted(stoneGrave), Is.False);
+                Assert.That(entMan.Deleted(openCrate), Is.False);
+                Assert.That(entMan.Deleted(stealthBox), Is.False);
+                Assert.That(entMan.Deleted(cursedCloset), Is.False);
+                Assert.That(entMan.Deleted(occupiedCrate), Is.False);
+                Assert.That(entMan.Deleted(unremoveableCrate), Is.False);
                 Assert.That(entMan.Deleted(vending), Is.True);
                 Assert.That(entMan.Deleted(crateBehindWall), Is.True);
             });
@@ -436,7 +522,7 @@ public sealed class MimicReworkTest
     }
 
     [Test]
-    public async Task Mimic_IncapacitatedOrUnarmedThrow_DoesNotTriggerAmbushOrPounce()
+    public async Task Mimic_ArmedAndUnarmedPounce_HandlesDamageParalyzeStopAndGuards()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -445,6 +531,7 @@ public sealed class MimicReworkTest
         MapId mapId = default;
         EntityUid mimic = default;
         EntityUid human = default;
+        EntityUid friendlyMimic = default;
         InteractHandEvent incapacitatedInteract = default!;
         bool unarmedHitConsumedBefore = default;
         bool hitConsumedAfterStopThrow = default;
@@ -454,6 +541,14 @@ public sealed class MimicReworkTest
         bool weightlessJumpResult = false;
         Vector2 velocityAfterWeightlessJump = Vector2.Zero;
         Angle rotationAfterJump = Angle.Zero;
+        FixedPoint2 friendlyDamageAfterArmedHit = FixedPoint2.Zero;
+        bool friendlyHitConsumed = true;
+        FixedPoint2 humanDamageAfterFirstArmedHit = FixedPoint2.Zero;
+        FixedPoint2 humanDamageAfterSecondArmedHit = FixedPoint2.Zero;
+        bool humanStunnedAfterArmedHit = false;
+        bool mimicStillThrownAfterArmedHit = true;
+        Vector2 mimicVelocityAfterArmedHit = Vector2.One;
+        bool hitConsumedAfterArmedHit = false;
 
         await server.WaitPost(() =>
         {
@@ -461,10 +556,12 @@ public sealed class MimicReworkTest
             var mobStateSys = entMan.System<MobStateSystem>();
             var mimicSys = entMan.System<MimicSystem>();
             var physicsSys = entMan.System<SharedPhysicsSystem>();
+            var damageable = entMan.System<DamageableSystem>();
 
             mapSys.CreateMap(out mapId);
             mimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(0, 0, mapId));
             human = entMan.SpawnEntity("MobHuman", new MapCoordinates(1, 0, mapId));
+            friendlyMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(0, 2, mapId));
 
             var mimicComp = entMan.GetComponent<MimicComponent>(mimic);
             unarmedHitConsumedBefore = mimicComp.PounceHitConsumed;
@@ -494,6 +591,25 @@ public sealed class MimicReworkTest
             velocityAfterWeightlessJump = physics.LinearVelocity;
             rotationAfterJump = entMan.GetComponent<TransformComponent>(mimic).LocalRotation;
 
+            // Вооружённый прыжок должен игнорировать дружественных мимиков, наносить урон/паралич живой цели, останавливать полёт и не срабатывать повторно.
+            var activeThrown = entMan.GetComponent<ThrownItemComponent>(mimic);
+            var friendlyHitEv = new ThrowDoHitEvent(mimic, friendlyMimic, activeThrown);
+            entMan.EventBus.RaiseLocalEvent(mimic, ref friendlyHitEv);
+            friendlyDamageAfterArmedHit = damageable.GetTotalDamage(friendlyMimic);
+            friendlyHitConsumed = mimicComp.PounceHitConsumed;
+
+            var armedHitEv = new ThrowDoHitEvent(mimic, human, activeThrown);
+            entMan.EventBus.RaiseLocalEvent(mimic, ref armedHitEv);
+            humanDamageAfterFirstArmedHit = damageable.GetTotalDamage(human);
+            humanStunnedAfterArmedHit = entMan.HasComponent<StunnedComponent>(human);
+            mimicStillThrownAfterArmedHit = entMan.HasComponent<ThrownItemComponent>(mimic);
+            mimicVelocityAfterArmedHit = physics.LinearVelocity;
+            hitConsumedAfterArmedHit = mimicComp.PounceHitConsumed;
+
+            var repeatArmedHitEv = new ThrowDoHitEvent(mimic, human, activeThrown);
+            entMan.EventBus.RaiseLocalEvent(mimic, ref repeatArmedHitEv);
+            humanDamageAfterSecondArmedHit = damageable.GetTotalDamage(human);
+
             // В недееспособном состоянии спящий мимик не перехватывает взаимодействие.
             mimicComp.IsDormant = true;
             mobStateSys.ChangeMobState(mimic, MobState.Critical);
@@ -513,6 +629,16 @@ public sealed class MimicReworkTest
                 Assert.That(weightlessJumpResult, Is.True);
                 Assert.That(velocityAfterWeightlessJump.X, Is.GreaterThan(0f));
                 Assert.That(rotationAfterJump, Is.EqualTo(Angle.Zero));
+
+                Assert.That(friendlyDamageAfterArmedHit, Is.EqualTo(FixedPoint2.Zero));
+                Assert.That(friendlyHitConsumed, Is.False);
+                Assert.That(humanDamageAfterFirstArmedHit, Is.GreaterThan(FixedPoint2.Zero));
+                Assert.That(humanStunnedAfterArmedHit, Is.True);
+                Assert.That(mimicStillThrownAfterArmedHit, Is.False);
+                Assert.That(mimicVelocityAfterArmedHit, Is.EqualTo(Vector2.Zero));
+                Assert.That(hitConsumedAfterArmedHit, Is.True);
+                Assert.That(humanDamageAfterSecondArmedHit, Is.EqualTo(humanDamageAfterFirstArmedHit));
+
                 Assert.That(incapacitatedInteract.Handled, Is.False);
             });
         });
@@ -526,7 +652,7 @@ public sealed class MimicReworkTest
     }
 
     [Test]
-    public async Task Mimic_AmbushEdgeCases_AndDevourStoresCorpseUntilGibbed()
+    public async Task Mimic_AmbushEdgeCasesPullAndDevourHealing_WorkCorrectly()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -535,15 +661,24 @@ public sealed class MimicReworkTest
         MapId mapId = default;
         EntityUid devourMimic = default;
         EntityUid victim = default;
-        bool dormantAfterRangedHit = true;
-        bool activeNpcAfterRangedHit = false;
+        bool dormantAfterCloseRangedHit = true;
+        bool activeNpcAfterCloseRangedHit = false;
+        ActionCooldown? cooldownAfterCloseRangedHit = null;
+        bool dormantAfterFarRangedHit = true;
+        bool activeNpcAfterFarRangedHit = false;
+        ActionCooldown? cooldownAfterFarRangedHit = null;
+        bool dormantAfterNullOriginDamage = true;
+        bool activeNpcAfterNullOriginDamage = false;
         bool dormantAfterDeletedOriginHit = true;
         bool dormantAfterOwnMeleeHit = true;
+        bool dormantAfterPull = true;
+        bool stillPulledAfterAmbush = true;
         bool dormantRevivedHasActiveNpc = true;
         bool hasDoAfterOnCrit = true;
         bool hasDoAfterOnDead = false;
         bool victimInStomachAfterDevour = false;
         bool victimDeletedAfterDevour = true;
+        FixedPoint2 ichorInBloodstreamAfterDevour = FixedPoint2.Zero;
         bool repeatDevourHandled = false;
         bool hasDoAfterOnRepeatDevour = true;
         bool victimReleasedAfterGib = false;
@@ -553,18 +688,36 @@ public sealed class MimicReworkTest
             var mapSys = entMan.System<Robust.Server.GameObjects.MapSystem>();
             var damageable = entMan.System<DamageableSystem>();
             var mobStateSys = entMan.System<MobStateSystem>();
+            var pulling = entMan.System<PullingSystem>();
 
             mapSys.CreateMap(out mapId);
-            var mimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(0, 0, mapId));
-            var shooter = entMan.SpawnEntity("MobHuman", new MapCoordinates(3, 0, mapId));
-
-            // Урон извне (например, от выстрела) должен пробуждать спящего мимика.
             var dmg = new DamageSpecifier { DamageDict = { ["Piercing"] = 5 } };
-            damageable.TryChangeDamage(mimic, dmg, origin: shooter);
-            dormantAfterRangedHit = entMan.GetComponent<MimicComponent>(mimic).IsDormant;
-            activeNpcAfterRangedHit = entMan.HasComponent<ActiveNPCComponent>(mimic);
 
-            // Пробуждение засады с уже удалённой целью (например, удалённый атакующий) должно будить мимика без исключения.
+            // Ближний выстрел в пределах MaxJumpDistance пробуждает мимика и запускает засадный прыжок.
+            var closeMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(0, 0, mapId));
+            var closeShooter = entMan.SpawnEntity("MobHuman", new MapCoordinates(3, 0, mapId));
+            damageable.TryChangeDamage(closeMimic, dmg, origin: closeShooter);
+            var closeComp = entMan.GetComponent<MimicComponent>(closeMimic);
+            dormantAfterCloseRangedHit = closeComp.IsDormant;
+            activeNpcAfterCloseRangedHit = entMan.HasComponent<ActiveNPCComponent>(closeMimic);
+            cooldownAfterCloseRangedHit = entMan.GetComponent<ActionComponent>(closeComp.JumpActionEntity!.Value).Cooldown;
+
+            // Дальний выстрел вне MaxJumpDistance пробуждает мимика, но не тратит кулдаун прыжка впустую.
+            var farMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(0, 10, mapId));
+            var farShooter = entMan.SpawnEntity("MobHuman", new MapCoordinates(15, 10, mapId));
+            damageable.TryChangeDamage(farMimic, dmg, origin: farShooter);
+            var farComp = entMan.GetComponent<MimicComponent>(farMimic);
+            dormantAfterFarRangedHit = farComp.IsDormant;
+            activeNpcAfterFarRangedHit = entMan.HasComponent<ActiveNPCComponent>(farMimic);
+            cooldownAfterFarRangedHit = entMan.GetComponent<ActionComponent>(farComp.JumpActionEntity!.Value).Cooldown;
+
+            // Урон без источника (огонь, взрыв, атмосфера) должен будить спящего мимика.
+            var envMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(0, 20, mapId));
+            damageable.TryChangeDamage(envMimic, dmg, origin: null);
+            dormantAfterNullOriginDamage = entMan.GetComponent<MimicComponent>(envMimic).IsDormant;
+            activeNpcAfterNullOriginDamage = entMan.HasComponent<ActiveNPCComponent>(envMimic);
+
+            // Пробуждение засады с уже удалённой целью должно будить мимика без исключения.
             var deletedOriginMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(4, 0, mapId));
             var tempOrigin = entMan.SpawnEntity("MobHuman", new MapCoordinates(5, 0, mapId));
             entMan.DeleteEntity(tempOrigin);
@@ -579,13 +732,20 @@ public sealed class MimicReworkTest
             entMan.EventBus.RaiseLocalEvent(meleeMimic, meleeEv);
             dormantAfterOwnMeleeHit = entMan.GetComponent<MimicComponent>(meleeMimic).IsDormant;
 
+            // Попытка потянуть спящего мимика (Ctrl+Click / Pull) должна сбрасывать захват и запускать засаду.
+            var pulledMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(6, 6, mapId));
+            var puller = entMan.SpawnEntity("MobHuman", new MapCoordinates(6.5f, 6, mapId));
+            pulling.TryStartPull(puller, pulledMimic);
+            dormantAfterPull = entMan.GetComponent<MimicComponent>(pulledMimic).IsDormant;
+            stillPulledAfterAmbush = entMan.GetComponent<PullableComponent>(pulledMimic).BeingPulled;
+
             // Возрождённый спящий мимик не должен активировать ИИ.
             var revivedDormantMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(8, 0, mapId));
             mobStateSys.ChangeMobState(revivedDormantMimic, MobState.Dead);
             mobStateSys.ChangeMobState(revivedDormantMimic, MobState.Alive);
             dormantRevivedHasActiveNpc = entMan.HasComponent<ActiveNPCComponent>(revivedDormantMimic);
 
-            // Пожирание не должно запускаться на цели в Critical, должно работать на Dead и хранить труп в желудке до гиба.
+            // Пожирание не должно запускаться на цели в Critical, должно работать на Dead, вводить Ichor в кровь и хранить труп до гиба.
             // Используем отдельного спящего мимика, чтобы ИИ не сдвинул его и не прервал DoAfter (BreakOnMove = true).
             devourMimic = entMan.SpawnEntity("FishMobMimic", new MapCoordinates(12, 0, mapId));
             victim = entMan.SpawnEntity("MobHuman", new MapCoordinates(12.5f, 0, mapId));
@@ -607,10 +767,17 @@ public sealed class MimicReworkTest
         {
             var containers = entMan.System<SharedContainerSystem>();
             var gibbing = entMan.System<GibbingSystem>();
+            var solutionContainer = entMan.System<SharedSolutionContainerSystem>();
 
             victimDeletedAfterDevour = entMan.Deleted(victim);
             victimInStomachAfterDevour = containers.TryGetContainer(devourMimic, DevourerComponent.StomachContainerId, out var stomach)
                 && stomach.Contains(victim);
+
+            if (entMan.TryGetComponent<BloodstreamComponent>(devourMimic, out var bloodstream)
+                && solutionContainer.TryGetSolution(devourMimic, bloodstream.BloodSolutionName, out _, out var bloodSolution))
+            {
+                ichorInBloodstreamAfterDevour = bloodSolution.GetTotalPrototypeQuantity("Ichor");
+            }
 
             // Повторное пожирание уже находящегося в желудке трупа должно отклоняться без запуска DoAfter.
             var repeatDevourEv = new DevourActionEvent { Performer = devourMimic, Target = victim };
@@ -628,15 +795,28 @@ public sealed class MimicReworkTest
         {
             Assert.Multiple(() =>
             {
-                Assert.That(dormantAfterRangedHit, Is.False);
-                Assert.That(activeNpcAfterRangedHit, Is.True);
+                Assert.That(dormantAfterCloseRangedHit, Is.False);
+                Assert.That(activeNpcAfterCloseRangedHit, Is.True);
+                Assert.That(cooldownAfterCloseRangedHit, Is.Not.Null);
+
+                Assert.That(dormantAfterFarRangedHit, Is.False);
+                Assert.That(activeNpcAfterFarRangedHit, Is.True);
+                Assert.That(cooldownAfterFarRangedHit, Is.Null);
+
+                Assert.That(dormantAfterNullOriginDamage, Is.False);
+                Assert.That(activeNpcAfterNullOriginDamage, Is.True);
+
                 Assert.That(dormantAfterDeletedOriginHit, Is.False);
                 Assert.That(dormantAfterOwnMeleeHit, Is.False);
+                Assert.That(dormantAfterPull, Is.False);
+                Assert.That(stillPulledAfterAmbush, Is.False);
                 Assert.That(dormantRevivedHasActiveNpc, Is.False);
+
                 Assert.That(hasDoAfterOnCrit, Is.False);
                 Assert.That(hasDoAfterOnDead, Is.True);
                 Assert.That(victimDeletedAfterDevour, Is.False);
                 Assert.That(victimInStomachAfterDevour, Is.True);
+                Assert.That(ichorInBloodstreamAfterDevour, Is.GreaterThan(FixedPoint2.Zero));
                 Assert.That(repeatDevourHandled, Is.True);
                 Assert.That(hasDoAfterOnRepeatDevour, Is.False);
                 Assert.That(victimReleasedAfterGib, Is.True);
@@ -652,7 +832,7 @@ public sealed class MimicReworkTest
     }
 
     [Test]
-    public async Task Mimic_ClientDisguiseVisuals_MatchVendingCrateAndUnlockedLocker()
+    public async Task Mimic_ClientDisguiseVisualsAndPlayerMoveWake_WorkCorrectly()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings
         {
@@ -664,6 +844,7 @@ public sealed class MimicReworkTest
 
         EntityUid mimic = default;
         EntityUid observer = default;
+        bool dormantAfterPlayerMove = true;
 
         await server.WaitPost(() =>
         {
@@ -697,6 +878,26 @@ public sealed class MimicReworkTest
                 Assert.That(spriteSys.TryGetLayer((clientMimic, sprite), WiresVisualLayers.MaintenancePanel, out var panelLayer, false), Is.True);
                 Assert.That(panelLayer!.Visible, Is.False);
             });
+        });
+
+        // Пробуждение мимика (изменение IsDormant без смены DisguiseProto) не должно сбрасывать маскировку.
+        await server.WaitPost(() =>
+        {
+            var mimicSys = server.EntMan.System<MimicSystem>();
+            var comp = server.EntMan.GetComponent<MimicComponent>(mimic);
+            mimicSys.WakeUp((mimic, comp));
+        });
+
+        // Ждём доставку IsDormant = false на клиент.
+        await pair.RunTicksSync(5);
+
+        await client.WaitAssertion(() =>
+        {
+            var spriteSys = client.System<SpriteSystem>();
+            var sprite = client.EntMan.GetComponent<SpriteComponent>(clientMimic);
+
+            Assert.That(spriteSys.TryGetLayer((clientMimic, sprite), VendingMachineVisualLayers.BaseUnshaded, out var unshadedLayer, false), Is.True);
+            Assert.That(unshadedLayer!.Visible, Is.True);
         });
 
         await server.WaitPost(() =>
@@ -750,11 +951,52 @@ public sealed class MimicReworkTest
             });
         });
 
+        // Сброс DisguiseProto в null должен возвращать базовый спрайт мимика без слоёв шкафа.
+        await server.WaitPost(() =>
+        {
+            var comp = server.EntMan.GetComponent<MimicComponent>(mimic);
+            comp.DisguiseProto = null;
+            server.EntMan.Dirty(mimic, comp);
+        });
+
+        // Ждём доставку сброса DisguiseProto на клиент.
+        await pair.RunTicksSync(5);
+
+        await client.WaitAssertion(() =>
+        {
+            var spriteSys = client.System<SpriteSystem>();
+            var sprite = client.EntMan.GetComponent<SpriteComponent>(clientMimic);
+
+            Assert.That(spriteSys.LayerExists((clientMimic, sprite), LockVisualLayers.Lock), Is.False);
+            Assert.That(spriteSys.LayerExists((clientMimic, sprite), StorageVisualLayers.Door), Is.False);
+        });
+
+        // Спящий мимик под управлением игрока должен выходить из режима засады при перемещении по гриду.
+        await server.WaitPost(() =>
+        {
+            var session = server.PlayerMan.Sessions.First();
+            var xformSys = server.EntMan.System<SharedTransformSystem>();
+            var comp = server.EntMan.GetComponent<MimicComponent>(mimic);
+            comp.IsDormant = true;
+            server.EntMan.Dirty(mimic, comp);
+
+            server.PlayerMan.SetAttachedEntity(session, mimic);
+            var currentCoords = server.EntMan.GetComponent<TransformComponent>(mimic).Coordinates;
+            xformSys.SetCoordinates(mimic, currentCoords.Offset(new Vector2(0.5f, 0f)));
+            dormantAfterPlayerMove = comp.IsDormant;
+            server.PlayerMan.SetAttachedEntity(session, observer);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(dormantAfterPlayerMove, Is.False);
+        });
+
         await pair.CleanReturnAsync();
     }
 
     [Test]
-    public async Task VoiceMask_InnateChange_DoesNotOverwriteWornMask_AndInactiveWornMaskDoesNotOverrideInnate()
+    public async Task VoiceMask_InnateWornAndPocket_KeepIndependentVoices()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -766,6 +1008,7 @@ public sealed class MimicReworkTest
         string voiceWithActivePocketMask = string.Empty;
         string voiceWithActiveWornMask = string.Empty;
         string wornMaskerVoiceAfterInnateChange = string.Empty;
+        string wornMaskerVoiceAfterPocketChange = string.Empty;
 
         await server.WaitPost(() =>
         {
@@ -797,18 +1040,21 @@ public sealed class MimicReworkTest
             entMan.EventBus.RaiseLocalEvent(human, inactiveEv);
             voiceWithInactiveWornMask = inactiveEv.VoiceId.Id;
 
-            // Активная маска в кармане не должна перекрывать врождённый голос, пока надетая маска выключена.
+            // Активная маска в кармане не должна перекрывать врождённый голос, а смена голоса на ней не должна менять VoiceMaskerComponent надетой маски.
             var pocketMask = entMan.SpawnEntity("ClothingMaskGasVoiceChameleon", coords);
             var pocketMaskComp = entMan.GetComponent<VoiceMaskComponent>(pocketMask);
             pocketMaskComp.Active = true;
             pocketMaskComp.VoiceId = "Voljin";
             pocketEquipped = inventory.TryEquip(human, pocketMask, "pocket1", silent: true, force: true);
 
+            entMan.EventBus.RaiseLocalEvent(pocketMask, new VoiceMaskChangeVoiceMessage("Charlotte") { Actor = human });
+            wornMaskerVoiceAfterPocketChange = entMan.GetComponent<VoiceMaskerComponent>(human).VoiceId;
+
             var pocketEv = new TransformSpeakerVoiceEvent(human, "Default");
             entMan.EventBus.RaiseLocalEvent(human, pocketEv);
             voiceWithActivePocketMask = pocketEv.VoiceId.Id;
 
-            // При включении надетой маски должен использоваться её собственный голос, не перезаписанный врождённым.
+            // При включении надетой маски должен использоваться её собственный голос, не перезаписанный врождённым или карманной маской.
             entMan.EventBus.RaiseLocalEvent(maskItem, new VoiceMaskToggleMessage { Actor = human });
             var activeEv = new TransformSpeakerVoiceEvent(human, "Default");
             entMan.EventBus.RaiseLocalEvent(human, activeEv);
@@ -820,6 +1066,7 @@ public sealed class MimicReworkTest
             Assert.Multiple(() =>
             {
                 Assert.That(wornMaskerVoiceAfterInnateChange, Is.EqualTo("Voljin"));
+                Assert.That(wornMaskerVoiceAfterPocketChange, Is.EqualTo("Voljin"));
                 Assert.That(voiceWithInactiveWornMask, Is.EqualTo("Charlotte"));
                 Assert.That(pocketEquipped, Is.True);
                 Assert.That(voiceWithActivePocketMask, Is.EqualTo("Charlotte"));

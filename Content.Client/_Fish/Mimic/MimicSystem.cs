@@ -10,7 +10,6 @@ using Content.Shared._Fish.Mimic;
 using Content.Shared.Atmos;
 using Content.Shared.Labels;
 using Content.Shared.Tools.Components;
-using Content.Shared.VendingMachines;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -20,7 +19,7 @@ namespace Content.Client._Fish.Mimic;
 /// <summary>
 /// Обновляет визуал спрайта мимика на клиенте в соответствии с <see cref="MimicComponent.DisguiseProto"/>.
 /// </summary>
-public sealed partial class ClientMimicSystem : EntitySystem
+public sealed partial class MimicSystem : EntitySystem
 {
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private IComponentFactory _factory = default!;
@@ -30,12 +29,25 @@ public sealed partial class ClientMimicSystem : EntitySystem
     [Dependency] private EntityQuery<FireVisualsComponent> _fireVisualsQuery = default!;
     [Dependency] private EntityQuery<SpriteComponent> _spriteQuery = default!;
 
+    /// <summary>
+    /// Кэш последнего применённого прототипа маскировки для каждой сущности,
+    /// чтобы не пересобирать спрайт при изменении других сетевых полей компонента (например, <see cref="MimicComponent.IsDormant"/>).
+    /// </summary>
+    private readonly Dictionary<EntityUid, EntProtoId?> _appliedDisguises = new();
+
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<MimicComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<MimicComponent, AfterAutoHandleStateEvent>(OnHandleState);
+        SubscribeLocalEvent<MimicComponent, ComponentShutdown>(OnShutdown);
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _appliedDisguises.Clear();
     }
 
     private void OnStartup(Entity<MimicComponent> ent, ref ComponentStartup args)
@@ -48,23 +60,46 @@ public sealed partial class ClientMimicSystem : EntitySystem
         UpdateSprite(ent);
     }
 
+    private void OnShutdown(Entity<MimicComponent> ent, ref ComponentShutdown args)
+    {
+        _appliedDisguises.Remove(ent.Owner);
+    }
+
     private void UpdateSprite(Entity<MimicComponent> ent)
     {
+        if (_appliedDisguises.TryGetValue(ent.Owner, out var applied) && applied == ent.Comp.DisguiseProto)
+            return;
+
+        if (!_spriteQuery.TryComp(ent, out var sprite))
+            return;
+
+        Entity<SpriteComponent> spriteEnt = (ent.Owner, sprite);
+
         if (ent.Comp.DisguiseProto is not { } protoId)
-            return;
+        {
+            if (!_appliedDisguises.Remove(ent.Owner))
+                return;
 
-        if (!_proto.TryIndex(protoId, out var proto))
-            return;
+            if (MetaData(ent).EntityPrototype is { } ownProto
+                && ownProto.TryComp<SpriteComponent>(out var ownSprite, _factory))
+            {
+                // SpriteSystem.CopySprite требует EntityUid источника; компонент прототипа копируется через CopyFrom (как в ChameleonClothingSystem).
+                sprite.CopyFrom(ownSprite);
+                RestoreFireLayer(spriteEnt);
+            }
 
-        if (!_spriteQuery.TryComp(ent, out var sprite)
+            return;
+        }
+
+        if (!_proto.TryIndex(protoId, out var proto)
             || !proto.TryComp<SpriteComponent>(out var otherSprite, _factory))
         {
             return;
         }
 
+        // SpriteSystem.CopySprite требует EntityUid источника; компонент прототипа копируется через CopyFrom (как в ChameleonClothingSystem).
         sprite.CopyFrom(otherSprite);
-
-        Entity<SpriteComponent> spriteEnt = (ent.Owner, sprite);
+        _appliedDisguises[ent.Owner] = protoId;
 
         // Торговые автоматы в прототипе имеют выключенное состояние слоёв — приводим мимика к включённому виду.
         if (proto.TryComp<VendingMachineVisualsComponent>(out var vendingVisuals, _factory))
