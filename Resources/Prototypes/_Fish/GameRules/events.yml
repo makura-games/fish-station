@@ -18,3 +18,15 @@
   id: FishDerelictSyndicateReaperCyborg
   pickPlayer: false
   spawnerPrototype: FishSpawnPointGhostDerelictSyndicateReaperCyborg
+
+- type: entity
+  parent: BaseGameRule
+  id: MimicVendorRule
+  components:
+  - type: StationEvent
+    weight: 8
+    duration: 1
+    occursDuringRoundEnd: false
+    minimumPlayers: 10
+  - type: MobReplacementRule
+    proto: FishMobMimic
