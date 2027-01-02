@@ -253,6 +253,15 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             args.ResearchTarget = researchTarget;
             return;
         }
+        if (args.Ability.Kind == NetrunnerHackKind.PortBreach)
+        {
+            args.Supported = true;
+            args.Device = ent;
+            args.ResearchTarget = ent;
+            // Fish-edit: Среди мобов «Портовый взлом» работает только на носителях настоящего импланта защиты разума.
+            args.Allowed = HasMindshieldImplant(ent);
+            return;
+        }
         if (args.Ability.Kind == NetrunnerHackKind.NeuralOverload)
         {
             args.Supported = true;
@@ -345,6 +354,14 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
                     if (recipient is { } notifyTarget)
                         _popup.PopupEntity(Loc.GetString("fish-netrunner-combat-warning"), ent, notifyTarget);
                 }
+                break;
+            case NetrunnerHackKind.PortBreach:
+                if (!HasMindshieldImplant(ent))
+                    break;
+                // Fish-edit: Для киборгов и КПБ с ЗР при наличии ограниченного доступа также снимаем его с эффектом дешифратора.
+                if (IsSyntheticTarget(ent))
+                    TryApplyPortBreachAccess(ent.Owner, args.User, args.Ability);
+                args.Applied = true;
                 break;
             case NetrunnerHackKind.NeuralOverload:
                 args.Applied = HasMindshieldImplant(ent)
@@ -475,7 +492,8 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         }
     }
 
-    private bool HasMindshieldImplant(EntityUid target)
+    /// <summary>Returns true if the target currently has a genuine mindshield implant installed.</summary>
+    public bool HasMindshieldImplant(EntityUid target)
     {
         if (!_implantedQuery.TryComp(target, out var implanted))
             return false;
@@ -605,6 +623,7 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         }
     }
 
+
     private bool CanOpenRemoteConsole(EntityUid user, EntityUid target, out ActivatableUIComponent activatable, bool silent)
     {
         activatable = default!;
@@ -643,41 +662,47 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
         return true;
     }
 
+    private bool TryApplyPortBreachAccess(EntityUid target, EntityUid user, NetrunnerAbilityPrototype ability)
+    {
+        if (!_power.IsPowered((target, null))
+            || _tag.HasTag(target, AccessBreakerImmuneTag)
+            || !_accessReader.GetMainAccessReader(target, out var reader)
+            || !reader.Value.Comp.BreakOnAccessBreaker
+            || reader.Value.Comp.AccessLists.Count == 0)
+            return false;
+
+        var savedAccess = new List<HashSet<ProtoId<AccessLevelPrototype>>>(reader.Value.Comp.AccessLists.Count);
+        foreach (var list in reader.Value.Comp.AccessLists)
+            savedAccess.Add(new HashSet<ProtoId<AccessLevelPrototype>>(list));
+
+        var emagEv = new GotEmaggedEvent(user, EmagType.Access);
+        RaiseLocalEvent(target, ref emagEv);
+        if (!emagEv.Handled)
+            return false;
+
+        // Fish-start: Видимый эффект дешифратора, полностью локальный звук и временное снятие доступа.
+        Spawn(PortBreachSparksEffect, Transform(target).Coordinates);
+        _audio.PlayGlobal(PortBreachSparksSound, user);
+        _popup.PopupEntity(Loc.GetString("emag-success", ("target", Identity.Entity(target, EntityManager))),
+            target, user, PopupType.Medium);
+
+        if (ability.Duration > TimeSpan.Zero)
+        {
+            var breach = EnsureComp<NetrunnerPortBreachComponent>(target);
+            breach.ReaderEntity = reader.Value.Owner;
+            breach.SavedAccessLists = savedAccess;
+            Suppress(target, ability);
+        }
+        // Fish-end
+
+        return true;
+    }
+
     private void OnApplyComputer(Entity<ComputerComponent> ent, ref NetrunnerApplyHackEvent args)
     {
         if (args.Ability.Kind == NetrunnerHackKind.PortBreach)
         {
-            if (!_power.IsPowered((ent.Owner, null))
-                || _tag.HasTag(ent.Owner, AccessBreakerImmuneTag)
-                || !_accessReader.GetMainAccessReader(ent.Owner, out var reader)
-                || !reader.Value.Comp.BreakOnAccessBreaker
-                || reader.Value.Comp.AccessLists.Count == 0)
-                return;
-
-            var savedAccess = new List<HashSet<ProtoId<AccessLevelPrototype>>>(reader.Value.Comp.AccessLists.Count);
-            foreach (var list in reader.Value.Comp.AccessLists)
-                savedAccess.Add(new HashSet<ProtoId<AccessLevelPrototype>>(list));
-
-            var emagEv = new GotEmaggedEvent(args.User, EmagType.Access);
-            RaiseLocalEvent(ent.Owner, ref emagEv);
-            args.Applied = emagEv.Handled;
-            if (args.Applied)
-            {
-                // Fish-start: Видимый и слышимый эффект дешифратора на консоли и временное снятие доступа.
-                Spawn(PortBreachSparksEffect, Transform(ent.Owner).Coordinates);
-                _audio.PlayPvs(PortBreachSparksSound, ent.Owner);
-                _popup.PopupEntity(Loc.GetString("emag-success", ("target", Identity.Entity(ent.Owner, EntityManager))),
-                    ent.Owner, PopupType.Medium);
-
-                if (args.Ability.Duration > TimeSpan.Zero)
-                {
-                    var breach = EnsureComp<NetrunnerPortBreachComponent>(ent.Owner);
-                    breach.ReaderEntity = reader.Value.Owner;
-                    breach.SavedAccessLists = savedAccess;
-                    Suppress(ent.Owner, args.Ability);
-                }
-                // Fish-end
-            }
+            args.Applied = TryApplyPortBreachAccess(ent.Owner, args.User, args.Ability);
             return;
         }
 
@@ -826,7 +851,7 @@ public sealed partial class NetrunnerEffectsSystem : EntitySystem
             if (!entry.Success)
                 continue;
             args.Anomalies.Add(Loc.GetString("fish-netrunner-log-entry",
-                ("time", $"{(int) entry.Time.TotalHours:00}:{entry.Time.Minutes:00}:{entry.Time.Seconds:00}"),
+                ("time", $"{(int)entry.Time.TotalHours:00}:{entry.Time.Minutes:00}:{entry.Time.Seconds:00}"),
                 ("program", Loc.GetString(entry.Kind.GetLocId())),
                 ("target", entry.Target),
                 ("result", Loc.GetString("fish-netrunner-log-success"))));

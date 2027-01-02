@@ -27,7 +27,7 @@ public sealed partial class NetrunnerImplantComponent : Component
     /// <summary>Cyberpsychosis buildup percent per RAM reserved by a normal activation.</summary>
     [DataField] public float CyberpsychosisPerRam = 1.5f;
     /// <summary>Price of a physical cooldown accelerator in the private shop.</summary>
-    [DataField] public int VisorPrice = 26;
+    [DataField] public int VisorPrice = 22;
     /// <summary>Prevents duplicate physical visor purchases from one implant.</summary>
     [ViewVariables] public bool VisorPurchased;
     /// <summary>Catalog of program prototypes supported by this implant.</summary>
@@ -58,6 +58,10 @@ public sealed partial class NetrunnerImplantComponent : Component
     public readonly HashSet<ProtoId<NetrunnerAbilityPrototype>> UnlockedAbilities = new();
     /// <summary>Devices already used to earn a research credit.</summary>
     public readonly HashSet<EntityUid> ResearchedDevices = new();
+    /// <summary>Mindshield wearers already breached by this implant with PortBreach.</summary>
+    public readonly HashSet<EntityUid> PortBreachedEntities = new();
+    /// <summary>Links already rewarded per mindshield wearer by this implant (max 1 from other scripts, max 2 total with PortBreach).</summary>
+    public readonly Dictionary<EntityUid, int> MindshieldRewards = new();
     /// <summary>Current available RAM.</summary>
     [ViewVariables] public float Ram;
     /// <summary>Current network trace percentage (0 to 100).</summary>

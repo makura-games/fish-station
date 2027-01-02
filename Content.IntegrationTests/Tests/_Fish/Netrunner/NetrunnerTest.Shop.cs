@@ -32,8 +32,8 @@ public sealed partial class NetrunnerTest
         await Server.WaitAssertion(() =>
         {
             var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
-            Assert.That(resources.UnlockedAbilities, Is.Empty);
-            Assert.That(resources.GrantedActions, Is.Empty);
+            Assert.That(resources.UnlockedAbilities, Has.Count.EqualTo(1));
+            Assert.That(resources.GrantedActions, Has.Count.EqualTo(1));
             Assert.That(resources.NeuralLinks, Is.EqualTo(5));
         });
         await Server.WaitPost(() =>
@@ -57,8 +57,8 @@ public sealed partial class NetrunnerTest
         {
             var resources = SEntMan.GetComponent<NetrunnerImplantComponent>(implant);
             Assert.That(resources.NeuralLinks, Is.EqualTo(4));
-            Assert.That(resources.UnlockedAbilities, Has.Count.EqualTo(1));
-            Assert.That(resources.GrantedActions, Has.Count.EqualTo(1));
+            Assert.That(resources.UnlockedAbilities, Has.Count.EqualTo(2));
+            Assert.That(resources.GrantedActions, Has.Count.EqualTo(2));
             Assert.That(resources.MaxRam, Is.EqualTo(14));
             Assert.That(resources.Ram, Is.LessThan(resources.MaxRam), "Added capacity must not refill RAM.");
         });

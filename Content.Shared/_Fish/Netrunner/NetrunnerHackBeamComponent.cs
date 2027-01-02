@@ -11,4 +11,6 @@ public sealed partial class NetrunnerHackBeamComponent : Component
     [AutoNetworkedField] public EntityUid? Target;
     /// <summary>Fixed target coordinates for area hack beam rendering.</summary>
     [AutoNetworkedField] public EntityCoordinates? TargetCoordinates;
+    /// <summary>Whether the active script belongs to the combat category.</summary>
+    [AutoNetworkedField] public bool IsCombat;
 }

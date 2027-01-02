@@ -1,7 +1,9 @@
 using System.Numerics;
 using Content.Shared._Fish.Netrunner;
+using Content.Shared.Silicons.StationAi;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Prototypes;
@@ -17,6 +19,7 @@ public sealed partial class NetrunnerHackBeamOverlay : Overlay
     private static readonly SpriteSpecifier.Rsi BeamSprite = new(new ResPath("_Fish/Effects/netrunner_hack_beam.rsi"), "hack_beam");
 
     [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IGameTiming _timing = default!;
 
@@ -33,6 +36,16 @@ public sealed partial class NetrunnerHackBeamOverlay : Overlay
 
     protected override void Draw(in OverlayDrawArgs args)
     {
+        if (_player.LocalEntity is not { } localViewer)
+            return;
+
+        // Fish-start: Луч виден владельцу, станционному ИИ и глазу нетраннера; остальным (кроме других нетраннеров) — только боевые скрипты.
+        var isStationAi = _entities.HasComponent<StationAiHeldComponent>(localViewer);
+        var isOtherNetrunner = _entities.TryGetComponent(localViewer, out NetrunnerUserComponent? localUser);
+        var isRemoteEye = _entities.HasComponent<NetrunnerRemoteEyeComponent>(localViewer)
+            || localUser?.RemoteEye != null;
+        // Fish-end
+
         _beamState ??= _entities.System<SpriteSystem>().GetState(BeamSprite);
         // Fish-edit: Циклим первые 3 насыщенных кадра текстуры laser_pointer, чтобы луч мерцал и не исчезал.
         var frameCount = Math.Min(3, _beamState.DelayCount);
@@ -46,6 +59,13 @@ public sealed partial class NetrunnerHackBeamOverlay : Overlay
         var query = _entities.EntityQueryEnumerator<NetrunnerHackBeamComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var beam, out var xform))
         {
+            var canSee = uid == localViewer
+                || isStationAi
+                || isRemoteEye
+                || (beam.IsCombat && !isOtherNetrunner);
+            if (!canSee)
+                continue;
+
             if (_entities.TryGetComponent(uid, out NetrunnerUserComponent? user)
                 && (user.Chair != null || user.RemoteEye != null))
                 continue;
