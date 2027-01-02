@@ -2638,3 +2638,10 @@
     message: 'Эти действия по умолчанию выключены. Их можно включить в настройках: Экстра, раздел «Экспериментальное», галочка «Экспериментальные QoL-параметры».'
   id: 270
   url: https://github.com/makura-games/fish-station/pull/769
+- author: TiFeRi
+  time: '2027-01-02T12:53:34.0000000+00:00'
+  changes:
+  - type: Tweak
+    message: Балансные правки мозершипа ксеноборгов.
+  id: 271
+  url: https://github.com/makura-games/fish-station/pull/792
