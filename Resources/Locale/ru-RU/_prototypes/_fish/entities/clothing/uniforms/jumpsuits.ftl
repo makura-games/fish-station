@@ -9,3 +9,7 @@ ent-FishClothingUniformJumpsuitNanoTrasenRepresentative = чёрный кост�
 ent-FishClothingUniformJumpsuitInvestigativeOfficer = рубашка офицера СК
     .desc = Строгая форменная рубашка с тёмно-красным галстуком.
     .suffix = Fish
+
+ent-FishClothingUniformJumpsuitEmpireSith = комбинезон ситхов
+    .desc = Строгий чёрный комбинезон, который необходим всем крутым чувакам.
+    .suffix = Fish

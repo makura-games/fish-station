@@ -56,3 +56,31 @@
     - ClothMade
     - TopCovered
     - WhitelistChameleon
+
+# Капюшон плаща ситхов: выдаётся только через ToggleableClothing, отдельно не спавнится.
+- type: entity
+  parent: [ ClothingHeadHatHoodWinterBase, BaseMajorContraband ]
+  id: FishClothingHeadHatEmpireSith
+  name: sith hood
+  description: This hood grants power you could not even dream of. All the power is in it. A sith will not let you hinder the Empire.
+  suffix: Fish
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Head/Hats/PalpatinHead.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Head/Hats/PalpatinHead.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.77
+        Slash: 0.78
+        Piercing: 0.75
+        Heat: 0.75
+        Radiation: 0.05
+        Caustic: 0.06
+  - type: Tag
+    tags:
+    - ClothMade
+    - WhitelistChameleon
+    - TopCovered

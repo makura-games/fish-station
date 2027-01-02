@@ -9,3 +9,7 @@ ent-FishClothingUniformJumpsuitNanoTrasenRepresentative = black representative u
 ent-FishClothingUniformJumpsuitInvestigativeOfficer = investigative officer's shirt
     .desc = A formal shirt paired with a dark red tie.
     .suffix = Fish
+
+ent-FishClothingUniformJumpsuitEmpireSith = sith jumpsuit
+    .desc = A strict black jumpsuit that every cool guy needs.
+    .suffix = Fish

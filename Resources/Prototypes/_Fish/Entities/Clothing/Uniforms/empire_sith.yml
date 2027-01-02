@@ -1,0 +1,11 @@
+- type: entity
+  parent: [ ClothingUniformBase, BaseMajorContraband ]
+  id: FishClothingUniformJumpsuitEmpireSith
+  name: sith jumpsuit
+  description: A strict black jumpsuit that every cool guy needs.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/PalpatinSuit.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Uniforms/Jumpsuit/PalpatinSuit.rsi

@@ -6,3 +6,7 @@ ent-ClothingHeadHatSquishyMoth = хлюпающий нимб
 ent-FishClothingHeadHatInvestigativeOfficer = фуражка офицера СК
     .desc = Форменная фуражка тёмного цвета с козырьком.
     .suffix = Fish
+
+ent-FishClothingHeadHatEmpireSith = капюшон ситхов
+    .desc = Этот капюшон придаёт мощь, которая и не снилась вам. Вся сила в нём. Ситх не даст вам помешать Империи.
+    .suffix = Fish

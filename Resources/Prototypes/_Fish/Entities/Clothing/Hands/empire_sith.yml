@@ -1,0 +1,14 @@
+- type: entity
+  parent: [ ClothingHandsGlovesColorBlack, BaseSecurityEngineeringContraband, BaseSlicingRefinable ]
+  id: FishClothingHandsGlovesEmpireSith
+  name: sith gloves
+  description: Sith gloves.
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Clothing/Hands/Gloves/PalpatinHands.rsi
+  - type: Clothing
+    sprite: _Fish/Clothing/Hands/Gloves/PalpatinHands.rsi
+  - type: Insulated
+  - type: Fiber
+    fiberMaterial: fibers-insulative

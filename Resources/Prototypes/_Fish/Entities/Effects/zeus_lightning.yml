@@ -1,0 +1,28 @@
+- type: entity
+  parent: Lightning
+  id: FishLightningZeus
+  name: zeus lightning
+  suffix: Fish
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Lightning
+    canArc: true
+    lightningPrototype: FishLightningZeus
+    maxLength: 12
+  - type: Electrified
+    enabled: false
+    requirePower: false
+  - type: ZeusLightningBolt
+
+- type: entity
+  id: FishLightningZeusAnchor
+  name: zeus lightning anchor
+  suffix: Fish
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ZeusLightningAnchor
+  - type: TimedDespawn
+    lifetime: 3.5
+  - type: Tag
+    tags:
+    - HideContextMenu

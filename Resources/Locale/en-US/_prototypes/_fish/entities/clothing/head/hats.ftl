@@ -6,3 +6,7 @@ ent-ClothingHeadHatSquishyMoth = the Squelching Halo
 ent-FishClothingHeadHatInvestigativeOfficer = investigative officer's cap
     .desc = A dark peaked uniform cap.
     .suffix = Fish
+
+ent-FishClothingHeadHatEmpireSith = sith hood
+    .desc = This hood grants power you could not even dream of. All the power is in it. A sith will not let you hinder the Empire.
+    .suffix = Fish

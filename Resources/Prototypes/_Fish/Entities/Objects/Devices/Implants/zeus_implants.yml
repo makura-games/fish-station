@@ -1,0 +1,50 @@
+- type: entity
+  parent: BaseSubdermalImplant
+  id: FishZeusLightningBurstImplant
+  name: zeus implant (burst)
+  description: A subdermal implant that discharges lightning around the user.
+  suffix: Fish
+  components:
+  - type: SubdermalImplant
+    implantAction: FishActionZeusLightningBurst
+    whitelist:
+      components:
+      - MobState
+    blacklist:
+      components:
+      - FishIpc
+  - type: ZeusLightningImplant
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: FishZeusLightningStrikeImplant
+  name: zeus implant (strike)
+  description: A subdermal implant that calls a lightning strike onto a chosen point.
+  suffix: Fish
+  components:
+  - type: SubdermalImplant
+    implantAction: FishActionZeusLightningStrike
+    whitelist:
+      components:
+      - MobState
+    blacklist:
+      components:
+      - FishIpc
+  - type: ZeusLightningImplant
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: FishZeusLightningBoltImplant
+  name: zeus implant (bolt)
+  description: A subdermal implant that fires a lightning bolt at a target.
+  suffix: Fish
+  components:
+  - type: SubdermalImplant
+    implantAction: FishActionZeusLightningBolt
+    whitelist:
+      components:
+      - MobState
+    blacklist:
+      components:
+      - FishIpc
+  - type: ZeusLightningImplant
