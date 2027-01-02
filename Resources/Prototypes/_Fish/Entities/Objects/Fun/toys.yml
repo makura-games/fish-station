@@ -108,12 +108,23 @@
     delay: 4
   - type: TTS
     voice: HearthstoneTekahn
-  - type: EmitSoundOnLand
-    sound:
-      path: /Audio/_Fish/Items/MikhailThrow.ogg
+  - type: EmitSoundOnUse
+    handle: false
+  - type: EmitSoundOnActivate
+    handle: false
   - type: ItemToggle
-    soundActivate:
-      path: /Audio/_Fish/Items/mikhail_active.ogg
+    onActivate: true
+    onUse: false
+  - type: TriggerOnActivate
+  - type: TriggerOnUse
+  - type: UseDelayOnTrigger
+  - type: UseDelayTriggerCondition
+  - type: SpeakOnTrigger
+    text: plushie-mikhail-beerbeard-oboronovich-on-use
+  - type: SpeakOnLand
+    text: plushie-mikhail-beerbeard-oboronovich-on-throw
+  - type: Speech
+    speechSounds: Pai
   - type: Appearance
   - type: ToggleableVisuals
     spriteLayer: active
@@ -327,3 +338,42 @@
     tags:
     - Payload
     - ClothMade
+
+- type: entity
+  parent: BasePlushie
+  id: FishPlushieKliff
+  name: Kliff Gralsid Oboronovich
+  description: A plush toy of the famous operative Blue Shield, Kliff Gralsid Oboronovich. Made from premium materials, it’s exceptionally soft to the touch. Squeeze it firmly, and the trigger inside plays a random recorded voice line. The toy hammer is securely sewn to its back. A label on the side seam reads, "Made by Oboronovic Inc."
+  suffix: Fish
+  components:
+  - type: Sprite
+    sprite: _Fish/Objects/Fun/toys.rsi
+    state: kliff
+  - type: UseDelay
+    delay: 4
+  - type: EmitSoundOnUse
+    handle: false
+  - type: EmitSoundOnActivate
+    handle: false
+  - type: TriggerOnActivate
+  - type: TriggerOnUse
+  - type: UseDelayOnTrigger
+  - type: UseDelayTriggerCondition
+  - type: SpeakOnTrigger
+    pack: FishFigurinesKliff
+  - type: Speech
+    speechSounds: Pai
+  - type: TTS
+    voice: meepo_dota_2
+  - type: Item
+    size: Small
+    heldPrefix: kliff
+  - type: Clothing
+    quickEquip: false
+    sprite: _Fish/Objects/Fun/toys.rsi
+    equippedPrefix: kliff
+    slots:
+    - NECK
+    clothingVisuals:
+      neck:
+      - state: kliff-equipped-NECK

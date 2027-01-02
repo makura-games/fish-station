@@ -7,7 +7,7 @@ ent-Plushiemikhail = Plushie Mikhail Beerbeard Oboronovich
 ent-Plushiesquishymoth = Plushie Squishy Moth
     .desc = { ent-BasePlushie.desc }
 ent-PlushieAnnaSolovieva = Plushie Anna Solovieva
-    .desc = She loves her job and is not shy about expressing her affection for her friends, generously showering them with joyful “meows!”    
+    .desc = She loves her job and is not shy about expressing her affection for her friends, generously showering them with joyful “meows!”
 ent-PlushieOlegmol = Olegmol
     .desc = { ent-BasePlushie.desc }
 ent-PlushieIsaacLow = Plushie Isaac Low
@@ -24,4 +24,8 @@ ent-FishPlushieToolbox = plush toolbox
 
 ent-FishPlushieGeredDeLebida = Daniil De Lebida
     .desc = He is surrounded only by vulps.
+    .suffix = Fish
+
+ent-FishPlushieKliff = Kliff Gralsid Oboronovich
+    .desc = A plush toy of the famous operative Blue Shield, Kliff Gralsid Oboronovich. Made from premium materials, it’s exceptionally soft to the touch. Squeeze it firmly, and the trigger inside plays a random recorded voice line. The toy hammer is securely sewn to its back. A label on the side seam reads, "Made by Oboronovic Inc."
     .suffix = Fish
