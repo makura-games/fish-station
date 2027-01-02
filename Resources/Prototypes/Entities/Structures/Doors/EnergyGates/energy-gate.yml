@@ -1,27 +1,55 @@
 - type: entity
   parent: [ BaseStructure, StructureHealthDoor ]
   id: EnergyGate
-  name: energy gate
-  description: An advanced gate that permits one-way access and prevents tailgating.
+  # Fish-start - возвращаем старые турникеты вместо энерговорот
+  # name: energy gate
+  # description: An advanced gate that permits one-way access and prevents tailgating.
+  name: turnstile
+  description: A mechanical door that permits one-way access and prevents tailgating.
+  # Fish-end
   components:
+  # Fish-start - возвращаем старые спрайты и анимации турникетов
+  # - type: Sprite
+  #   sprite: Structures/Doors/Misc/energy-gate.rsi
+  #   drawdepth: Doors
+  #   layers:
+  #   - state: security
+  #   - state: idle-security
+  #     shader: unshaded
+  #     map: [ "barrier" ]
+  #   - state: direction
+  #     shader: unshaded
+  # - type: Appearance
+  # - type: GenericVisualizer
+  #   visuals:
+  #     enum.TurnstileVisualLayers.Base:
+  #       barrier:
+  #         Idle: { state: idle-security }
+  #         Spin: { state: operate }
+  #         Deny: { state: deny }
   - type: Sprite
-    sprite: Structures/Doors/Misc/energy-gate.rsi
+    sprite: _Fish/Structures/Doors/turnstile.rsi
     drawdepth: Doors
     layers:
-    - state: security
-    - state: idle-security
+    - state: turnstile
+      map: [ "enum.TurnstileVisualLayers.Base" ]
+    - state: turnstile
       shader: unshaded
-      map: [ "barrier" ]
-    - state: direction
-      shader: unshaded
+      visible: false
+      map: [ "unshaded" ]
   - type: Appearance
   - type: GenericVisualizer
     visuals:
       enum.TurnstileVisualLayers.Base:
-        barrier:
-          Idle: { state: idle-security }
+        enum.TurnstileVisualLayers.Base:
+          Idle: { state: turnstile }
           Spin: { state: operate }
           Deny: { state: deny }
+        unshaded:
+          Idle: { state: turnstile, visible: false }
+          Spin: { state: operate_unshaded, visible: true }
+          Deny: { state: deny_unshaded, visible: true }
+  # Fish-end
   - type: AnimationPlayer
   - type: Fixtures
     fixtures:
@@ -73,10 +101,12 @@
   - type: IconSmooth
     key: walls
     mode: NoSprite
-  - type: PointLight
-    energy: 2.2
-    color: "#cc3a41"
-    radius: 2.2
+  # Fish-start - механический турникет не излучает свет энергобарьера
+  # - type: PointLight
+  #   energy: 2.2
+  #   color: "#cc3a41"
+  #   radius: 2.2
+  # Fish-end
   - type: PlacementReplacement
     key: walls
 
@@ -102,12 +132,14 @@
   parent: EnergyGate
   id: EnergyGateAirtight
   name: airtight energy gate
+  description: An advanced gate that permits one-way access and prevents tailgating. # Fish-edit - герметичные энерговорота сохраняют своё описание
   suffix: Airtight
   components:
   - type: Airtight
   - type: RadiationBlocker
     resistance: 4
   - type: Sprite
+    sprite: Structures/Doors/Misc/energy-gate.rsi # Fish-edit - герметичные энерговорота сохраняют свой спрайт
     layers:
     - state: regular
     - state: idle

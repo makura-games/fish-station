@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "license": "CLA",
+  "copyright": "SUNRISE (originally by Alternativ in PR #1994, direction alignment and metadata fixed for Fish Station)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "turnstile",
+      "directions": 4
+    },
+    {
+      "name": "turnstile_map",
+      "directions": 4
+    },
+    {
+      "name": "operate",
+      "directions": 4,
+      "delays": [
+        [0.1, 0.1, 0.1, 0.15, 0.1, 0.1, 0.1],
+        [0.1, 0.1, 0.1, 0.15, 0.1, 0.1, 0.1],
+        [0.1, 0.1, 0.1, 0.15, 0.1, 0.1, 0.1],
+        [0.1, 0.1, 0.1, 0.15, 0.1, 0.1, 0.1]
+      ]
+    },
+    {
+      "name": "operate_unshaded",
+      "directions": 4,
+      "delays": [
+        [0.1, 0.1, 0.1, 0.15, 0.1, 0.1, 0.1],
+        [0.1, 0.1, 0.1, 0.15, 0.1, 0.1, 0.1],
+        [0.1, 0.1, 0.1, 0.15, 0.1, 0.1, 0.1],
+        [0.1, 0.1, 0.1, 0.15, 0.1, 0.1, 0.1]
+      ]
+    },
+    {
+      "name": "deny",
+      "directions": 4,
+      "delays": [
+        [0.18, 0.19, 0.19, 0.19],
+        [0.18, 0.19, 0.19, 0.19],
+        [0.18, 0.19, 0.19, 0.19],
+        [0.18, 0.19, 0.19, 0.19]
+      ]
+    },
+    {
+      "name": "deny_unshaded",
+      "directions": 4,
+      "delays": [
+        [0.18, 0.19, 0.19, 0.19],
+        [0.18, 0.19, 0.19, 0.19],
+        [0.18, 0.19, 0.19, 0.19],
+        [0.18, 0.19, 0.19, 0.19]
+      ]
+    }
+  ]
+}
