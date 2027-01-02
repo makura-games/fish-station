@@ -69,12 +69,16 @@
     interfaces:
       enum.StoreUiKey.Key:
         type: StoreBoundUserInterface
+      enum.BorgVoiceUiKey.Key: # Fish
+        type: BorgVoiceBoundUserInterface # Fish
   - type: Visibility
     layer: 2 #ghost vis layer
   - type: ActionGrant
     actions:
+    - ActionChangeBorgVoice # Fish
     - ActionRevenantShop
     - ActionRevenantDrain # Sunrise
+  - type: BorgVoice # Fish
   - type: Store
     categories:
     - RevenantAbilities
