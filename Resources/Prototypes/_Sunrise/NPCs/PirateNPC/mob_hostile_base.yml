@@ -257,6 +257,18 @@
   id: MobHumanoidHostileAISimpleMelee
   abstract: true
   components:
+  # Fish-start: новый мозг отряда, старый HTN оставляем на сущности
+  - type: FishNpcBrain
+    doctrine: Assault
+    visionRadius: 30
+    aggroVisionRadius: 35
+  - type: FishNpcVirtualStorage
+    slots:
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
+  # Fish-end
   - type: HTN
     rootTask:
        task: PirateSimpleHostileCompound
@@ -278,6 +290,25 @@
   id: MobHumanoidHostileAISimpleRanged
   abstract: true
   components:
+  # Fish-start: новый мозг отряда, старый HTN оставляем на сущности
+  - type: FishNpcBrain
+    doctrine: Defense
+    visionRadius: 30
+    aggroVisionRadius: 35
+  - type: FishNpcVirtualStorage
+    slots:
+    - kind: Ammo
+      maxCharges: 12
+      rechargeSeconds: 3
+    - kind: Smoke
+      projectile: BulletSmokeGrenadeQuick
+      maxCharges: 1
+      rechargeSeconds: 120
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
+  # Fish-end
   - type: HTN
     rootTask:
        task: PirateSimpleRangedHostileCompound
@@ -301,18 +332,37 @@
   id: MobHumanoidHostileAIComplex
   abstract: true
   components:
+  # Fish-start: новый мозг отряда и перелезание через голобарьеры СБ
+  - type: FishNpcBrain
+    doctrine: Assault
+    visionRadius: 28
+    aggroVisionRadius: 35
+  - type: FishNpcVirtualStorage
+    slots:
+    - kind: Ammo
+      maxCharges: 12
+      rechargeSeconds: 3
+    - kind: Smoke
+      projectile: BulletSmokeGrenadeQuick
+      maxCharges: 1
+      rechargeSeconds: 120
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
   - type: HTN
     rootTask:
        task: PirateSimpleHumanoidHostileCompound
     blackboard:
       NavClimb: !type:Bool
-        false
+        true # Fish-edit: голобарьеры СБ Climbable, без этого NPC не проходят
       NavInteract: !type:Bool
         true
       NavPry: !type:Bool
         true
       NavSmash: !type:Bool
         true
+  # Fish-end
 #endregion
 
 #region NPC types

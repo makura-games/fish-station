@@ -3259,6 +3259,18 @@
   parent: [MobMovementSpeedModifierEVAMelee, MobPirateBaseT3Melee]
   id: MobPirateT3Bola
   components:
+  # Fish-start: бола только у роли, которая ею вооружена
+  - type: FishNpcVirtualStorage
+    slots:
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
+    - kind: Bola
+      item: Bola
+      maxCharges: 1
+      rechargeSeconds: 35
+  # Fish-end
   - type: Loadout
     prototypes:
     - MobPirateT3BolaGear
@@ -3292,6 +3304,18 @@
   parent: [MobMovementSpeedModifierEVAMelee, MobPirateBaseT3Melee]
   id: MobPirateT3Stun
   components:
+  # Fish-start: станбатон только у роли со станом
+  - type: FishNpcVirtualStorage
+    slots:
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
+    - kind: Stun
+      item: Stunbaton
+      maxCharges: 3
+      rechargeSeconds: 20
+  # Fish-end
   - type: Loadout
     prototypes:
     - MobPirateT3StunGear
@@ -3331,6 +3355,18 @@
   parent: [MobMovementSpeedModifierEVAMelee, MobPirateBaseT3Melee]
   id: MobPirateT3Shield1984
   components:
+  # Fish-start: щит только у щитовой роли
+  - type: FishNpcVirtualStorage
+    slots:
+    - kind: Medical
+      item: Gauze1
+      maxCharges: 2
+      rechargeSeconds: 25
+    - kind: Shield
+      item: RiotShield
+      maxCharges: 1
+      rechargeSeconds: 40
+  # Fish-end
   - type: Loadout
     prototypes:
     - MobPirateT3Shield1984Gear

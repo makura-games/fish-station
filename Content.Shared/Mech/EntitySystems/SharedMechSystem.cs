@@ -429,6 +429,10 @@ public abstract partial class SharedMechSystem : EntitySystem
 
         if (args.NewOperator is null && args.OldOperator is not null)
             _userInterface.CloseUi(ent.Owner, MechUiKey.Key);
+
+        // Fish-start - фракция меха следует за текущим пилотом и снимается у пустого меха
+        SyncFishMechFaction(ent, args);
+        // Fish-end
     }
 }
 

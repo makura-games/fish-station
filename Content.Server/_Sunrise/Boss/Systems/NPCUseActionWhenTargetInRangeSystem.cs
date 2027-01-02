@@ -130,6 +130,11 @@ public sealed partial class NPCUseActionWhenTargetInRangeSystem : EntitySystem
         var query = EntityQueryEnumerator<NPCUseActionWhenTargetInRangeComponent, HTNComponent>();
         while (query.MoveNext(out var uid, out var comp, out var htn))
         {
+            // Fish-start - мозг отряда сам применяет действия, повторный автозапуск гранат не нужен
+            if (HasComp<Content.Shared._Fish.NPC.FishNpcBrainComponent>(uid))
+                continue;
+            // Fish-end
+
             if (!htn.Blackboard.TryGetValue<EntityUid>(comp.TargetKey, out var target, EntityManager))
                 continue;
 
