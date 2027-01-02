@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Sprited by professoreblankov",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "directions": 1,
+      "name": "fishbeepsky"
+    },
+    {
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ],
+      "directions": 1,
+      "name": "fishbeepsky-anim-baton"
+    }
+  ]
+}

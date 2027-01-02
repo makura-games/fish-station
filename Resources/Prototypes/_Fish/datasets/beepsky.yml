@@ -1,0 +1,6 @@
+# Fish-edit: Набор обычных фраз Бипски для DatasetVocalizer.
+- type: localizedDataset
+  id: FishBeepskyPhrases
+  values:
+    prefix: fish-beepsky-phrase-
+    count: 4

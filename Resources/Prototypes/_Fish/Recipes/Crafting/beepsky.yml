@@ -1,0 +1,4 @@
+- type: construction
+  parent: BaseRobot
+  id: FishBeepsky
+  graph: FishBeepskyBot
