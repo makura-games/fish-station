@@ -6,6 +6,7 @@ using Content.Shared.Whitelist;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared._Fish.Storage; // Fish-edit - приоритетный подбор магнитом
 
 namespace Content.Shared.Storage.EntitySystems;
 
@@ -21,6 +22,7 @@ public sealed partial class MagnetPickupSystem : EntitySystem
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private FishItemPrioritySystem _fishItemPriority = default!; // Fish-edit - приоритетный подбор магнитом
 
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
     [Dependency] private EntityQuery<BorgChassisComponent> _borgQuery = default!; // Sunrise Edit
@@ -86,8 +88,14 @@ public sealed partial class MagnetPickupSystem : EntitySystem
             }
 
             // No space
-            if (!_storage.HasSpace((uid, storage)))
+            // Fish-start - полный контейнер сканируется только если у владельца есть звёздочки
+            var fishHasSpace = _storage.HasSpace((uid, storage));
+            EntityUid? fishOwner = null;
+            if (!fishHasSpace
+                && (!_fishItemPriority.TryGetPriorityOwner(uid, parentUid, out fishOwner)
+                    || !_fishItemPriority.HasAnyPriority(fishOwner.Value)))
                 continue;
+            // Fish-end
 
             var playedSound = false;
             var finalCoords = xform.Coordinates;
@@ -115,8 +123,16 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                 var nearMap = _transform.GetMapCoordinates(near, xform: nearXform);
                 var nearCoords = _transform.ToCoordinates(moverCoords.EntityId, nearMap);
 
-                if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound))
+                // Fish-start - без свободного места магнит берёт только приоритетные предметы владельца, а не родителя контейнера
+                if (!fishHasSpace && (fishOwner is not { } priorityOwner || !_fishItemPriority.IsPriority(priorityOwner, near)))
                     continue;
+                // Fish-end
+
+                // Fish-start - вставка от владельца приоритета, чтобы вложенный магнит видел его звёздочки
+                var fishInsertUser = fishOwner ?? parentUid;
+                if (!_storage.Insert(uid, near, out var stacked, user: fishInsertUser, storageComp: storage, playSound: !playedSound))
+                    continue;
+                // Fish-end
 
                 // Play pickup animation for either the stack entity or the original entity.
                 if (stacked != null)
